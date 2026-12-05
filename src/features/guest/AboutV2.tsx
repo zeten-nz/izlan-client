@@ -138,25 +138,25 @@ export async function AboutV2() {
         <H2 id={SECTIONS.faq}>{t("faqTitle")}</H2>
         <div className="mt-4 divide-y divide-line rounded-card bg-surface shadow-card ring-1 ring-inset ring-line/70">
           {FAQ.map((f, i) => (
-            <details key={f.q} className="group p-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-body font-semibold">
+            <details key={f.q} className="group px-4 py-2">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-body font-semibold">
                 {t(`faq.f${i + 1}.q`)}
                 <Icon name="chevron-right" size={20} className="shrink-0 text-fg-muted transition-transform group-open:rotate-90" />
               </summary>
-              <p className="mt-2 text-small text-fg-muted">{t(`faq.f${i + 1}.a`)}</p>
+              <p className="mb-2 text-small text-fg-muted">{t(`faq.f${i + 1}.a`)}</p>
             </details>
           ))}
         </div>
       </section>
 
       <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-4 text-caption text-fg-muted">
-        <Link href="/oferta" className="hover:text-fg">
+        <Link href="/oferta" className="tap relative hover:text-fg">
           {t("offer")}
         </Link>
-        <Link href="/maxfiylik" className="hover:text-fg">
+        <Link href="/maxfiylik" className="tap relative hover:text-fg">
           {t("privacy")}
         </Link>
-        <Link href={G.home} className="hover:text-fg">
+        <Link href={G.home} className="tap relative hover:text-fg">
           {t("home")}
         </Link>
       </footer>

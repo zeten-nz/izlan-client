@@ -93,7 +93,7 @@ function Results({ s }: { s: ProgressSummary }) {
                       const c = t.lessons;
                       const open = t.state === "open" || t.state === "current";
                       return (
-                        <li key={t.id} className={cn("flex items-center gap-3 border-[3px] px-3 py-2", open ? "border-ink bg-paper" : "border-ink/25 text-ink/55")}>
+                        <li key={t.id} className={cn("flex items-center gap-3 border-[3px] px-3 py-2", open ? "border-ink bg-paper" : "border-ink/25 text-ink/70")}>
                           <span className="grid size-7 shrink-0 place-items-center border-2 border-ink/60 font-mono text-xs font-bold">{t.ord}</span>
                           <span className="min-w-0 flex-1 font-semibold leading-tight">{t.title}</span>
                           <span className="label shrink-0 text-[11px]">

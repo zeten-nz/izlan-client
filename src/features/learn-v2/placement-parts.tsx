@@ -67,7 +67,7 @@ export function QuestionScreen({ question, label, counter, progress, closeHref, 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[640px] flex-col px-4" data-testid="placement-v2">
       <div className="sticky top-0 z-10 flex items-center gap-3 bg-canvas/95 py-3 backdrop-blur">
-        <Link href={closeHref} aria-label={closeLabel} className="grid size-10 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg">
+        <Link href={closeHref} aria-label={closeLabel} className="grid size-11 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg">
           <Icon name="close" size={22} />
         </Link>
         <ProgressBar value={progress} label={t("progress")} />

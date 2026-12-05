@@ -128,7 +128,7 @@ export async function GuestHome() {
             <h2 id="top-h" className="text-h2 text-ink-mint">
               {t("leaders")}
             </h2>
-            <Link href={G.compete} className="inline-flex items-center gap-0.5 text-small font-semibold text-ink-mint">
+            <Link href={G.compete} className="tap relative inline-flex items-center gap-0.5 text-small font-semibold text-ink-mint">
               {tc("all")}
               <Icon name="chevron-right" size={18} />
             </Link>
@@ -173,13 +173,13 @@ async function GuestFooter() {
   const t = await getTranslations("guest.home");
   return (
     <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-2 text-caption text-fg-muted">
-      <Link href={G.about} className="hover:text-fg">
+      <Link href={G.about} className="tap relative hover:text-fg">
         {t("about")}
       </Link>
-      <Link href="/oferta" className="hover:text-fg">
+      <Link href="/oferta" className="tap relative hover:text-fg">
         {t("offer")}
       </Link>
-      <Link href="/maxfiylik" className="hover:text-fg">
+      <Link href="/maxfiylik" className="tap relative hover:text-fg">
         {t("privacy")}
       </Link>
     </footer>
@@ -216,7 +216,7 @@ export async function GuestLearn({ slug, daraja }: { slug?: string; daraja?: str
               key={x.id}
               href={`${G.learn}?yonalish=${encodeURIComponent(x.slug)}`}
               aria-current={x.id === d.id ? "page" : undefined}
-              className={cn("inline-flex h-10 shrink-0 items-center rounded-full px-4 text-small font-semibold", x.id === d.id ? "bg-fg text-fg-inverse" : "bg-surface ring-1 ring-inset ring-line")}
+              className={cn("inline-flex h-11 shrink-0 items-center rounded-full px-4 text-small font-semibold", x.id === d.id ? "bg-fg text-fg-inverse" : "bg-surface ring-1 ring-inset ring-line")}
             >
               {x.title}
             </Link>
@@ -324,7 +324,7 @@ export async function GuestBoard({ davr }: { davr?: string }) {
             key={qv}
             href={`${G.compete}?davr=${qv}`}
             aria-current={on ? "page" : undefined}
-            className={cn("inline-flex h-9 items-center rounded-full px-5 text-small font-semibold transition-colors", on ? "bg-surface text-fg shadow-card" : "text-fg-muted")}
+            className={cn("tap relative inline-flex h-9 items-center rounded-full px-5 text-small font-semibold transition-colors", on ? "bg-surface text-fg shadow-card" : "text-fg-muted")}
           >
             {label}
           </Link>

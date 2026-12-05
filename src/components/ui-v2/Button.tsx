@@ -21,7 +21,7 @@ const VARIANT: Record<ButtonVariant, string> = {
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: "h-9 px-3.5 text-small gap-1.5 rounded-[12px]",
+  sm: "tap h-9 px-3.5 text-small gap-1.5 rounded-[12px]",
   md: "h-12 px-5 text-body font-semibold gap-2 rounded-btn",
   lg: "h-14 px-6 text-[17px] font-bold gap-2.5 rounded-[16px]",
 };

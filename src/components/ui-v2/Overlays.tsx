@@ -137,7 +137,7 @@ export function Tabs({
           <RTabs.Trigger
             key={it.value}
             value={it.value}
-            className="h-10 flex-1 shrink-0 whitespace-nowrap rounded-[10px] px-3 text-small font-semibold text-fg-muted transition-colors data-[state=active]:bg-surface data-[state=active]:text-fg data-[state=active]:shadow-card"
+            className="h-11 flex-1 shrink-0 whitespace-nowrap rounded-[10px] px-3 text-small font-semibold text-fg-muted transition-colors data-[state=active]:bg-surface data-[state=active]:text-fg data-[state=active]:shadow-card"
           >
             {it.label}
           </RTabs.Trigger>

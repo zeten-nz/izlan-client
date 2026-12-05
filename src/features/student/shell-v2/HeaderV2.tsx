@@ -39,7 +39,7 @@ export function UserStats({ showCoinsAlways }: { showCoinsAlways?: boolean }) {
         tone="coin"
         className={showCoinsAlways ? undefined : "hidden min-[360px]:inline-flex"}
       />
-      <Link href={`${ROUTES.student}/account`} aria-label={t("profile")} className="rounded-full">
+      <Link href={`${ROUTES.student}/account`} aria-label={t("profile")} className="tap relative rounded-full">
         <Avatar name={s.initials} size={36} />
       </Link>
     </div>
@@ -52,7 +52,7 @@ export function HeaderV2({ guest = false }: { guest?: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
       <div className="mx-auto flex h-14 max-w-[720px] items-center justify-between gap-3 px-4">
-        <Link href={guest ? GUEST_ROUTES.home : ROUTES.student} aria-label={t("homeAria")}>
+        <Link href={guest ? GUEST_ROUTES.home : ROUTES.student} aria-label={t("homeAria")} className="inline-flex min-h-11 items-center">
           <Wordmark />
         </Link>
         {guest ? <GuestLoginButtons compact /> : <UserStats />}

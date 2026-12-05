@@ -153,7 +153,7 @@ export async function LearnV2({ searchParams }: { searchParams: Promise<{ yonali
                 href={href(d)}
                 aria-current={on ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-small font-semibold ring-1 ring-inset transition-colors",
+                  "inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-small font-semibold ring-1 ring-inset transition-colors",
                   on ? "bg-fg text-fg-inverse ring-fg" : "bg-surface text-fg ring-line hover:ring-line-strong",
                 )}
               >
@@ -165,7 +165,7 @@ export async function LearnV2({ searchParams }: { searchParams: Promise<{ yonali
           {dirs.length < MAX_DIRECTIONS && (
             <OnboardingTrigger
               request={{ step: "pick" }}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-small font-semibold text-fg-muted border-2 border-dashed border-line-strong hover:text-fg"
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-small font-semibold text-fg-muted border-2 border-dashed border-line-strong hover:text-fg"
             >
               <Icon name="plus" size={18} />
               {t("add")}

@@ -1,4 +1,17 @@
 @import "tailwindcss";
+
+/* Qism 10.4: ko'rinishi kichik (36px), lekin bosiladigan maydoni ≥ 44×44 element. Egasida relative/absolute bo'lishi kerak. */
+@utility tap {
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
 /* Izlan 2.0 tokenlari (avtomatik: src/design/tokens.json → npm run tokens:build) */
 @import "../design/tokens.css";
 

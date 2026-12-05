@@ -25,7 +25,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "label shrink-0 whitespace-nowrap border-[3px] border-ink px-3 py-1.5 focus-visible:outline-[3px] focus-visible:outline-cobalt",
+        "label min-h-11 shrink-0 whitespace-nowrap border-[3px] border-ink px-3 py-1.5 focus-visible:outline-[3px] focus-visible:outline-cobalt",
         active ? "bg-ink text-paper" : "bg-white hover:bg-acid",
       )}
     >
@@ -195,7 +195,7 @@ export function RewardsView({ me, items, izl }: { me: MyProfile; items: CatalogI
               aria-selected={tab === id}
               onClick={() => setTab(id)}
               className={cn(
-                "label border-[3px] border-ink px-2 py-2 text-center text-[11px] tracking-tight sm:px-4 sm:text-xs sm:tracking-normal",
+                "label min-h-11 border-[3px] border-ink px-2 py-2 text-center text-[11px] tracking-tight sm:px-4 sm:text-xs sm:tracking-normal",
                 tab === id ? "bg-ink text-paper shadow-[3px_3px_0_0_var(--color-acid)]" : "bg-white hover:bg-acid",
               )}
             >
@@ -242,7 +242,7 @@ export function RewardsView({ me, items, izl }: { me: MyProfile; items: CatalogI
               <FilterSelect label="Tur" value={kind} allLabel="Hammasi" options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} onChange={setKind} />
               <FilterSelect label="Noyoblik" value={rarity} allLabel="Barchasi" options={RARITIES.map((r) => ({ value: r, label: RARITY_LABEL[r] }))} onChange={setRarity} />
             </div>
-            <div className="space-y-2" aria-label="Filtrlar">
+            <div role="group" className="space-y-2" aria-label="Filtrlar">
               <ChipRow label="Tur">
                 <Chip active={kind === null} onClick={() => setKind(null)}>Hammasi</Chip>
                 {KINDS.map((k) => (

@@ -70,7 +70,7 @@ export async function LeaderboardPage({ searchParams }: { searchParams: Promise<
   return (
     <div className="mx-auto max-w-[720px] px-4 py-5 sm:px-6 lg:py-8" data-testid="leaderboard">
       <div className="flex items-center gap-2">
-        <Link href={`${S}/compete`} aria-label={t("back")} className="-ml-2 grid size-10 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg">
+        <Link href={`${S}/compete`} aria-label={t("back")} className="-ml-2 grid size-11 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg">
           <Icon name="chevron-left" size={24} />
         </Link>
         <h1 className="text-display">{t("title")}</h1>
@@ -95,7 +95,7 @@ export async function LeaderboardPage({ searchParams }: { searchParams: Promise<
             key={q as string}
             href={`${S}/compete/reyting?davr=${q}`}
             aria-current={on ? "page" : undefined}
-            className={cn("inline-flex h-9 items-center rounded-full px-5 text-small font-semibold transition-colors", on ? "bg-surface text-fg shadow-card" : "text-fg-muted")}
+            className={cn("tap relative inline-flex h-9 items-center rounded-full px-5 text-small font-semibold transition-colors", on ? "bg-surface text-fg shadow-card" : "text-fg-muted")}
           >
             {label}
           </Link>

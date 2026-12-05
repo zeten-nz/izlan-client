@@ -200,7 +200,7 @@ export async function HomeV2() {
           <SectionHeader
             title={<span id="sinf-h">{t("teacherLessons")}</span>}
             action={
-              <Link href={`${S}/classes`} className="text-small font-semibold text-accent">
+              <Link href={`${S}/classes`} className="tap relative text-small font-semibold text-accent">
                 {t("all")}
               </Link>
             }

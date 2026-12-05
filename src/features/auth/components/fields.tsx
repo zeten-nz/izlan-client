@@ -100,7 +100,7 @@ export function PasswordField({ label, error, hint, className, id, ...input }: F
           aria-label={shown ? t("hideAria") : t("showAria")}
           className={
             UI_V2
-              ? "absolute right-2 top-1/2 -translate-y-1/2 rounded-[10px] px-3 py-2 text-small font-semibold text-accent hover:bg-surface-2"
+              ? "tap absolute right-2 top-1/2 -translate-y-1/2 rounded-[10px] px-3 py-2 text-small font-semibold text-accent hover:bg-surface-2"
               : "label absolute right-2 top-1/2 -translate-y-1/2 border-2 border-ink bg-paper px-2 py-1.5 hover:bg-acid"
           }
         >
@@ -120,7 +120,7 @@ export function Checkbox({
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "className"> & { label: ReactNode; className?: string }) {
   if (UI_V2) {
     return (
-      <label className={cn("inline-flex cursor-pointer select-none items-center gap-2.5 text-small font-medium", className)}>
+      <label className={cn("inline-flex min-h-11 cursor-pointer select-none items-center gap-2.5 text-small font-medium", className)}>
         <input type="checkbox" className="size-5 rounded-[6px] accent-[var(--color-brand-600)]" {...input} />
         {label}
       </label>

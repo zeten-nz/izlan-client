@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Icon, type IconName } from "@/components/icons/Icon";
-import { INTL_TAG, isLocale } from "@/i18n/config";
+import { formatWeekday } from "@/lib/format";
 import { Avatar, Badge, Card, ListGroup, ListItem, ProgressBar, SectionHeader } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
 import type { NotebookSummary } from "@/features/notebook/types";
@@ -35,7 +35,6 @@ function WeekChart({ days }: { days: ProgressSummary["activity"]["days"] }) {
   const max = Math.max(1, ...week.map((d) => d.events));
   const t = useTranslations("profile");
   const locale = useLocale();
-  const wd = new Intl.DateTimeFormat(INTL_TAG[isLocale(locale) ? locale : "uz"], { weekday: "short", timeZone: "UTC" });
   return (
     <div className="mt-4 grid h-36 grid-cols-7 items-end gap-2" role="img" aria-label={t("weekAria", { list: week.map((d) => d.events).join(", ") })}>
       {week.map((d, i) => {
@@ -45,7 +44,7 @@ function WeekChart({ days }: { days: ProgressSummary["activity"]["days"] }) {
           <div key={d.date} className="flex h-full flex-col items-center justify-end gap-1.5">
             <span className="text-caption tabular-nums text-fg-muted">{d.events || ""}</span>
             <div className={cn("w-full max-w-9 rounded-t-[8px]", d.events ? (today ? "bg-brand-500" : "bg-brand-300") : "bg-surface-2")} style={{ height: `${h}%` }} />
-            <span className={cn("text-caption", today ? "font-bold text-fg" : "text-fg-muted")}>{wd.format(new Date(`${d.date}T12:00:00Z`))}</span>
+            <span className={cn("text-caption", today ? "font-bold text-fg" : "text-fg-muted")}>{formatWeekday(d.date, locale)}</span>
           </div>
         );
       })}

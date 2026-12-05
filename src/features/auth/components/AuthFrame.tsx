@@ -42,7 +42,7 @@ export function AuthFrame({ sticker, title, lead, children, footer }: Props) {
 export function TextLink({ children, className, ...props }: ComponentProps<typeof Link>) {
   if (UI_V2) {
     return (
-      <Link {...props} className={cn("font-semibold text-accent hover:underline", typeof className === "string" && className)}>
+      <Link {...props} className={cn("tap relative font-semibold text-accent hover:underline", typeof className === "string" && className)}>
         {children}
       </Link>
     );

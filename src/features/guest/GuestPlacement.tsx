@@ -85,7 +85,7 @@ export function GuestPlacement({ directions, initialSlug }: { directions: Public
   return (
     <div className="mx-auto max-w-[640px] px-4 py-6" data-testid="guest-placement">
       <div className="flex items-center gap-2">
-        <Link href={GUEST_ROUTES.home} aria-label={t("backHome")} className="-ml-2 grid size-10 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg">
+        <Link href={GUEST_ROUTES.home} aria-label={t("backHome")} className="-ml-2 grid size-11 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg">
           <Icon name="close" size={22} />
         </Link>
         <span className="text-small font-semibold text-fg-muted">{t("label")}</span>

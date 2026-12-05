@@ -22,7 +22,7 @@ export function TopStudents({ board, title, className }: { board: LeaderboardVie
         <h2 id="top-h" className="text-h2 text-ink-mint">
           {title ?? t("leaders")}
         </h2>
-        <Link href={`${ROUTES.student}/compete/reyting`} className="inline-flex items-center gap-0.5 text-small font-semibold text-ink-mint">
+        <Link href={`${ROUTES.student}/compete/reyting`} className="tap relative inline-flex items-center gap-0.5 text-small font-semibold text-ink-mint">
           {tc("all")}
           <Icon name="chevron-right" size={18} />
         </Link>

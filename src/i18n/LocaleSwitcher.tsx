@@ -29,7 +29,7 @@ export function LocaleSwitcher({ className, compact }: { className?: string; com
 
   return (
     <div className={className}>
-      <p className={cn("mb-2 font-semibold", compact ? "px-1 text-caption text-fg-subtle" : "text-small text-fg")}>{t("title")}</p>
+      <p className={cn("mb-2 font-semibold", compact ? "px-1 text-caption text-fg-muted" : "text-small text-fg")}>{t("title")}</p>
       <div role="radiogroup" aria-label={t("choose")} className={cn("grid grid-cols-2 gap-2", pending && "opacity-60")}>
         {LOCALES.map((l) => (
           <button
@@ -41,7 +41,7 @@ export function LocaleSwitcher({ className, compact }: { className?: string; com
             onClick={() => choose(l)}
             className={cn(
               "flex items-center gap-2 rounded-[12px] font-semibold ring-inset transition-colors",
-              compact ? "h-9 justify-center px-2 text-caption" : "h-11 justify-between px-3 text-small",
+              compact ? "tap relative h-9 justify-center px-2 text-caption" : "h-11 justify-between px-3 text-small",
               l === current ? "bg-brand-50 text-brand-800 ring-2 ring-brand-500" : "bg-surface ring-1 ring-line hover:bg-surface-2",
             )}
           >

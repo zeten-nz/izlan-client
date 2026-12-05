@@ -234,7 +234,7 @@ export function TopupV2({
               setAmount(digits ? Number(digits) : 0);
               setErr("");
             }}
-            className="min-w-0 flex-1 bg-transparent px-4 text-body font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-fg-subtle"
+            className="min-w-0 flex-1 self-stretch bg-transparent px-4 text-body font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-fg-subtle"
           />
           <span className="px-4 text-small text-fg-muted">{t("cur")}</span>
         </label>

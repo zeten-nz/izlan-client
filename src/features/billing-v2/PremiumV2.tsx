@@ -8,7 +8,7 @@ import type { CourseView, CoursesView, WalletView } from "@/features/billing/typ
 import { apiGetJson, apiPost } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatUzs } from "@/lib/money";
-import { INTL_TAG, isLocale } from "@/i18n/config";
+import { formatDate } from "@/lib/format";
 import { TopupV2 } from "./TopupV2";
 
 /**
@@ -36,9 +36,8 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
   const t = useTranslations("premium");
   const tc = useTranslations("common");
   const locale = useLocale();
-  const tag = INTL_TAG[isLocale(locale) ? locale : "uz"];
-  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(tag, { day: "numeric", month: "long", year: "numeric" });
-  const fmtDateTime = (iso: string) => new Date(iso).toLocaleString(tag, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const fmtDate = (iso: string) => formatDate(iso, locale);
+  const fmtDateTime = (iso: string) => formatDate(iso, locale, "datetime");
 
   async function refresh() {
     const [w, c] = await Promise.all([apiGetJson<WalletView>("/wallet"), apiGetJson<CoursesView>("/courses")]);
