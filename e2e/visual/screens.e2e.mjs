@@ -41,6 +41,17 @@ const PUBLIC = [
   ["grammar", "/grammar"],
   // Izlan 2.0 komponentlar namunasi (faqat dev) — to'liq sahifa
   ["dev-ui", "/dev/ui", true],
+  // Qism 7 — mehmon rejimi (UI_V2): landing o'rniga ilova
+  ["guest-home", "/", true],
+  ["guest-learn", "/kurslar", true],
+  ["guest-board", "/reyting"],
+  ["guest-test-pick", "/daraja-testi"],
+  ["guest-test", "/daraja-testi?yonalish=english"],
+  ["guest-about", "/haqida", true],
+  ["guest-more", "/kurslar", false, "Yana"],
+  ["guest-gate", "/kurslar", false, "Mashq"],
+  ["auth-login", "/login"],
+  ["auth-register", "/register", true],
 ];
 const STUDENT = [
   ["student-home", "/student"],

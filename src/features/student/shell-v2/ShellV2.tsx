@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui-v2";
 import { cn } from "@/lib/cn";
 import { BottomNavV2 } from "./BottomNavV2";
+import { GuestLoginButtons, GuestProvider, GuestResultClaim } from "./guest";
 import { HeaderV2, UserStats } from "./HeaderV2";
 import { isFocusMode } from "./nav";
 import { RightRail } from "./RightRail";
@@ -17,18 +18,19 @@ import { SideNav } from "./SideNav";
  *  - desktop (lg+): chap yon menyu + kontent; xl+ — o'ng ustun (Premium, daraja testi).
  * Dars/test (fokus rejimi) — yon ustunlar va pastki menyu yo'q, kontent to'liq kenglikda.
  */
-export function ShellV2({ children }: { children: ReactNode }) {
+export function ShellV2({ children, guest = false }: { children: ReactNode; guest?: boolean }) {
   const pathname = usePathname();
   const focus = isFocusMode(pathname);
   return (
     <MotionConfig reducedMotion="user">
+      <GuestProvider guest={guest}>
       <div className="v2-root min-h-dvh bg-canvas font-v2 text-fg lg:flex">
-        {!focus && <SideNav />}
+        {!focus && <SideNav guest={guest} />}
         <div className="min-w-0 flex-1">
-          {!focus && <HeaderV2 />}
+          {!focus && <HeaderV2 guest={guest} />}
           {!focus && (
             <div className="sticky top-0 z-30 hidden h-16 items-center justify-end border-b border-line bg-canvas/90 px-8 backdrop-blur lg:flex">
-              <UserStats showCoinsAlways />
+              {guest ? <GuestLoginButtons /> : <UserStats showCoinsAlways />}
             </div>
           )}
           <main
@@ -38,10 +40,12 @@ export function ShellV2({ children }: { children: ReactNode }) {
             {children}
           </main>
         </div>
-        {!focus && <RightRail />}
-        <BottomNavV2 />
+        {!focus && <RightRail guest={guest} />}
+        <BottomNavV2 guest={guest} />
         <Toaster />
+        {!guest && <GuestResultClaim />}
       </div>
+      </GuestProvider>
     </MotionConfig>
   );
 }

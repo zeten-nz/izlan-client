@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { UI_V2 } from "@/config/flags";
 import { cn } from "@/lib/cn";
 import { Sticker } from "@/components/ui/Sticker";
 
@@ -13,6 +14,18 @@ type Props = {
 
 /** Barcha auth formalarining umumiy ko'rinishi: sticker, katta sarlavha, forma, pastki havola. */
 export function AuthFrame({ sticker, title, lead, children, footer }: Props) {
+  if (UI_V2) {
+    // Qism 7.5: oq karta, sarlavha bir qatorda (eski kursiv bezak oddiy matnga aylanadi), bitta asosiy tugma
+    return (
+      <div className="w-full max-w-[440px] rounded-card bg-surface p-6 shadow-card ring-1 ring-inset ring-line/70 sm:p-8">
+        <p className="text-small font-semibold text-brand-700">{sticker}</p>
+        <h1 className="mt-1 text-h1 [&_.serif-i]:font-[inherit] [&_.serif-i]:not-italic">{title}</h1>
+        {lead && <p className="mt-2 text-body text-fg-muted">{lead}</p>}
+        <div className="mt-6">{children}</div>
+        {footer && <div className="mt-6 border-t border-line pt-5 text-small text-fg-muted">{footer}</div>}
+      </div>
+    );
+  }
   return (
     <div className="w-full max-w-[520px]">
       <Sticker tone="acid" rotate={-2}>
@@ -27,6 +40,13 @@ export function AuthFrame({ sticker, title, lead, children, footer }: Props) {
 }
 
 export function TextLink({ children, className, ...props }: ComponentProps<typeof Link>) {
+  if (UI_V2) {
+    return (
+      <Link {...props} className={cn("font-semibold text-accent hover:underline", typeof className === "string" && className)}>
+        {children}
+      </Link>
+    );
+  }
   return (
     <Link
       {...props}

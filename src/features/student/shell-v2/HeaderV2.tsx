@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { Avatar, Skeleton, StatPill } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
+import { GuestLoginButtons } from "./guest";
+import { GUEST_ROUTES } from "./nav";
 import { fmt, useShellSummary } from "./useShellSummary";
 
 export function Wordmark() {
@@ -43,14 +45,14 @@ export function UserStats({ showCoinsAlways }: { showCoinsAlways?: boolean }) {
 }
 
 /** Mobil/planshet sarlavhasi (lg dan past). Desktop'da logo yon menyuda, ko'rsatkichlar kontent tepasida. */
-export function HeaderV2() {
+export function HeaderV2({ guest = false }: { guest?: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
       <div className="mx-auto flex h-14 max-w-[720px] items-center justify-between gap-3 px-4">
-        <Link href={ROUTES.student} aria-label="Izlan, asosiy sahifa">
+        <Link href={guest ? GUEST_ROUTES.home : ROUTES.student} aria-label="Izlan, asosiy sahifa">
           <Wordmark />
         </Link>
-        <UserStats />
+        {guest ? <GuestLoginButtons compact /> : <UserStats />}
       </div>
     </header>
   );

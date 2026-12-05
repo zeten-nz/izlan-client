@@ -3,10 +3,29 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Marquee } from "@/components/ui/Marquee";
 import { Sticker } from "@/components/ui/Sticker";
+import { UI_V2 } from "@/config/flags";
 import { ROUTES } from "@/config/routes";
 
 /** Login / Register / Parolni tiklash uchun umumiy qobiq: landing bilan bir xil rang, shrift va qalin chiziqlar. */
 export default function AuthLayout({ children }: { children: ReactNode }) {
+  if (UI_V2) {
+    // Qism 7.5: sokin fon, yuqorida logo + "Asosiyga", markazda oq karta (AuthFrame). Bezak animatsiyalari yo'q.
+    return (
+      <div className="v2-root flex min-h-dvh flex-col bg-canvas font-v2 text-fg">
+        <header className="mx-auto flex w-full max-w-[1040px] items-center justify-between px-4 py-4 sm:px-6">
+          <Link href={ROUTES.home} aria-label="Izlan, asosiy sahifa" className="text-[22px] font-extrabold tracking-tight">
+            izlan<span className="text-brand-600">.</span>
+          </Link>
+          <Link href={ROUTES.home} className="inline-flex h-10 items-center rounded-full px-4 text-small font-semibold text-fg-muted hover:bg-surface-2 hover:text-fg">
+            ← Asosiyga
+          </Link>
+        </header>
+        <main id="main" className="flex flex-1 items-start justify-center px-4 pb-10 pt-2 sm:items-center sm:px-6">
+          {children}
+        </main>
+      </div>
+    );
+  }
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside className="relative hidden overflow-hidden border-r-[3px] border-ink bg-cobalt text-paper lg:flex lg:flex-col lg:justify-between" aria-hidden>

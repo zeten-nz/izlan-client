@@ -2,11 +2,13 @@
 
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { Icon } from "@/components/icons/Icon";
 import { Button, Dialog, ListGroup, ListItem, Sheet } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
 import { apiPost } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { MORE_ACCOUNT, MORE_MAIN, type NavItemV2 } from "./nav";
+import { useGuest } from "./guest";
+import { navSet, type NavItemV2 } from "./nav";
 
 /** Hisobdan chiqish: tasdiqlash oynasi bilan (tasodifiy bosishdan himoya). Server xato bersa — aytiladi (SEC-13). */
 export function LogoutItem({ compact }: { compact?: boolean }) {
@@ -56,10 +58,12 @@ export function LogoutItem({ compact }: { compact?: boolean }) {
 }
 
 function Items({ items, pathname }: { items: NavItemV2[]; pathname: string }) {
+  const { askSignup } = useGuest();
   return (
     <ListGroup>
       {items.map((it) => {
         const active = it.match(pathname);
+        if (it.gate) return <ListItem key={it.id} icon={it.icon} label={it.label} onClick={() => askSignup(it.gate!, it.id)} trailing={<Icon name="lock" size={16} className="text-fg-subtle" />} />;
         return (
           <ListItem key={it.id} href={it.href} icon={it.icon} label={it.label} current={active} />
         );
@@ -71,12 +75,14 @@ function Items({ items, pathname }: { items: NavItemV2[]; pathname: string }) {
 /** Mobil "Yana" varag'i: pastki menyudagi 5-tugma ochadi. Yopilishi (sahifa almashganda ham) — ota komponentda. */
 export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const pathname = usePathname();
+  const { guest } = useGuest();
+  const nav = navSet(guest);
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Yana">
-      <Items items={MORE_MAIN} pathname={pathname} />
+      <Items items={nav.main} pathname={pathname} />
       <hr className="mx-3 my-2 border-line" />
-      <Items items={MORE_ACCOUNT} pathname={pathname} />
-      <LogoutItem />
+      <Items items={nav.account} pathname={pathname} />
+      {!guest && <LogoutItem />}
     </Sheet>
   );
 }

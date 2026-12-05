@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { cn } from "@/lib/cn";
 import { MoreSheet } from "./MoreMenu";
-import { BOTTOM_NAV, isFocusMode, isMoreActive, PRACTICE, type NavItemV2 } from "./nav";
+import { useGuest } from "./guest";
+import { GUEST_MORE_MAIN, isFocusMode, isMoreActive, navSet, PRACTICE, type NavItemV2 } from "./nav";
 
 /** Matn kiritish maydoni fokusda (klaviatura ochiq) — menyu yashirinadi, maydon ustiga chiqib qolmasin. */
 function useTyping() {
@@ -61,7 +62,8 @@ function Tab({ item, active }: { item: NavItemV2; active: boolean }) {
  * Markaziy "Mashq" — rangli ko'tarilgan tugma (Ziyoly'dagi markaziy Chat kabi asosiy harakat).
  * Dars/test (fokus rejimi) va klaviatura ochiq paytda yashiriladi.
  */
-export function BottomNavV2() {
+export function BottomNavV2({ guest = false }: { guest?: boolean }) {
+  const { askSignup } = useGuest();
   const pathname = usePathname();
   const typing = useTyping();
   const [more, setMore] = useState(false);
@@ -74,9 +76,23 @@ export function BottomNavV2() {
 
   if (isFocusMode(pathname) || typing) return <MoreSheet open={false} onOpenChange={setMore} />;
 
-  const [home, learn, practice, compete] = BOTTOM_NAV;
-  const practiceActive = PRACTICE.match(pathname);
-  const moreActive = more || isMoreActive(pathname);
+  const [home, learn, practice, compete] = navSet(guest).bottom;
+  const practiceActive = !guest && PRACTICE.match(pathname);
+  const moreActive = more || (guest ? GUEST_MORE_MAIN.some((i) => i.match(pathname)) : isMoreActive(pathname));
+  const practiceInner = (
+    <>
+      <span
+        className={cn(
+          "-mt-1 grid size-12 place-items-center rounded-[16px] bg-brand-300 text-fg-on-brand shadow-[0_3px_0_var(--color-brand-500)] transition-transform group-active:translate-y-[2px] group-active:shadow-[0_1px_0_var(--color-brand-500)]",
+          practiceActive && "ring-2 ring-brand-600 ring-offset-2 ring-offset-surface",
+        )}
+      >
+        <Icon name={practice.icon} size={24} filled={practiceActive} />
+      </span>
+      {practice.label}
+    </>
+  );
+  const practiceCls = "group flex flex-col items-center gap-1 text-[11px] font-semibold leading-none text-fg";
 
   return (
     <>
@@ -92,21 +108,15 @@ export function BottomNavV2() {
             <Tab item={learn} active={learn.match(pathname)} />
           </li>
           <li className="flex items-center justify-center">
-            <Link
-              href={practice.href}
-              aria-current={practiceActive ? "page" : undefined}
-              className="group flex flex-col items-center gap-1 text-[11px] font-semibold leading-none text-fg"
-            >
-              <span
-                className={cn(
-                  "-mt-1 grid size-12 place-items-center rounded-[16px] bg-brand-300 text-fg-on-brand shadow-[0_3px_0_var(--color-brand-500)] transition-transform group-active:translate-y-[2px] group-active:shadow-[0_1px_0_var(--color-brand-500)]",
-                  practiceActive && "ring-2 ring-brand-600 ring-offset-2 ring-offset-surface",
-                )}
-              >
-                <Icon name={practice.icon} size={24} filled={practiceActive} />
-              </span>
-              {practice.label}
-            </Link>
+            {practice.gate ? (
+              <button type="button" onClick={() => askSignup(practice.gate!, practice.id)} className={practiceCls}>
+                {practiceInner}
+              </button>
+            ) : (
+              <Link href={practice.href} aria-current={practiceActive ? "page" : undefined} className={practiceCls}>
+                {practiceInner}
+              </Link>
+            )}
           </li>
           <li>
             <Tab item={compete} active={compete.match(pathname)} />

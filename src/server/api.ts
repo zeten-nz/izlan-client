@@ -28,3 +28,16 @@ export async function apiGet<T>(path: string, opts: { forbiddenTo?: string } = {
   if (!res.ok) throw new Error(`API ${path}: ${res.status}`);
   return (await res.json()) as T;
 }
+
+/**
+ * Ochiq (sessiyasiz) GET — mehmon sahifalari uchun (/public/*). Cookie yubormaydi; xato bo'lsa null
+ * (sahifa bo'limni yashiradi, yiqilmaydi).
+ */
+export async function publicGet<T>(path: string): Promise<T | null> {
+  try {
+    const res = await fetch(`${API_URL}/api${path}`, { cache: "no-store" });
+    return res.ok ? ((await res.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}

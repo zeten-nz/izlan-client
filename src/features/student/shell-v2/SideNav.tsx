@@ -7,10 +7,27 @@ import { ROUTES } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { Wordmark } from "./HeaderV2";
 import { LogoutItem } from "./MoreMenu";
-import { BOTTOM_NAV, MORE_ACCOUNT, MORE_MAIN, type NavItemV2 } from "./nav";
+import { useGuest } from "./guest";
+import { GUEST_ROUTES, navSet, type NavItemV2 } from "./nav";
 
 function Item({ item, pathname }: { item: NavItemV2; pathname: string }) {
   const active = item.match(pathname);
+  const { askSignup } = useGuest();
+  if (item.gate) {
+    return (
+      <li>
+        <button
+          type="button"
+          onClick={() => askSignup(item.gate!, item.id)}
+          className="flex h-11 w-full items-center gap-3 rounded-[12px] px-3 text-left text-body font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+        >
+          <Icon name={item.icon} size={22} />
+          {item.label}
+          <Icon name="lock" size={16} className="ml-auto text-fg-subtle" />
+        </button>
+      </li>
+    );
+  }
   return (
     <li>
       <Link
@@ -29,34 +46,37 @@ function Item({ item, pathname }: { item: NavItemV2; pathname: string }) {
 }
 
 /** Desktop (lg+) chap yon menyu: logo, asosiy bo'limlar, vositalar, hisob. Ziyoly desktop tuzilmasi kabi. */
-export function SideNav() {
+export function SideNav({ guest = false }: { guest?: boolean }) {
   const pathname = usePathname();
+  const nav = navSet(guest);
   return (
     <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-surface lg:flex">
-      <Link href={ROUTES.student} aria-label="Izlan, asosiy sahifa" className="px-6 pb-4 pt-6">
+      <Link href={guest ? GUEST_ROUTES.home : ROUTES.student} aria-label="Izlan, asosiy sahifa" className="px-6 pb-4 pt-6">
         <Wordmark />
       </Link>
       <nav aria-label="Bo'limlar" className="no-scrollbar flex-1 overflow-y-auto px-3 pb-4">
         <ul className="space-y-0.5">
-          {BOTTOM_NAV.map((it) => (
+          {nav.bottom.map((it) => (
             <Item key={it.id} item={it} pathname={pathname} />
           ))}
         </ul>
         <hr className="mx-3 my-3 border-line" />
         <ul className="space-y-0.5">
-          {MORE_MAIN.map((it) => (
+          {nav.main.map((it) => (
             <Item key={it.id} item={it} pathname={pathname} />
           ))}
         </ul>
         <hr className="mx-3 my-3 border-line" />
         <ul className="space-y-0.5">
-          {MORE_ACCOUNT.map((it) => (
+          {nav.account.map((it) => (
             <Item key={it.id} item={it} pathname={pathname} />
           ))}
         </ul>
-        <div className="mt-0.5">
-          <LogoutItem compact />
-        </div>
+        {!guest && (
+          <div className="mt-0.5">
+            <LogoutItem compact />
+          </div>
+        )}
       </nav>
     </aside>
   );
