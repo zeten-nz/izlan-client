@@ -48,7 +48,7 @@ const STUDENT = [
   ["student-progress", "/student/progress"],
   ["student-rewards", "/student/rewards"],
   ["student-account", "/student/account"],
-  ["student-balance", "/student/balance"],
+  ["student-balance", "/student/balance", true],
   ["student-notebook", "/student/notebook"],
   ["student-classes", "/student/classes"],
   ["student-grammar", "/grammar"],
@@ -113,6 +113,10 @@ async function shoot(browser, cookie, all) {
       } catch {}
     });
     const page = await ctx.newPage();
+    // Sahifadagi xatolar (Next dev "Issue" belgisi ortidagi sabab) — konsolga
+    const first = (t) => t.split("\n")[0].slice(0, 300);
+    page.on("pageerror", (e) => console.log(`  ! pageerror [${vp}] ${page.url()}: ${first(e.message)}`));
+    page.on("console", (m) => m.type() === "error" && console.log(`  ! console [${vp}] ${page.url()}: ${first(m.text())}`));
     for (const [name, url, full, click] of pages) {
       await page.goto(BASE + url, { waitUntil: "networkidle" }).catch(() => {});
       await page.waitForTimeout(800);
@@ -144,7 +148,7 @@ async function main() {
   try {
     await shoot(browser, null, PUBLIC);
     await shoot(browser, { name, value }, STUDENT);
-    if (!ONLY || [...STUDENT_ACTIVE.map(([n]) => n), "student-test", "student-test-result", "student-leaderboard-full", "student-home-top"].some((n) => ONLY.includes(n))) {
+    if (!ONLY || [...STUDENT_ACTIVE.map(([n]) => n), "student-test", "student-test-result", "student-leaderboard-full", "student-home-top", "student-topup"].some((n) => ONLY.includes(n))) {
       const api = (p, body) =>
         fetch(`${BASE}/api${p}`, {
           method: body ? "POST" : "GET",
@@ -159,6 +163,12 @@ async function main() {
         const pl = dir.placementReady ? await api(`/learning/directions/${dir.id}/placement`, { mode: "UNKNOWN" }) : null;
         const extra = pl?.id ? [["student-test", `/student/test/${pl.id}`]] : [];
         await shoot(browser, { name, value }, [...STUDENT_ACTIVE, ...extra]);
+        // To'lov kutilayotgan holat (P2P): so'rov ochiladi — foydalanuvchi bilan birga o'chadi
+        if (!ONLY || ONLY.includes("student-topup")) {
+          const t = await api("/wallet/topups", { amount: 50000 });
+          if (t?.id) await shoot(browser, { name, value }, [["student-topup", "/student/balance", true]]);
+          else console.log("topup o'tkazib yuborildi:", t?.code ?? t?.message);
+        }
         if (!ONLY || ["student-leaderboard-full", "student-home-top"].some((n) => ONLY.includes(n))) {
           await seedLeaderboard(userId);
           // server reytingni 60s keshlaydi — "umumiy" kesimi bilan yangi kalit
