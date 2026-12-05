@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "prebuild": "npm run grammar:validate",
+    "prebuild": "npm run grammar:validate && npm run tokens:check",
     "start": "next start",
     "lint": "eslint",
     "grammar:validate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/grammar.mjs validate",
@@ -18,7 +18,9 @@
     "grammar:report": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/grammar.mjs report",
     "grammar:compat": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/grammar.mjs compat",
     "lint:grammar": "eslint src/lib/grammar src/features/grammar src/features/lessons \"src/app/(shared)\" src/app/grammar-missing \"src/app/(staff)\" scripts src/proxy.ts",
-    "ci:local": "npm run grammar:validate && npm run test:grammar && npx tsc --noEmit && npm run lint:grammar && npm run build"
+    "ci:local": "npm run grammar:validate && npm run tokens:check && npm run test:grammar && npx tsc --noEmit && npm run lint:grammar && npm run build",
+    "tokens:build": "node scripts/design-tokens.mjs build",
+    "tokens:check": "node scripts/design-tokens.mjs check"
   },
   "dependencies": {
     "clsx": "^2.1.1",

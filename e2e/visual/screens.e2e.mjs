@@ -15,6 +15,8 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 
 const SET = process.argv[2] ?? "before";
+// 3-argument: faqat shu nomli suratlar (vergul bilan), masalan `dev-ui`
+const ONLY = process.argv[3]?.split(",");
 const BASE = process.env.BASE ?? "http://localhost:3000";
 const SERVER_DIR = path.resolve(process.env.SERVER_DIR ?? "../server");
 const OUT = path.resolve("../docs/izlan-2.0/screens", SET);
@@ -37,6 +39,8 @@ const PUBLIC = [
   ["login", "/login"],
   ["register", "/register"],
   ["grammar", "/grammar"],
+  // Izlan 2.0 komponentlar namunasi (faqat dev) — to'liq sahifa
+  ["dev-ui", "/dev/ui", true],
 ];
 const STUDENT = [
   ["student-home", "/student"],
@@ -58,7 +62,9 @@ const tag = `vis${Date.now().toString(36)}`;
 const PASS = `Vs${randomBytes(9).toString("base64url")}9a`;
 let userId = null;
 
-async function shoot(browser, cookie, pages) {
+async function shoot(browser, cookie, all) {
+  const pages = ONLY ? all.filter(([n]) => ONLY.includes(n)) : all;
+  if (!pages.length) return;
   for (const [vp, size, mobile] of VIEWPORTS) {
     const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: mobile ? 2 : 1, isMobile: mobile, hasTouch: mobile, locale: "uz-UZ" });
     if (cookie) await ctx.addCookies([{ ...cookie, url: BASE }]);
@@ -69,11 +75,11 @@ async function shoot(browser, cookie, pages) {
       } catch {}
     });
     const page = await ctx.newPage();
-    for (const [name, url] of pages) {
+    for (const [name, url, full] of pages) {
       await page.goto(BASE + url, { waitUntil: "networkidle" }).catch(() => {});
       await page.waitForTimeout(800);
       const file = path.join(OUT, `${name}--${vp}.png`);
-      await page.screenshot({ path: file, fullPage: false });
+      await page.screenshot({ path: file, fullPage: !!full });
       console.log("✓", path.relative(process.cwd(), file));
     }
     await ctx.close();

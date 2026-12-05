@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Izlan 2.0 tokenlari (avtomatik: src/design/tokens.json → npm run tokens:build) */
+@import "../design/tokens.css";
 
 /* ───────────── Dizayn tokenlari ─────────────
    Brutalizm (qalin chiziq, qattiq soya, xom grid) + Maksimalizm (ko‘p rang,
@@ -17,8 +19,6 @@
   --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
   --font-mono: var(--font-space-mono), ui-monospace, monospace;
   --font-serif: var(--font-instrument-serif), Georgia, serif;
-  /* Izlan 2.0: lotin + kirill (uz, ўз, ru, en) — src/assets/fonts/onest.css */
-  --font-v2: "Onest Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --shadow-hard: 6px 6px 0 0 var(--color-ink);
   --shadow-hard-sm: 3px 3px 0 0 var(--color-ink);
@@ -202,4 +202,23 @@ rt {
 [data-furigana="off"] rt,
 [data-furigana="off"] rp {
   display: none;
+}
+
+/* ───────────── Izlan 2.0 qobig'i ─────────────
+   Yangi sahifalar `.v2-root` ichida: oq/och fon, Onest, qog'oz shovqini va brutalist fokus o'chadi.
+   Eski sahifalarga ta'sir qilmaydi (body:has — faqat .v2-root bor sahifada). */
+body:has(.v2-root) {
+  background: var(--color-canvas);
+  color: var(--color-fg);
+  font-family: var(--font-v2);
+  font-size: 16px;
+  line-height: 1.5;
+}
+html:has(.v2-root) { background: var(--color-canvas); }
+body:has(.v2-root)::after { display: none; }
+.v2-root ::selection { background: var(--color-brand-200); color: var(--color-fg); }
+.v2-root :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
