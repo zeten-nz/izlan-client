@@ -1,0 +1,57 @@
+"use client";
+
+import Link from "next/link";
+import { Avatar, Skeleton, StatPill } from "@/components/ui-v2";
+import { ROUTES } from "@/config/routes";
+import { fmt, useShellSummary } from "./useShellSummary";
+
+export function Wordmark() {
+  return (
+    <span className="text-[22px] font-extrabold tracking-tight text-fg">
+      izlan<span className="text-brand-600">.</span>
+    </span>
+  );
+}
+
+/** Streak · tangalar · avatar. Ma'lumot kelguncha — skeleton (joy sakramasin). */
+export function UserStats({ showCoinsAlways }: { showCoinsAlways?: boolean }) {
+  const s = useShellSummary();
+  if (!s) {
+    return (
+      <div className="flex items-center gap-2" aria-hidden>
+        <Skeleton className="h-9 w-14 rounded-full" />
+        <Skeleton className="h-9 w-20 rounded-full" />
+        <Skeleton className="size-9 rounded-full" />
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center gap-2">
+      {s.streak !== null && <StatPill icon="streak" value={s.streak} label={`${s.streak} kunlik seriya`} tone="streak" />}
+      <StatPill
+        icon="coins"
+        value={fmt(s.coins)}
+        label={`${s.coins} IZL tanga`}
+        tone="coin"
+        className={showCoinsAlways ? undefined : "hidden min-[360px]:inline-flex"}
+      />
+      <Link href={`${ROUTES.student}/account`} aria-label="Profilim" className="rounded-full">
+        <Avatar name={s.initials} size={36} />
+      </Link>
+    </div>
+  );
+}
+
+/** Mobil/planshet sarlavhasi (lg dan past). Desktop'da logo yon menyuda, ko'rsatkichlar kontent tepasida. */
+export function HeaderV2() {
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
+      <div className="mx-auto flex h-14 max-w-[720px] items-center justify-between gap-3 px-4">
+        <Link href={ROUTES.student} aria-label="Izlan, asosiy sahifa">
+          <Wordmark />
+        </Link>
+        <UserStats />
+      </div>
+    </header>
+  );
+}

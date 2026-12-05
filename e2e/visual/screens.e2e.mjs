@@ -52,6 +52,10 @@ const STUDENT = [
   ["student-notebook", "/student/notebook"],
   ["student-classes", "/student/classes"],
   ["student-grammar", "/grammar"],
+  ["student-practice", "/student/practice"],
+  ["student-compete", "/student/compete"],
+  // 4-element: suratdan oldin bosiladigan tugma (aria-label/matn) — masalan mobil "Yana" varag'i
+  ["student-more", "/student/practice", false, "Yana"],
 ];
 const VIEWPORTS = [
   ["mobile", { width: 402, height: 874 }, true],
@@ -75,9 +79,15 @@ async function shoot(browser, cookie, all) {
       } catch {}
     });
     const page = await ctx.newPage();
-    for (const [name, url, full] of pages) {
+    for (const [name, url, full, click] of pages) {
       await page.goto(BASE + url, { waitUntil: "networkidle" }).catch(() => {});
       await page.waitForTimeout(800);
+      if (click) {
+        const btn = page.getByRole("button", { name: click, exact: true });
+        if (!(await btn.isVisible().catch(() => false))) continue; // masalan desktop'da "Yana" yo'q
+        await btn.click();
+        await page.waitForTimeout(600);
+      }
       const file = path.join(OUT, `${name}--${vp}.png`);
       await page.screenshot({ path: file, fullPage: !!full });
       console.log("✓", path.relative(process.cwd(), file));

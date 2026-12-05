@@ -10,6 +10,8 @@ type Common = {
   /** O'ng tomonda: son, badge yoki switch. Berilmasa — ">" o'q (havola bo'lsa). */
   trailing?: ReactNode;
   tone?: "default" | "danger";
+  /** Joriy sahifa (navigatsiyada): ajratib ko'rsatiladi, aria-current="page" */
+  current?: boolean;
   className?: string;
 };
 
@@ -35,10 +37,10 @@ function Inner({ icon, label, hint, trailing, tone, chevron }: Common & { chevro
 
 /** "Yana" varag'i va sozlamalar ro'yxati qatori: ikonka + nom (+ izoh) + o'ng tomonda o'q/son. */
 export function ListItem(props: Common & ({ href: string; onClick?: never } | { href?: never; onClick: () => void })) {
-  const { href, onClick, className, ...rest } = props;
+  const { href, onClick, className, current, ...rest } = props;
   if (href) {
     return (
-      <Link href={href} className={cn(base, className)}>
+      <Link href={href} aria-current={current ? "page" : undefined} className={cn(base, current && "bg-brand-50 hover:bg-brand-50", className)}>
         <Inner {...rest} chevron />
       </Link>
     );
