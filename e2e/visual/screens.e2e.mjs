@@ -59,7 +59,10 @@ const STUDENT = [
 ];
 // Yo'nalish tanlangandan keyingi holat (Qism 3: Asosiy "davom etish" kartasi). Foydalanuvchi birinchi faol
 // yo'nalishga "noldan boshlash" bilan yoziladi, keyin shu ro'yxat suratga olinadi.
-const STUDENT_ACTIVE = [["student-home-active", "/student"]];
+const STUDENT_ACTIVE = [
+  ["student-home-active", "/student"],
+  ["student-directions-active", "/student/directions", true],
+];
 const VIEWPORTS = [
   ["mobile", { width: 402, height: 874 }, true],
   ["desktop", { width: 1440, height: 900 }, false],
@@ -113,7 +116,7 @@ async function main() {
   try {
     await shoot(browser, null, PUBLIC);
     await shoot(browser, { name, value }, STUDENT);
-    if (!ONLY || STUDENT_ACTIVE.some(([n]) => ONLY.includes(n))) {
+    if (!ONLY || [...STUDENT_ACTIVE.map(([n]) => n), "student-test", "student-test-result"].some((n) => ONLY.includes(n))) {
       const api = (p, body) =>
         fetch(`${BASE}/api${p}`, {
           method: body ? "POST" : "GET",
@@ -124,7 +127,16 @@ async function main() {
       if (dir) {
         await api("/learning/directions", { directionIds: [dir.id] });
         await api(`/learning/directions/${dir.id}/start-from-zero`, {});
-        await shoot(browser, { name, value }, STUDENT_ACTIVE);
+        // Daraja testi (UNKNOWN) — savol ekrani
+        const pl = dir.placementReady ? await api(`/learning/directions/${dir.id}/placement`, { mode: "UNKNOWN" }) : null;
+        const extra = pl?.id ? [["student-test", `/student/test/${pl.id}`]] : [];
+        await shoot(browser, { name, value }, [...STUDENT_ACTIVE, ...extra]);
+        // Testni API orqali oxirigacha yechib (doim 1-variant), natija ekranini suratga olamiz
+        if (pl?.id && (!ONLY || ONLY.includes("student-test-result"))) {
+          let v = await api(`/learning/placements/${pl.id}`);
+          for (let i = 0; i < 120 && v?.status === "IN_PROGRESS"; i++) v = await api(`/learning/placements/${pl.id}/answer`, { questionId: v.question.id, choice: 0 });
+          if (v?.status === "DONE") await shoot(browser, { name, value }, [["student-test-result", `/student/test/${pl.id}`, true]]);
+        }
       }
     }
   } finally {
