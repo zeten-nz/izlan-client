@@ -57,6 +57,9 @@ const STUDENT = [
   // 4-element: suratdan oldin bosiladigan tugma (aria-label/matn) — masalan mobil "Yana" varag'i
   ["student-more", "/student/practice", false, "Yana"],
 ];
+// Yo'nalish tanlangandan keyingi holat (Qism 3: Asosiy "davom etish" kartasi). Foydalanuvchi birinchi faol
+// yo'nalishga "noldan boshlash" bilan yoziladi, keyin shu ro'yxat suratga olinadi.
+const STUDENT_ACTIVE = [["student-home-active", "/student"]];
 const VIEWPORTS = [
   ["mobile", { width: 402, height: 874 }, true],
   ["desktop", { width: 1440, height: 900 }, false],
@@ -110,6 +113,20 @@ async function main() {
   try {
     await shoot(browser, null, PUBLIC);
     await shoot(browser, { name, value }, STUDENT);
+    if (!ONLY || STUDENT_ACTIVE.some(([n]) => ONLY.includes(n))) {
+      const api = (p, body) =>
+        fetch(`${BASE}/api${p}`, {
+          method: body ? "POST" : "GET",
+          headers: { cookie: `${name}=${value}`, ...(body ? { "content-type": "application/json" } : {}) },
+          body: body ? JSON.stringify(body) : undefined,
+        }).then((r) => r.json());
+      const dir = (await api("/learning/catalog")).find((d) => d.active);
+      if (dir) {
+        await api("/learning/directions", { directionIds: [dir.id] });
+        await api(`/learning/directions/${dir.id}/start-from-zero`, {});
+        await shoot(browser, { name, value }, STUDENT_ACTIVE);
+      }
+    }
   } finally {
     await browser.close();
   }
