@@ -12,3 +12,12 @@ Fayllar `@fontsource` paketlaridan olingan (Google Fonts manbasi).
 
 Litsenziya matni: https://openfontlicense.org
 Faqat `latin` subset olingan: o‘zbek lotin yozuvi uchun yetarli (tutuq belgisi sifatida ‘ ’ ishlatiladi).
+
+## Izlan 2.0 (2026-12-05)
+
+| Shrift | Mualliflar | Fayl |
+| --- | --- | --- |
+| Onest (variable, wght 100–900) | The Onest Project Authors (https://github.com/simpals/onest) | onest-{latin,latin-ext,cyrillic,cyrillic-ext}-wght-normal.woff2 |
+
+Manba: `@fontsource-variable/onest@5.3.1`, SIL OFL 1.1. Kirill subsetlari uz-Cyrl va ru interfeysi uchun olingan;
+`@font-face` va `unicode-range` — `onest.css` da (brauzer faqat kerakli subsetni yuklaydi).

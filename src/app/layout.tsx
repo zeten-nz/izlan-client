@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Preloader, preloaderBootScript } from "@/components/loader/Preloader";
 import { SITE } from "@/config/site";
 import { fontVariables } from "@/lib/fonts";
+import "@/assets/fonts/onest.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
