@@ -4,11 +4,13 @@ import { Avatar, Card, EmptyState } from "@/components/ui-v2";
 import { Spot } from "@/components/illustrations/Spot";
 import { ROUTES } from "@/config/routes";
 import { cn } from "@/lib/cn";
+import { useLocale, useTranslations } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
+import { formatNumber } from "@/lib/format";
 import { apiGet } from "@/server/api";
 import { withMe, type LeaderboardEntry, type LeaderboardView } from "./types";
 
 const S = ROUTES.student;
-const fmt = (n: number) => n.toLocaleString("uz-UZ").replace(/,/g, " ");
 
 const PODIUM = [
   { place: 2, h: "h-16", ring: "ring-[#C0C7D2]", block: "bg-surface-2 text-fg-muted" },
@@ -17,7 +19,8 @@ const PODIUM = [
 ];
 
 function Name({ e, className }: { e: LeaderboardEntry; className?: string }) {
-  const label = e.isMe ? `${e.name} (siz)` : e.name;
+  const t = useTranslations("compete");
+  const label = e.isMe ? t("meSuffix", { name: e.name }) : e.name;
   return e.username ? (
     <Link href={`/u/${e.username}`} className={cn("truncate hover:underline", className)}>
       {label}
@@ -28,6 +31,8 @@ function Name({ e, className }: { e: LeaderboardEntry; className?: string }) {
 }
 
 function Podium({ top }: { top: LeaderboardEntry[] }) {
+  const locale = useLocale();
+  const fmt = (n: number) => formatNumber(n, locale);
   return (
     <div className="grid grid-cols-3 items-end gap-2 pt-4" data-testid="podium">
       {PODIUM.map(({ place, h, ring, block }) => {
@@ -59,30 +64,32 @@ export async function LeaderboardPage({ searchParams }: { searchParams: Promise<
   const top = entries.slice(0, 3);
   const rest = entries.slice(3);
   const meInList = v.entries.some((e) => e.isMe);
+  const [t, locale] = await Promise.all([getTranslations("compete.board"), getLocale()]);
+  const fmt = (n: number) => formatNumber(n, locale);
 
   return (
     <div className="mx-auto max-w-[720px] px-4 py-5 sm:px-6 lg:py-8" data-testid="leaderboard">
       <div className="flex items-center gap-2">
-        <Link href={`${S}/compete`} aria-label="Musobaqaga qaytish" className="-ml-2 grid size-10 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg">
+        <Link href={`${S}/compete`} aria-label={t("back")} className="-ml-2 grid size-10 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg">
           <Icon name="chevron-left" size={24} />
         </Link>
-        <h1 className="text-display">Reyting</h1>
+        <h1 className="text-display">{t("title")}</h1>
       </div>
       <p className="mt-1 text-body text-fg-muted">
-        {scope === "week" ? "Shu hafta to‘plangan XP. Har dushanba yangidan boshlanadi." : "Butun vaqt davomida to‘plangan XP."}
+        {scope === "week" ? t("weekLead") : t("allLead")}
       </p>
       <p className="mt-1 text-caption text-fg-muted">
-        Profili yopiq o‘quvchilar taxallus bilan ko‘rinadi. Ismingizni ko‘rsatish —{" "}
+        {t("privacy")}{" "}
         <Link href={`${S}/account`} className="font-semibold text-accent">
-          Profil sozlamalari
+          {t("settings")}
         </Link>
         .
       </p>
 
-      <nav aria-label="Davr" className="mt-4 inline-flex rounded-full bg-surface-2 p-1">
+      <nav aria-label={t("period")} className="mt-4 inline-flex rounded-full bg-surface-2 p-1">
         {[
-          ["hafta", "Hafta", scope === "week"],
-          ["umumiy", "Umumiy", scope === "all"],
+          ["hafta", t("week"), scope === "week"],
+          ["umumiy", t("all"), scope === "all"],
         ].map(([q, label, on]) => (
           <Link
             key={q as string}
@@ -99,11 +106,11 @@ export async function LeaderboardPage({ searchParams }: { searchParams: Promise<
         <EmptyState
           className="mt-8"
           art={<Spot name="board-empty" size={140} className="mb-2" />}
-          title="Reyting hali bo‘sh"
-          text={scope === "week" ? "Shu hafta birinchi bo‘lib dars tugating — ro‘yxat boshida siz bo‘lasiz." : "Dars tugatib XP to‘plang."}
+          title={t("empty")}
+          text={scope === "week" ? t("emptyWeek") : t("emptyAll")}
           action={
             <Link href={`${S}/directions`} className="inline-flex h-11 items-center rounded-btn bg-fg px-5 text-small font-semibold text-fg-inverse">
-              Darsga o‘tish
+              {t("toLesson")}
             </Link>
           }
         />
@@ -124,7 +131,7 @@ export async function LeaderboardPage({ searchParams }: { searchParams: Promise<
               </ol>
             </Card>
           )}
-          <p className="mt-3 text-center text-caption text-fg-muted">Jami {fmt(v.participants)} ishtirokchi</p>
+          <p className="mt-3 text-center text-caption text-fg-muted">{t("participants", { n: fmt(v.participants) })}</p>
         </>
       )}
 
@@ -134,10 +141,10 @@ export async function LeaderboardPage({ searchParams }: { searchParams: Promise<
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-300 text-small font-bold text-fg">{v.me.rank ?? "—"}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-small font-semibold">
-              {v.me.rank ? `Siz: ${v.me.rank}-o‘rin` : "Siz hali reytingda yo‘qsiz"}
+              {v.me.rank ? t("meRank", { n: v.me.rank }) : t("notRanked")}
             </span>
             <span className="block text-caption opacity-75">
-              {v.me.rank ? (meInList ? "Shu zaylda davom eting!" : "Top-50 ga kirish uchun XP to‘plang") : "Bitta dars tugating — reytingga kirasiz"}
+              {v.me.rank ? (meInList ? t("keepGoing") : t("toTop50")) : t("joinByLesson")}
             </span>
           </span>
           <span className="shrink-0 text-small font-semibold tabular-nums">{fmt(v.me.xp)} XP</span>

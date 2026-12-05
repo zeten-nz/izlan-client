@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Icon } from "@/components/icons/Icon";
 import { cn } from "@/lib/cn";
 import { ProgressBar } from "./Progress";
@@ -34,6 +35,7 @@ export function LevelCard({
   className?: string;
 }) {
   const p = Math.round(Math.max(0, Math.min(100, percent)));
+  const t = useTranslations("ui");
   return (
     <Link
       href={href}
@@ -45,14 +47,14 @@ export function LevelCard({
     >
       <div className="flex items-start justify-between">
         <span className={cn("inline-grid size-11 place-items-center rounded-full text-h2 font-bold text-white", DOT[(index - 1) % DOT.length])}>{index}</span>
-        {locked ? <Icon name="lock" size={20} className="text-fg-subtle" label="Yopiq" /> : current ? <Icon name="star" size={20} filled className="text-warning" label="Hozirgi daraja" /> : null}
+        {locked ? <Icon name="lock" size={20} className="text-fg-subtle" label={t("locked")} /> : current ? <Icon name="star" size={20} filled className="text-warning" label={t("currentLevel")} /> : null}
       </div>
       <div className="mt-3 flex items-baseline gap-1.5">
         {code && <span className="text-small font-bold text-fg-muted">{code}</span>}
         <span className="text-h3 text-fg">{title}</span>
       </div>
       <div className="mt-1 flex items-center justify-between text-caption text-fg-muted">
-        <span>{topics} ta mavzu</span>
+        <span>{t("topics", { n: topics })}</span>
         <span>{p}%</span>
       </div>
       <ProgressBar value={p} label={`${title}: ${p}%`} size="sm" className="mt-2" />

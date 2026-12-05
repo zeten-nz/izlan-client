@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
@@ -19,6 +20,7 @@ import { Alert, LevelPath, PerLevelCard, QuestionScreen, WrongList } from "./pla
 type View = PlacementQuestionView | PlacementResultView;
 export function PlacementV2({ id }: { id: string }) {
   const router = useRouter();
+  const t = useTranslations("placement");
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,11 +65,11 @@ export function PlacementV2({ id }: { id: string }) {
           <>
             <Alert>{error}</Alert>
             <Button asChild variant="secondary">
-              <Link href="/student">Asosiyga qaytish</Link>
+              <Link href="/student">{t("backHome")}</Link>
             </Button>
           </>
         ) : (
-          <p className="text-small text-fg-muted">Test yuklanmoqda…</p>
+          <p className="text-small text-fg-muted">{t("loading")}</p>
         )}
       </div>
     );
@@ -80,11 +82,11 @@ export function PlacementV2({ id }: { id: string }) {
     <QuestionScreen
       key={view.question.id}
       question={view.question}
-      label={view.mode === "CLAIMED" ? `Daraja testi · ${view.levelCode}` : `Darajani aniqlash${view.stage ? ` · ${view.stage.code} bosqichi` : ""}`}
+      label={view.mode === "CLAIMED" ? t("claimedLabel", { level: view.levelCode ?? "" }) : `${t("unknownLabel")}${view.stage ? ` · ${t("stage", { code: view.stage.code })}` : ""}`}
       counter={view.total ? `${view.index}/${view.total}` : `${view.index}`}
       progress={progress}
       closeHref="/student/directions"
-      closeLabel="Testni to'xtatish (javoblar saqlanadi)"
+      closeLabel={t("stopSaved")}
       last={!!view.total && view.index === view.total}
       busy={busy}
       error={error}
@@ -95,29 +97,28 @@ export function PlacementV2({ id }: { id: string }) {
 
 /* ------------------------------------------------------------------ Natija */
 
-function verdict(v: PlacementResultView): { title: string; text: string; good: boolean } {
+type T = ReturnType<typeof useTranslations<"placement">>;
+
+function verdict(v: PlacementResultView, t: T): { title: string; text: string; good: boolean } {
   const claimed = v.claimedCode ?? "";
   const res = v.resultCode ?? "";
   switch (v.outcome) {
     case "RETEST_LOWER":
-      return { good: false, title: `${claimed} hozircha qiyinroq`, text: `Natija 45% dan past. ${res} darajasidan qayta topshirib ko‘ring.` };
+      return { good: false, title: t("v.lowerTitle", { claimed }), text: t("v.lowerText", { res }) };
     case "START_ZERO":
       return {
         good: false,
-        title: `${res} ni boshidan o‘rganamiz`,
-        text:
-          v.scorePct < 45
-            ? "Asosdan boshlaymiz — mavzular tartib bilan ochiladi."
-            : "Bilimingizning bir qismi bor. Shu darajani boshidan o‘rganamiz, oldingi darajalar ochiq.",
+        title: t("v.zeroTitle", { res }),
+        text: v.scorePct < 45 ? t("v.zeroLow") : t("v.zeroPart"),
       };
     case "REPEAT_OPEN":
-      return { good: true, title: `${res} ni mustahkamlaymiz`, text: "Bu darajaning hamma darslari ochiq. Xatolaringiz Daftarda jamlangan." };
+      return { good: true, title: t("v.repeatTitle", { res }), text: t("v.repeatText") };
     case "ADVANCE":
-      return { good: true, title: `Keyingi bosqich: ${res}`, text: `${claimed} darajasini tasdiqladingiz — ${res} dan davom etamiz.` };
+      return { good: true, title: t("v.advanceTitle", { res }), text: t("v.advanceText", { claimed, res }) };
     case "MASTERED":
-      return { good: true, title: "Eng yuqori daraja!", text: "Yo‘nalishdagi eng yuqori darajani tasdiqladingiz. Hamma darslar ochiq." };
+      return { good: true, title: t("v.masteredTitle"), text: t("v.masteredText") };
     case "PLACED":
-      return { good: true, title: `Darajangiz: ${res}`, text: `${v.resultTitle ?? ""} — shu darajadan boshlaymiz. Oldingi darajalar ochiq.` };
+      return { good: true, title: t("v.placedTitle", { res }), text: t("v.placedText", { title: v.resultTitle ?? "" }) };
   }
 }
 
@@ -125,7 +126,8 @@ function Result({ view }: { view: PlacementResultView }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const v = verdict(view);
+  const t = useTranslations("placement");
+  const v = verdict(view, t);
 
   async function retest() {
     setBusy(true);
@@ -141,18 +143,18 @@ function Result({ view }: { view: PlacementResultView }) {
   return (
     <div className="mx-auto max-w-[640px] space-y-6 px-4 py-6 pb-12" data-testid="placement-result-v2">
       <section className={cn("rounded-card p-5 text-center sm:p-6", v.good ? "bg-brand-300" : "bg-tint-sky")}>
-        <ProgressRing value={view.scorePct} label={`Natija ${view.scorePct}%`} size={120} stroke={10} className="mx-auto">
+        <ProgressRing value={view.scorePct} label={t("score", { n: view.scorePct })} size={120} stroke={10} className="mx-auto">
           <span className="text-h1 tabular-nums">{view.scorePct}%</span>
         </ProgressRing>
         <p className="mt-2 text-small font-semibold text-fg/75">
-          {view.correct} / {view.total} to‘g‘ri
+          {t("correctOf", { correct: view.correct, total: view.total })}
         </p>
         <h1 className="mt-3 text-h1">{v.title}</h1>
         <p className="mx-auto mt-2 max-w-md text-body text-fg/80">{v.text}</p>
         <div className="mt-5 flex flex-col gap-2">
           {view.outcome === "RETEST_LOWER" && (
             <Button size="lg" block onClick={() => void retest()} loading={busy}>
-              {view.resultCode} dan qayta test
+              {t("retestFrom", { level: view.resultCode ?? "" })}
             </Button>
           )}
           <Link
@@ -162,7 +164,7 @@ function Result({ view }: { view: PlacementResultView }) {
               view.outcome === "RETEST_LOWER" ? "bg-surface text-fg ring-1 ring-inset ring-line" : "bg-fg text-fg-inverse",
             )}
           >
-            O‘rganishni boshlash
+            {t("startLearning")}
             <Icon name="arrow-right" size={20} />
           </Link>
         </div>
@@ -175,7 +177,7 @@ function Result({ view }: { view: PlacementResultView }) {
 
       <PerLevelCard perLevel={view.perLevel} />
       {view.outcome !== "RETEST_LOWER" && <LevelPath levels={view.levels} resultOrd={view.resultOrd} />}
-      <WrongList wrong={view.wrong} hint="Tushuntirishlar Daftar → Xatolarim bo‘limida, mavzu bo‘yicha jamlangan." />
+      <WrongList wrong={view.wrong} hint={t("wrongHint")} />
     </div>
   );
 }

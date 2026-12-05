@@ -1,4 +1,7 @@
+import { useLocale, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { INTL_TAG, isLocale } from "@/i18n/config";
 import { Avatar, Badge, Card, ListGroup, ListItem, ProgressBar, SectionHeader } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
 import type { NotebookSummary } from "@/features/notebook/types";
@@ -13,7 +16,6 @@ import { requireRole } from "@/server/session";
 import { EditProfile } from "./EditProfile";
 
 const S = ROUTES.student;
-const WD = ["Ya", "Du", "Se", "Ch", "Pa", "Ju", "Sh"];
 
 function Stat({ icon, tint, value, label }: { icon: IconName; tint: string; value: string | number; label: string }) {
   return (
@@ -31,8 +33,11 @@ function Stat({ icon, tint, value, label }: { icon: IconName; tint: string; valu
 function WeekChart({ days }: { days: ProgressSummary["activity"]["days"] }) {
   const week = days.slice(-7);
   const max = Math.max(1, ...week.map((d) => d.events));
+  const t = useTranslations("profile");
+  const locale = useLocale();
+  const wd = new Intl.DateTimeFormat(INTL_TAG[isLocale(locale) ? locale : "uz"], { weekday: "short", timeZone: "UTC" });
   return (
-    <div className="mt-4 grid h-36 grid-cols-7 items-end gap-2" role="img" aria-label={`Oxirgi 7 kun: ${week.map((d) => d.events).join(", ")} ta mashg‘ulot`}>
+    <div className="mt-4 grid h-36 grid-cols-7 items-end gap-2" role="img" aria-label={t("weekAria", { list: week.map((d) => d.events).join(", ") })}>
       {week.map((d, i) => {
         const today = i === week.length - 1;
         const h = d.events ? Math.max(12, (d.events / max) * 100) : 4;
@@ -40,7 +45,7 @@ function WeekChart({ days }: { days: ProgressSummary["activity"]["days"] }) {
           <div key={d.date} className="flex h-full flex-col items-center justify-end gap-1.5">
             <span className="text-caption tabular-nums text-fg-muted">{d.events || ""}</span>
             <div className={cn("w-full max-w-9 rounded-t-[8px]", d.events ? (today ? "bg-brand-500" : "bg-brand-300") : "bg-surface-2")} style={{ height: `${h}%` }} />
-            <span className={cn("text-caption", today ? "font-bold text-fg" : "text-fg-muted")}>{WD[new Date(`${d.date}T12:00:00`).getDay()]}</span>
+            <span className={cn("text-caption", today ? "font-bold text-fg" : "text-fg-muted")}>{wd.format(new Date(`${d.date}T12:00:00Z`))}</span>
           </div>
         );
       })}
@@ -66,6 +71,7 @@ export async function ProfileV2() {
   const badges = [...earned, ...achievements.items.filter((a) => !a.earned)].slice(0, 8);
   const name = `${me.firstName} ${me.lastName}`.trim();
   const week = progress.activity.days.slice(-7).reduce((n, d) => n + d.events, 0);
+  const t = await getTranslations("profile");
 
   return (
     <div className="mx-auto max-w-[720px] space-y-6 px-4 py-5 sm:px-6 lg:py-8" data-testid="profile-v2">
@@ -79,11 +85,11 @@ export async function ProfileV2() {
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {lv && (
                 <Badge tone="accent" icon="xp">
-                  {lv.level}-daraja · {lv.title}
+                  {t("levelBadge", { n: lv.level, title: lv.title })}
                 </Badge>
               )}
               <Badge tone={me.privacy.isPublic ? "success" : "neutral"} icon={me.privacy.isPublic ? "check" : "lock"}>
-                {me.privacy.isPublic ? "Ommaviy" : "Yopiq profil"}
+                {me.privacy.isPublic ? t("public") : t("private")}
               </Badge>
             </div>
           </div>
@@ -91,8 +97,8 @@ export async function ProfileV2() {
         {me.bio && <p className="mt-4 text-body">{me.bio}</p>}
         {lv && (
           <div className="mt-4">
-            <ProgressBar value={lv.progressPct} label="Keyingi darajagacha" tone="accent" />
-            <p className="mt-1.5 text-caption text-fg-muted">{lv.isMax ? "Eng yuqori daraja!" : `${lv.nextTitle ?? "Keyingi daraja"}gacha ${lv.xpToNext} XP`}</p>
+            <ProgressBar value={lv.progressPct} label={t("toNext")} tone="accent" />
+            <p className="mt-1.5 text-caption text-fg-muted">{lv.isMax ? t("maxLevel") : t("toNextNamed", { title: lv.nextTitle ?? t("nextLevel"), n: lv.xpToNext })}</p>
           </div>
         )}
         <EditProfile bio={me.bio} privacy={me.privacy} />
@@ -100,18 +106,18 @@ export async function ProfileV2() {
 
       {/* Statistika */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat icon="streak" tint="bg-tint-peach text-ink-peach" value={progress.activity.streak} label="kunlik seriya" />
-        <Stat icon="xp" tint="bg-tint-sky text-ink-sky" value={me.wallet.totalXpEarned} label="jami XP" />
-        <Stat icon="lesson" tint="bg-brand-100 text-brand-800" value={progress.totals.lessonsCompleted} label="tugatilgan dars" />
-        <Stat icon="notebook" tint="bg-tint-lilac text-ink-lilac" value={notebook.vocabulary} label="saqlangan so‘z" />
+        <Stat icon="streak" tint="bg-tint-peach text-ink-peach" value={progress.activity.streak} label={t("streak")} />
+        <Stat icon="xp" tint="bg-tint-sky text-ink-sky" value={me.wallet.totalXpEarned} label={t("totalXp")} />
+        <Stat icon="lesson" tint="bg-brand-100 text-brand-800" value={progress.totals.lessonsCompleted} label={t("lessonsDone")} />
+        <Stat icon="notebook" tint="bg-tint-lilac text-ink-lilac" value={notebook.vocabulary} label={t("wordsSaved")} />
       </div>
 
       {/* Faollik */}
       <Card>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-h3">Shu hafta</h2>
+          <h2 className="text-h3">{t("thisWeek")}</h2>
           <span className="text-small text-fg-muted">
-            {progress.activity.activeDays7}/7 kun · {week} mashg‘ulot
+            {t("weekStats", { days: progress.activity.activeDays7, n: week })}
           </span>
         </div>
         {week > 0 ? (
@@ -121,7 +127,7 @@ export async function ProfileV2() {
             <span className="grid size-10 shrink-0 place-items-center rounded-full bg-tint-peach text-ink-peach">
               <Icon name="streak" size={20} />
             </span>
-            <p className="text-small text-fg-muted">Bu hafta hali mashg‘ulot yo‘q. Bitta dars — seriyangiz boshlanadi.</p>
+            <p className="text-small text-fg-muted">{t("weekEmpty")}</p>
           </div>
         )}
       </Card>
@@ -131,7 +137,7 @@ export async function ProfileV2() {
         <SectionHeader
           title={
             <span id="yutuq-h">
-              Yutuqlar <span className="text-body font-normal text-fg-muted">{earned.length}/{achievements.items.length}</span>
+              {t("achievements")} <span className="text-body font-normal text-fg-muted">{earned.length}/{achievements.items.length}</span>
             </span>
           }
         />
@@ -149,10 +155,10 @@ export async function ProfileV2() {
 
       {/* Sozlamalar va havolalar */}
       <ListGroup>
-        {me.privacy.isPublic && <ListItem href={`/u/${me.username}`} icon="profile" label="Ommaviy profilim" hint="Boshqalar ko‘radigan sahifa" />}
-        <ListItem href={`${S}/progress`} icon="stats" label="Batafsil natijalar" hint="Yo‘nalishlar va mavzular bo‘yicha" />
-        <ListItem href={`${S}/rewards`} icon="rewards" label="Mukofotlar va do‘kon" hint="Ramkalar, nishonlar, kolleksiya" />
-        <ListItem href={`${S}/balance`} icon="premium" label="Premium va balans" />
+        {me.privacy.isPublic && <ListItem href={`/u/${me.username}`} icon="profile" label={t("publicProfile")} hint={t("publicProfileHint")} />}
+        <ListItem href={`${S}/progress`} icon="stats" label={t("details")} hint={t("detailsHint")} />
+        <ListItem href={`${S}/rewards`} icon="rewards" label={t("rewards")} hint={t("rewardsHint")} />
+        <ListItem href={`${S}/balance`} icon="premium" label={t("premium")} />
         <LogoutItem />
       </ListGroup>
     </div>

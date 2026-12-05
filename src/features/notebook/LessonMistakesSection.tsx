@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ROUTES } from "@/config/routes";
 import { cn } from "@/lib/cn";
@@ -11,17 +12,18 @@ import { EmptyState, LoadMore, LoadState, Toolbar, fmtDate, lessonHref, primaryB
 
 function Card({ m }: { m: LessonMistake }) {
   const parts = m.kind === "fillblank" ? m.question.split(BLANK_RE) : [];
+  const t = useTranslations("notebook");
   return (
     <article className="border-[3px] border-ink bg-white p-4 shadow-[4px_4px_0_0_var(--color-ink)]" data-testid="lesson-mistake">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="label">
           {m.lessonTitle}
-          {m.pageTitle ? ` · ${m.pageTitle}` : ` · ${m.pageIndex + 1}-sahifa`}
+          {` · ${m.pageTitle || t("lm.pageN", { n: m.pageIndex + 1 })}`}
         </p>
         <span className="flex flex-wrap gap-1.5">
-          <span className="label border-2 border-ink bg-tomato px-1.5 py-0.5 text-[10px]">{m.wrongTries} marta xato</span>
+          <span className="label border-2 border-ink bg-tomato px-1.5 py-0.5 text-[10px]">{t("lm.wrongTimes", { n: m.wrongTries })}</span>
           <span className={cn("label border-2 border-ink px-1.5 py-0.5 text-[10px]", m.resolved ? "bg-[#8df0a8]" : "bg-acid")}>
-            {m.resolved ? "Keyin to'g'ri bajarilgan ✓" : "Hali to'g'ri bajarilmagan"}
+            {m.resolved ? t("lm.resolved") : t("lm.unresolved")}
           </span>
         </span>
       </div>
@@ -39,8 +41,8 @@ function Card({ m }: { m: LessonMistake }) {
                 )}
               >
                 <span>{o.text}</span>
-                {o.correct ? <span className="label ml-auto text-[10px]">To&apos;g&apos;ri</span> : null}
-                {o.chosen && !o.correct ? <span className="label ml-auto text-[10px]">Oxirgi javobingiz</span> : null}
+                {o.correct ? <span className="label ml-auto text-[10px]">{t("lm.correct")}</span> : null}
+                {o.chosen && !o.correct ? <span className="label ml-auto text-[10px]">{t("lm.lastAnswer")}</span> : null}
               </li>
             ))}
           </ul>
@@ -65,21 +67,21 @@ function Card({ m }: { m: LessonMistake }) {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {m.topic.accessible ? (
           <Link href={lessonHref(m.lessonId, m.pageId)} className={primaryBtn}>
-            Darsga qaytib {m.resolved ? "qayta ko'rish" : "qayta urinish"} →
+            {m.resolved ? t("lm.review") : t("lm.retry")}
           </Link>
         ) : (
-          <span className="label text-ink/60">Mavzu hozir ochiq emas</span>
+          <span className="label text-ink/60">{t("lm.closed")}</span>
         )}
         {m.topic.accessible ? (
           <Link href={`${ROUTES.student}/topic/${m.topic.id}?stay=1`} className={smallBtn}>
-            Mavzuni takrorlash
+            {t("lm.repeat")}
           </Link>
         ) : null}
         <span className="label ml-auto text-[10px]">
-          {m.tries} urinish · {fmtDate(m.lastAt)}
+          {t("lm.tries", { n: m.tries, date: fmtDate(m.lastAt) })}
         </span>
       </div>
-      {!m.fromCurrentVersion ? <p className="mt-2 text-sm text-ink/60">Dars keyin yangilangan: bu savol eski nashrdan.</p> : null}
+      {!m.fromCurrentVersion ? <p className="mt-2 text-sm text-ink/60">{t("lm.oldVersion")}</p> : null}
     </article>
   );
 }
@@ -89,12 +91,13 @@ export function LessonMistakesSection({ options }: { options: FilterOptions }) {
   const [topicId, setTopicId] = useState("");
   const [directionId, setDirectionId] = useState("");
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const t = useTranslations("notebook");
   const list = usePagedList<LessonMistake>("/notebook/lesson-mistakes", { topicId: topicId || undefined, unresolvedOnly: onlyOpen ? "true" : undefined }, 10);
 
   return (
-    <section aria-label="Darslardagi xatolar" className="space-y-4">
+    <section aria-label={t("lm.title")} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="display-cond text-2xl sm:text-3xl">Darslardagi xatolar</h2>
+        <h2 className="display-cond text-2xl sm:text-3xl">{t("lm.title")}</h2>
       </div>
       <Toolbar
         options={options}
@@ -105,14 +108,14 @@ export function LessonMistakesSection({ options }: { options: FilterOptions }) {
         extra={
           <label className="flex items-center gap-2 border-[3px] border-ink bg-white px-3 py-2 text-[15px] font-semibold">
             <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} className="size-4 accent-ink" />
-            Faqat hal bo&apos;lmaganlar
+            {t("lm.onlyOpen")}
           </label>
         }
       />
       <LoadState status={list.status} error={list.error} onRetry={() => void list.reload()} />
       {list.status === "ready" && list.items.length === 0 ? (
-        <EmptyState title={onlyOpen || topicId ? "Hech narsa topilmadi" : "Darslarda xato yo'q"}>
-          Dars savollarida noto&apos;g&apos;ri javob bersangiz, u shu yerda tushuntirish bilan paydo bo&apos;ladi.
+        <EmptyState title={onlyOpen || topicId ? t("nothing") : t("lm.empty")}>
+          {t("lm.emptyText")}
         </EmptyState>
       ) : null}
       {list.items.length > 0 ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { ROUTES } from "@/config/routes";
 import { cn } from "@/lib/cn";
@@ -52,19 +53,20 @@ export function EmptyState({ title, children, action }: { title: string; childre
 }
 
 export function LoadState({ status, error, onRetry }: { status: "loading" | "ready" | "error"; error: string; onRetry: () => void }) {
+  const t = useTranslations("notebook");
   if (status === "loading") {
     return (
       <p role="status" className="label border-[3px] border-ink bg-white p-4" data-testid="nb-loading">
-        Yuklanmoqda…
+        {t("loading")}
       </p>
     );
   }
   if (status === "error") {
     return (
       <div role="alert" className="border-[3px] border-ink bg-tomato p-4 font-semibold">
-        {error || "Yuklab bo'lmadi"}
+        {error || t("loadFail")}
         <button type="button" onClick={onRetry} className={cn(smallBtn, "ml-3")}>
-          Qayta urinish
+          {t("retry")}
         </button>
       </div>
     );
@@ -75,21 +77,22 @@ export function LoadState({ status, error, onRetry }: { status: "loading" | "rea
 /** O'chirishni tasdiqlash: bitta bosishda o'chmaydi. */
 export function ConfirmDelete({ onConfirm, busy, what }: { onConfirm: () => void; busy?: boolean; what: string }) {
   const [ask, setAsk] = useState(false);
+  const t = useTranslations("notebook");
   if (!ask) {
     return (
-      <button type="button" onClick={() => setAsk(true)} className={cn(smallBtn, "hover:bg-tomato")} aria-label={`${what}ni o'chirish`}>
-        O&apos;chirish
+      <button type="button" onClick={() => setAsk(true)} className={cn(smallBtn, "hover:bg-tomato")} aria-label={t("deleteAria", { what })}>
+        {t("delete")}
       </button>
     );
   }
   return (
-    <span role="group" aria-label="O'chirishni tasdiqlash" className="inline-flex flex-wrap items-center gap-2">
-      <span className="text-sm font-bold">Rostdan o&apos;chirilsinmi?</span>
+    <span role="group" aria-label={t("confirmAria")} className="inline-flex flex-wrap items-center gap-2">
+      <span className="text-sm font-bold">{t("reallyDelete")}</span>
       <button type="button" disabled={busy} onClick={onConfirm} className={cn(smallBtn, "bg-tomato")} autoFocus>
-        Ha, o&apos;chirish
+        {t("yesDelete")}
       </button>
       <button type="button" onClick={() => setAsk(false)} className={smallBtn}>
-        Bekor qilish
+        {t("cancel")}
       </button>
     </span>
   );
@@ -99,18 +102,19 @@ export function ConfirmDelete({ onConfirm, busy, what }: { onConfirm: () => void
 export function SourceLine({ source, pageLabel }: { source: SourceView; pageLabel?: string }) {
   const where = [source.directionTitle, source.topicTitle].filter(Boolean).join(" · ");
   const lesson = source.lessonTitle;
+  const t = useTranslations("notebook");
   let body: ReactNode = null;
   if (source.state === "ok" && source.lessonId) {
     body = (
       <Link href={lessonHref(source.lessonId, source.pageId)} className="font-bold underline decoration-[3px] underline-offset-4 hover:bg-acid">
-        Darsga qaytish: {lesson}
+        {t("backToLesson", { lesson: lesson ?? "" })}
         {pageLabel ? ` · ${pageLabel}` : ""} →
       </Link>
     );
   } else if (source.state === "locked") {
-    body = <span className="text-ink/70">Dars: {lesson} · mavzu hali ochilmagan</span>;
+    body = <span className="text-ink/70">{t("lockedLesson", { lesson: lesson ?? "" })}</span>;
   } else if (source.state === "unpublished" || source.state === "missing") {
-    body = <span className="text-ink/70">Dars: {lesson || "noma'lum"} · bu dars endi mavjud emas</span>;
+    body = <span className="text-ink/70">{t("goneLesson", { lesson: lesson || t("unknown") })}</span>;
   }
   if (!where && !body) return null;
   return (
@@ -135,7 +139,8 @@ type FilterProps = {
 
 /** Qidiruv, yo'nalish/mavzu filtri va saralash — barcha bo'limlarda bir xil. */
 export function Toolbar({ options, directionId, topicId, onDirection, onTopic, sort, onSort, search, extra }: FilterProps) {
-  const topics = options.topics.filter((t) => !directionId || t.directionId === directionId);
+  const topics = options.topics.filter((x) => !directionId || x.directionId === directionId);
+  const t = useTranslations("notebook");
   const sel = "border-[3px] border-ink bg-white px-2.5 py-2 text-[15px] font-semibold focus-visible:outline-[3px] focus-visible:outline-cobalt";
   return (
     <div className="flex flex-wrap items-center gap-2" role="search">
@@ -145,13 +150,13 @@ export function Toolbar({ options, directionId, topicId, onDirection, onTopic, s
           value={search.value}
           onChange={(e) => search.onChange(e.target.value)}
           placeholder={search.placeholder}
-          aria-label="Qidirish"
+          aria-label={t("search")}
           className={cn(inputCls, "min-w-[200px] flex-1 sm:max-w-sm")}
         />
       ) : null}
       {options.directions.length > 0 ? (
         <select
-          aria-label="Yo'nalish bo'yicha filtr"
+          aria-label={t("byDirection")}
           value={directionId}
           onChange={(e) => {
             onDirection(e.target.value);
@@ -159,7 +164,7 @@ export function Toolbar({ options, directionId, topicId, onDirection, onTopic, s
           }}
           className={sel}
         >
-          <option value="">Barcha yo&apos;nalishlar</option>
+          <option value="">{t("allDirections")}</option>
           {options.directions.map((d) => (
             <option key={d.id} value={d.id}>
               {d.title}
@@ -168,19 +173,19 @@ export function Toolbar({ options, directionId, topicId, onDirection, onTopic, s
         </select>
       ) : null}
       {topics.length > 0 ? (
-        <select aria-label="Mavzu bo'yicha filtr" value={topicId} onChange={(e) => onTopic(e.target.value)} className={cn(sel, "max-w-[220px]")}>
-          <option value="">Barcha mavzular</option>
-          {topics.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.title}
+        <select aria-label={t("byTopic")} value={topicId} onChange={(e) => onTopic(e.target.value)} className={cn(sel, "max-w-[220px]")}>
+          <option value="">{t("allTopics")}</option>
+          {topics.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.title}
             </option>
           ))}
         </select>
       ) : null}
       {sort && onSort ? (
-        <select aria-label="Saralash" value={sort} onChange={(e) => onSort(e.target.value as SortKey)} className={sel}>
-          <option value="new">Avval yangilari</option>
-          <option value="old">Avval eskilari</option>
+        <select aria-label={t("sort")} value={sort} onChange={(e) => onSort(e.target.value as SortKey)} className={sel}>
+          <option value="new">{t("newest")}</option>
+          <option value="old">{t("oldest")}</option>
           <option value="az">A → Z</option>
         </select>
       ) : null}
@@ -190,14 +195,15 @@ export function Toolbar({ options, directionId, topicId, onDirection, onTopic, s
 }
 
 export function LoadMore({ hasMore, loading, onClick, shown, total }: { hasMore: boolean; loading: boolean; onClick: () => void; shown: number; total: number }) {
+  const t = useTranslations("notebook");
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="label">
-        {shown} / {total} ta ko&apos;rsatilmoqda
+        {t("shown", { shown, total })}
       </p>
       {hasMore ? (
         <button type="button" onClick={onClick} disabled={loading} className={smallBtn}>
-          {loading ? "Yuklanmoqda…" : "Yana ko'rsatish"}
+          {loading ? t("loading") : t("more")}
         </button>
       ) : null}
     </div>
@@ -226,12 +232,13 @@ export function SourcePicker({
   onDirection: (id: string) => void;
   onTopic: (id: string) => void;
 }) {
+  const t = useTranslations("notebook");
   if (options.directions.length === 0) return null;
-  const topics = options.topics.filter((t) => t.directionId === directionId);
+  const topics = options.topics.filter((x) => x.directionId === directionId);
   const sel = "w-full border-[3px] border-ink bg-white px-2.5 py-2.5 text-[16px] font-semibold focus-visible:outline-[3px] focus-visible:outline-cobalt";
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Fan / yo'nalish (ixtiyoriy)">
+      <Field label={t("directionOpt")}>
         <select
           value={directionId}
           onChange={(e) => {
@@ -240,7 +247,7 @@ export function SourcePicker({
           }}
           className={sel}
         >
-          <option value="">Tanlanmagan</option>
+          <option value="">{t("notSelected")}</option>
           {options.directions.map((d) => (
             <option key={d.id} value={d.id}>
               {d.title}
@@ -248,12 +255,12 @@ export function SourcePicker({
           ))}
         </select>
       </Field>
-      <Field label="Mavzu (ixtiyoriy)">
+      <Field label={t("topicOpt")}>
         <select value={topicId} onChange={(e) => onTopic(e.target.value)} disabled={!directionId || topics.length === 0} className={sel}>
-          <option value="">Tanlanmagan</option>
-          {topics.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.title}
+          <option value="">{t("notSelected")}</option>
+          {topics.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.title}
             </option>
           ))}
         </select>

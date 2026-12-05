@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { Button, ProgressRing } from "@/components/ui-v2";
@@ -36,6 +37,7 @@ async function copyText(text: string) {
 
 function CopyRow({ label, value, copy, big, sub }: { label: string; value: string; copy: string; big?: boolean; sub?: string }) {
   const [done, setDone] = useState(false);
+  const t = useTranslations("topup");
   return (
     <button
       type="button"
@@ -45,7 +47,7 @@ function CopyRow({ label, value, copy, big, sub }: { label: string; value: strin
           setTimeout(() => setDone(false), 1600);
         }
       }}
-      aria-label={`${label}: ${value} — nusxalash`}
+      aria-label={t("copyAria", { label, value })}
       className={cn(
         "flex w-full items-center gap-3 rounded-card p-3 text-left ring-1 ring-inset transition-colors sm:p-4",
         done ? "bg-success/10 ring-success" : "bg-surface ring-line hover:ring-line-strong",
@@ -58,7 +60,7 @@ function CopyRow({ label, value, copy, big, sub }: { label: string; value: strin
       </span>
       <span className={cn("inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-btn text-small font-semibold sm:w-auto sm:px-3", done ? "bg-success text-white" : "bg-surface-2 text-fg")}>
         <Icon name={done ? "check" : "copy"} size={20} />
-        <span className="hidden sm:inline">{done ? "Nusxalandi" : "Nusxalash"}</span>
+        <span className="hidden sm:inline">{done ? t("copied") : t("copy")}</span>
       </span>
     </button>
   );
@@ -120,6 +122,7 @@ export function TopupV2({
   onPaid: () => void;
 }) {
   const [req, setReq] = useState<TopupView | null>(initialPending);
+  const t = useTranslations("topup");
   const [amount, setAmount] = useState<number>(suggestAmount ?? 50_000);
   const [custom, setCustom] = useState(suggestAmount && !PRESETS.includes(suggestAmount as (typeof PRESETS)[number]) ? String(suggestAmount) : "");
   const [busy, setBusy] = useState(false);
@@ -159,14 +162,14 @@ export function TopupV2({
   async function start() {
     setErr("");
     if (!Number.isInteger(amount) || amount < config.min || amount > config.max || amount % config.step !== 0) {
-      setErr(`Summa ${formatUzs(config.min)} – ${formatUzs(config.max)} so‘m oralig‘ida va ${formatUzs(config.step)} ga karrali bo‘lsin.`);
+      setErr(t("range", { min: formatUzs(config.min), max: formatUzs(config.max), step: formatUzs(config.step) }));
       return;
     }
     setBusy(true);
     const r = await apiPost<TopupView>("/wallet/topups", { amount });
     setBusy(false);
     if (!r.ok) {
-      setErr(r.code === "TOPUP_DISABLED" ? "To‘ldirish vaqtincha ishlamayapti. Birozdan so‘ng urinib ko‘ring." : r.message);
+      setErr(r.code === "TOPUP_DISABLED" ? t("disabledTry") : r.message);
       return;
     }
     setReq(r.data);
@@ -183,8 +186,8 @@ export function TopupV2({
   if (!config.enabled) {
     return (
       <div data-testid="topup-v2">
-        <h2 className="text-h2">Balansni to‘ldirish</h2>
-        <Alert>To‘ldirish vaqtincha ishlamayapti. Birozdan so‘ng qayta urinib ko‘ring.</Alert>
+        <h2 className="text-h2">{t("title")}</h2>
+        <Alert>{t("disabledTry")}</Alert>
       </div>
     );
   }
@@ -193,9 +196,9 @@ export function TopupV2({
   if (!req || status === "CANCELLED") {
     return (
       <div data-testid="topup-v2">
-        <h2 className="text-h2">Balansni to‘ldirish</h2>
-        <p className="mt-1 text-small text-fg-muted">Summani tanlang — keyin karta va aniq summa beriladi. Istalgan bank ilovasidan o‘tkazasiz.</p>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Summa">
+        <h2 className="text-h2">{t("title")}</h2>
+        <p className="mt-1 text-small text-fg-muted">{t("pickLead")}</p>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={t("amount")}>
           {PRESETS.map((p) => {
             const on = amount === p && !custom;
             return (
@@ -220,10 +223,10 @@ export function TopupV2({
           })}
         </div>
         <label className="mt-2 flex h-14 items-center rounded-card bg-surface ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-accent">
-          <span className="sr-only">Boshqa summa</span>
+          <span className="sr-only">{t("other")}</span>
           <input
             inputMode="numeric"
-            placeholder="Boshqa summa"
+            placeholder={t("other")}
             value={custom ? formatUzs(Number(custom)) : ""}
             onChange={(e) => {
               const digits = e.target.value.replace(/\D/g, "").slice(0, 7);
@@ -233,11 +236,11 @@ export function TopupV2({
             }}
             className="min-w-0 flex-1 bg-transparent px-4 text-body font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-fg-subtle"
           />
-          <span className="px-4 text-small text-fg-muted">so‘m</span>
+          <span className="px-4 text-small text-fg-muted">{t("cur")}</span>
         </label>
         <Alert>{err}</Alert>
         <Button size="lg" block className="mt-4" onClick={start} loading={busy} disabled={!amount} iconRight="arrow-right">
-          {amount ? `${formatUzs(amount)} so‘m — davom etish` : "Summani kiriting"}
+          {amount ? t("continueWith", { amount: formatUzs(amount) }) : t("enterAmount")}
         </Button>
       </div>
     );
@@ -248,58 +251,58 @@ export function TopupV2({
     const left = timer?.left ?? WINDOW_MS;
     const urgent = left < 3 * 60_000;
     const share = req.card
-      ? `Izlan balansini to'ldirish: ${formatUzs(req.amount)} so'm (aynan shu summa) → karta ${req.card.number}${req.card.holder ? ` (${req.card.holder})` : ""}. ${timer?.text ?? ""} ichida.`
+      ? t("share", { amount: formatUzs(req.amount), card: `${req.card.number}${req.card.holder ? ` (${req.card.holder})` : ""}`, time: timer?.text ?? "" })
       : "";
     return (
       <div data-testid="topup-v2">
         <div className="flex items-center gap-3">
-          <ProgressRing value={(left / WINDOW_MS) * 100} label={`Qolgan vaqt ${timer?.text ?? ""}`} size={56} stroke={6} className={urgent ? "text-danger" : undefined}>
+          <ProgressRing value={(left / WINDOW_MS) * 100} label={t("timeLeft", { time: timer?.text ?? "" })} size={56} stroke={6} className={urgent ? "text-danger" : undefined}>
             <span className={cn("text-caption font-semibold tabular-nums", urgent && "text-danger-700")}>{timer?.text}</span>
           </ProgressRing>
           <div className="min-w-0">
-            <h2 className="text-h2">Kartaga o‘tkazing</h2>
-            <p className="text-small text-fg-muted">Pul tushishi bilan balans o‘zi yangilanadi.</p>
+            <h2 className="text-h2">{t("transfer")}</h2>
+            <p className="text-small text-fg-muted">{t("autoUpdate")}</p>
           </div>
         </div>
 
         <ol className="mt-5">
-          <Step n={1} title="Aynan shu summani nusxalang">
-            <CopyRow label="Summa" value={`${formatUzs(req.amount)} so‘m`} copy={String(req.amount)} big />
+          <Step n={1} title={t("s1")}>
+            <CopyRow label={t("amount")} value={t("amountValue", { amount: formatUzs(req.amount) })} copy={String(req.amount)} big />
             <p className="mt-2 text-caption text-fg-muted">
-              Oxirgi {String(req.amount - req.baseAmount).padStart(2, "0")} so‘m — to‘lovingizni tanish uchun. Balansga {formatUzs(req.baseAmount)} so‘m tushadi.
+              {t("tail", { tail: String(req.amount - req.baseAmount).padStart(2, "0"), base: formatUzs(req.baseAmount) })}
             </p>
           </Step>
           {req.card && (
-            <Step n={2} title="Karta raqamini nusxalang">
-              <CopyRow label="Karta" value={req.card.number} copy={req.card.number.replace(/\s/g, "")} sub={req.card.holder || undefined} />
+            <Step n={2} title={t("s2")}>
+              <CopyRow label={t("card")} value={req.card.number} copy={req.card.number.replace(/\s/g, "")} sub={req.card.holder || undefined} />
             </Step>
           )}
-          <Step n={req.card ? 3 : 2} title="Bank ilovangizda o‘tkazing">
-            <p className="text-caption text-fg-muted">Click, Payme, Uzum yoki istalgan bank ilovasi — «Kartaga o‘tkazma».</p>
+          <Step n={req.card ? 3 : 2} title={t("s3")}>
+            <p className="text-caption text-fg-muted">{t("s3text")}</p>
           </Step>
-          <Step n={req.card ? 4 : 3} title="Shu sahifaga qayting — tekshiramiz">
+          <Step n={req.card ? 4 : 3} title={t("s4")}>
             <p className="flex items-center gap-2 text-caption text-fg-muted">
               <span className="inline-block size-2 animate-pulse rounded-full bg-success" aria-hidden />
-              To‘lov kutilmoqda…
+              {t("waiting")}
             </p>
           </Step>
         </ol>
 
         <div className="mt-5 grid gap-2 sm:grid-cols-2">
           <Button variant="secondary" onClick={() => void poll()} iconLeft="check">
-            Tekshirish
+            {t("check")}
           </Button>
           {share && (
             <Button asChild variant="secondary">
               <a href={`https://t.me/share/url?url=${encodeURIComponent("https://izlan.uz")}&text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer">
                 <Icon name="send" size={18} />
-                Ota-onamga yuborish
+                {t("parents")}
               </a>
             </Button>
           )}
         </div>
         <Button variant="ghost" block className="mt-1" onClick={cancel} disabled={busy}>
-          Boshqa summa tanlash
+          {t("otherAmount")}
         </Button>
       </div>
     );
@@ -312,10 +315,10 @@ export function TopupV2({
         <span className="mx-auto grid size-16 place-items-center rounded-full bg-success text-white">
           <Icon name="check" size={32} />
         </span>
-        <h2 className="mt-3 text-h1">+{formatUzs(req.baseAmount)} so‘m</h2>
-        <p className="mt-1 text-body text-fg-muted">Balansingizga tushdi. Endi kursni ochishingiz mumkin.</p>
+        <h2 className="mt-3 text-h1">{t("paidPlus", { amount: formatUzs(req.baseAmount) })}</h2>
+        <p className="mt-1 text-body text-fg-muted">{t("paidText")}</p>
         <Button variant="secondary" className="mt-5" onClick={() => setReq(null)}>
-          Yana to‘ldirish
+          {t("again")}
         </Button>
       </div>
     );
@@ -324,13 +327,13 @@ export function TopupV2({
   /* ── Muddat o'tdi ── */
   return (
     <div data-testid="topup-v2">
-      <h2 className="text-h2">Vaqt tugadi</h2>
-      <p className="mt-2 text-body">{formatUzs(req.amount)} so‘m uchun 20 daqiqa o‘tdi.</p>
+      <h2 className="text-h2">{t("expired")}</h2>
+      <p className="mt-2 text-body">{t("expiredText", { amount: formatUzs(req.amount) })}</p>
       <p className="mt-1 text-small text-fg-muted">
-        Pulni allaqachon o‘tkazgan bo‘lsangiz — xavotir olmang, 24 soat ichida balansingizga yoziladi. Aks holda yangi summa oling.
+        {t("expiredHint")}
       </p>
       <Button size="lg" block className="mt-5" onClick={() => setReq(null)}>
-        Yangi summa olish
+        {t("newAmount")}
       </Button>
     </div>
   );

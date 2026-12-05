@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type SyntheticEvent } from "react";
 import { AuthFrame, TextLink } from "@/features/auth/components/AuthFrame";
 import { Checkbox, Field, FormAlert, PasswordField, SubmitButton } from "@/features/auth/components/fields";
@@ -7,6 +8,7 @@ import { ROUTES, roleHome, type Role } from "@/config/routes";
 import { apiPost, type FieldErrors } from "@/lib/api";
 
 export function LoginForm() {
+  const t = useTranslations("auth");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
@@ -17,8 +19,8 @@ export function LoginForm() {
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     const next: FieldErrors = {};
-    if (identifier.trim().length < 3) next.identifier = "Username yoki emailni kiriting";
-    if (!password) next.password = "Parolni kiriting";
+    if (identifier.trim().length < 3) next.identifier = t("err.identifier");
+    if (!password) next.password = t("err.password");
     setErrors(next);
     setFormError("");
     if (Object.keys(next).length) return;
@@ -37,25 +39,25 @@ export function LoginForm() {
 
   return (
     <AuthFrame
-      sticker="Kirish"
+      sticker={t("login.sticker")}
       title={
         <>
-          Qaytganingiz
+          {t("login.t1")}
           <br />
-          <span className="serif-i normal-case">yaxshi bo&apos;ldi.</span>
+          <span className="serif-i normal-case">{t("login.t2")}</span>
         </>
       }
-      lead="Username yoki email va parol bilan kiring."
+      lead={t("login.lead")}
       footer={
         <p>
-          Hisobingiz yo&apos;qmi? <TextLink href={ROUTES.register}>Ro&apos;yxatdan o&apos;ting</TextLink>
+          {t("login.noAccount")} <TextLink href={ROUTES.register}>{t("login.signUp")}</TextLink>
         </p>
       }
     >
       <form onSubmit={onSubmit} noValidate className="space-y-6">
         <FormAlert>{formError}</FormAlert>
         <Field
-          label="Username yoki email"
+          label={t("login.identifier")}
           name="identifier"
           autoComplete="username"
           autoCapitalize="none"
@@ -66,7 +68,7 @@ export function LoginForm() {
           autoFocus
         />
         <PasswordField
-          label="Parol"
+          label={t("login.password")}
           name="password"
           autoComplete="current-password"
           value={password}
@@ -74,14 +76,14 @@ export function LoginForm() {
           error={errors.password}
         />
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <Checkbox label="Meni eslab qol" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          <Checkbox label={t("login.remember")} checked={remember} onChange={(e) => setRemember(e.target.checked)} />
           <TextLink href={ROUTES.forgotPassword} className="text-[15px]">
-            Parolni unutdingizmi?
+            {t("login.forgot")}
           </TextLink>
         </div>
-        <SubmitButton pending={pending}>Kirish →</SubmitButton>
+        <SubmitButton pending={pending}>{t("login.submit")}</SubmitButton>
         <p className="text-sm text-ink/65">
-          Belgilanmasa, sessiya 24 soatdan keyin tugaydi.
+          {t("login.session")}
         </p>
       </form>
     </AuthFrame>

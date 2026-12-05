@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/icons/Icon";
@@ -8,11 +9,12 @@ import type { Privacy } from "@/features/profile/types";
 import { apiSend } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
-const ROWS: { key: keyof Privacy; label: string; hint: string; needsPublic?: boolean }[] = [
-  { key: "isPublic", label: "Profilim ommaviy", hint: "O‘chiq bo‘lsa, reytingda taxallus bilan ko‘rinasiz" },
-  { key: "showFullName", label: "To‘liq ismimni ko‘rsat", hint: "Ommaviy profil va reytingda", needsPublic: true },
-  { key: "showAchievements", label: "Yutuqlarimni ko‘rsat", hint: "Ommaviy profilda", needsPublic: true },
-  { key: "showStats", label: "O‘quv statistikamni ko‘rsat", hint: "Ommaviy profilda", needsPublic: true },
+/** label/hint — `profile.edit.rows.*` kalitlari. */
+const ROWS: { key: keyof Privacy; hint: string; needsPublic?: boolean }[] = [
+  { key: "isPublic", hint: "isPublicHint" },
+  { key: "showFullName", hint: "showFullNameHint", needsPublic: true },
+  { key: "showAchievements", hint: "onPublic", needsPublic: true },
+  { key: "showStats", hint: "onPublic", needsPublic: true },
 ];
 
 function Switch({ checked, disabled, onChange, labelId }: { checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; labelId: string }) {
@@ -34,6 +36,7 @@ function Switch({ checked, disabled, onChange, labelId }: { checked: boolean; di
 /** "Profilni tahrirlash" — bio va maxfiylik (PATCH /profile/me), pastdan chiqadigan varaqda. */
 export function EditProfile({ bio: initialBio, privacy: initialPrivacy }: { bio: string; privacy: Privacy }) {
   const router = useRouter();
+  const t = useTranslations("profile.edit");
   const [open, setOpen] = useState(false);
   const [bio, setBio] = useState(initialBio);
   const [priv, setPriv] = useState(initialPrivacy);
@@ -61,16 +64,16 @@ export function EditProfile({ bio: initialBio, privacy: initialPrivacy }: { bio:
           setErr("");
         }
       }}
-      title="Profilni tahrirlash"
+      title={t("title")}
       trigger={
         <Button variant="secondary" block className="mt-4" iconLeft="settings">
-          Profilni tahrirlash
+          {t("title")}
         </Button>
       }
     >
       <label className="block">
         <span className="flex items-center justify-between text-small font-semibold">
-          Men haqimda
+          {t("about")}
           <span className="font-normal text-fg-muted">{bio.length}/160</span>
         </span>
         <textarea
@@ -78,11 +81,11 @@ export function EditProfile({ bio: initialBio, privacy: initialPrivacy }: { bio:
           maxLength={160}
           onChange={(e) => setBio(e.target.value)}
           className="mt-1.5 min-h-24 w-full rounded-card bg-surface-2 p-3 text-body outline-none ring-inset focus:ring-2 focus:ring-accent"
-          placeholder="Masalan: IELTS ga tayyorlanyapman"
+          placeholder={t("aboutPh")}
         />
       </label>
       <fieldset className="mt-4">
-        <legend className="text-small font-semibold">Maxfiylik</legend>
+        <legend className="text-small font-semibold">{t("privacy")}</legend>
         <ul className="mt-2 divide-y divide-line rounded-card bg-surface-2">
           {ROWS.map((r) => {
             const disabled = r.needsPublic && !priv.isPublic;
@@ -91,9 +94,9 @@ export function EditProfile({ bio: initialBio, privacy: initialPrivacy }: { bio:
               <li key={r.key} className="flex items-center gap-3 p-3">
                 <span className="min-w-0 flex-1">
                   <span id={id} className={cn("block text-small font-semibold", disabled && "text-fg-muted")}>
-                    {r.label}
+                    {t(`rows.${r.key}`)}
                   </span>
-                  <span className="block text-caption text-fg-muted">{r.hint}</span>
+                  <span className="block text-caption text-fg-muted">{t(`rows.${r.hint}`)}</span>
                 </span>
                 <Switch checked={priv[r.key]} disabled={disabled} labelId={id} onChange={(v) => setPriv({ ...priv, [r.key]: v })} />
               </li>
@@ -108,7 +111,7 @@ export function EditProfile({ bio: initialBio, privacy: initialPrivacy }: { bio:
         </p>
       )}
       <Button size="lg" block className="mt-5" onClick={save} loading={busy}>
-        Saqlash
+        {t("save")}
       </Button>
     </Sheet>
   );

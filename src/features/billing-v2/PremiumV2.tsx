@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { Badge, Button, Card, Dialog } from "@/components/ui-v2";
@@ -7,6 +8,7 @@ import type { CourseView, CoursesView, WalletView } from "@/features/billing/typ
 import { apiGetJson, apiPost } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatUzs } from "@/lib/money";
+import { INTL_TAG, isLocale } from "@/i18n/config";
 import { TopupV2 } from "./TopupV2";
 
 /**
@@ -16,15 +18,7 @@ import { TopupV2 } from "./TopupV2";
  */
 
 const newKey = () => `c-${crypto.randomUUID()}`;
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("uz-UZ", { day: "numeric", month: "long", year: "numeric" });
-const fmtDateTime = (iso: string) => new Date(iso).toLocaleString("uz-UZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-
-const BENEFITS = [
-  "Kursning barcha darajalari va mavzulari",
-  "Har mavzu oxirida test va natija tahlili",
-  "Xatolar ustida ishlash va lug‘at takrorlash",
-  "Har darajaning 1-mavzusi har doim bepul — avval sinab ko‘ring",
-];
+const BENEFITS = ["b1", "b2", "b3", "b4"] as const;
 
 type Confirm = { course: CourseView; key: string; note?: string };
 
@@ -39,6 +33,12 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
   const topupRef = useRef<HTMLDivElement | null>(null);
   const highlightRef = useRef<HTMLLIElement | null>(null);
   const balance = wallet.balanceUzs;
+  const t = useTranslations("premium");
+  const tc = useTranslations("common");
+  const locale = useLocale();
+  const tag = INTL_TAG[isLocale(locale) ? locale : "uz"];
+  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(tag, { day: "numeric", month: "long", year: "numeric" });
+  const fmtDateTime = (iso: string) => new Date(iso).toLocaleString(tag, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
   async function refresh() {
     const [w, c] = await Promise.all([apiGetJson<WalletView>("/wallet"), apiGetJson<CoursesView>("/courses")]);
@@ -62,7 +62,7 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
     setBusy(false);
     if (r.ok) {
       setConfirm(null);
-      setNotice(`«${course.title}» ${fmtDate(r.data.endsAt)} gacha ochildi.`);
+      setNotice(t("opened", { title: course.title, date: fmtDate(r.data.endsAt) }));
       await refresh();
       return;
     }
@@ -71,11 +71,11 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
       const upd = c.ok ? c.data.courses.find((x) => x.id === course.id) : undefined;
       if (c.ok) setCourses(c.data.courses);
       if (upd) {
-        setConfirm({ course: upd, key: newKey(), note: `Narx o‘zgargan: endi ${formatUzs(upd.monthlyPriceUzs ?? 0)} so‘m. Qayta tasdiqlang.` });
+        setConfirm({ course: upd, key: newKey(), note: t("priceChanged", { price: formatUzs(upd.monthlyPriceUzs ?? 0) }) });
         return;
       }
     }
-    setErr(r.code === "INSUFFICIENT_FUNDS" ? "Balansda mablag‘ yetarli emas — avval balansni to‘ldiring." : r.message);
+    setErr(r.code === "INSUFFICIENT_FUNDS" ? t("noFunds") : r.message);
   }
 
   const goTopup = (amount?: number) => {
@@ -100,23 +100,23 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
     <div className="mx-auto max-w-[720px] space-y-6 px-4 py-5 sm:px-6 lg:py-8" data-testid="premium-v2">
       <header>
         <h1 className="text-display">Premium</h1>
-        <p className="mt-1 text-body text-fg-muted">Balansni to‘ldiring va kursni bir bosishda oching. Har xarid — 30 kun.</p>
+        <p className="mt-1 text-body text-fg-muted">{t("lead")}</p>
       </header>
 
       {/* Balans */}
       <section className="rounded-card bg-fg p-5 text-fg-inverse sm:p-6" aria-labelledby="balans-h">
         <p id="balans-h" className="text-small font-semibold opacity-75">
-          Balans
+          {t("balance")}
         </p>
         <p className="mt-1 text-display tabular-nums">
-          {formatUzs(balance)} <span className="text-h3 opacity-75">so‘m</span>
+          {formatUzs(balance)} <span className="text-h3 opacity-75">{t("cur")}</span>
         </p>
         {active.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2">
             {active.map((a) => (
               <li key={a.directionId} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white/10 px-3 text-caption font-semibold">
                 <Icon name="premium" size={14} className="text-brand-300" />
-                {a.directionTitle} · {fmtDate(a.endsAt)} gacha
+                {t("until", { title: a.directionTitle, date: fmtDate(a.endsAt) })}
               </li>
             ))}
           </ul>
@@ -127,7 +127,7 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
           className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-brand-300 text-body font-semibold text-fg transition-transform active:scale-[0.98] sm:w-auto sm:px-6"
         >
           <Icon name="plus" size={20} />
-          Balansni to‘ldirish
+          {t("topup")}
         </button>
       </section>
 
@@ -145,7 +145,7 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
       <section className="rounded-card bg-tint-lilac p-5 sm:p-6" aria-labelledby="nima-h">
         <h2 id="nima-h" className="flex items-center gap-2 text-h2 text-ink-lilac">
           <Icon name="premium" size={24} />
-          Premium nimalarni ochadi
+          {t("whatTitle")}
         </h2>
         <ul className="mt-3 space-y-2">
           {BENEFITS.map((b) => (
@@ -153,7 +153,7 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
               <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-ink-lilac text-white">
                 <Icon name="check" size={13} />
               </span>
-              {b}
+              {t(`benefits.${b}`)}
             </li>
           ))}
         </ul>
@@ -162,9 +162,9 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
       {/* Kurslar */}
       <section aria-labelledby="kurslar-h">
         <h2 id="kurslar-h" className="text-h2">
-          Kurslar
+          {t("courses")}
         </h2>
-        {paid.length + free.length === 0 && <p className="mt-2 text-small text-fg-muted">Hozircha kurslar yo‘q.</p>}
+        {paid.length + free.length === 0 && <p className="mt-2 text-small text-fg-muted">{t("noCourses")}</p>}
         <ul className="mt-3 space-y-3">
           {[...paid, ...free].map((c) => {
             const isFree = c.monthlyPriceUzs === null;
@@ -179,17 +179,17 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-caption font-semibold text-fg-muted">
-                      {c.levels.length ? `${c.levels[0]}–${c.levels[c.levels.length - 1]}` : c.kind === "LANGUAGE" ? "Til" : "Fan"}
+                      {c.levels.length ? `${c.levels[0]}–${c.levels[c.levels.length - 1]}` : c.kind === "LANGUAGE" ? t("language") : t("subject")}
                     </p>
                     <h3 className="text-h2">{c.title}</h3>
                   </div>
-                  {c.active ? <Badge tone="success" icon="check">Faol</Badge> : highlight ? <Badge tone="accent">Tanlangan</Badge> : null}
+                  {c.active ? <Badge tone="success" icon="check">{t("active")}</Badge> : highlight ? <Badge tone="accent">{t("selected")}</Badge> : null}
                 </div>
                 <p className="mt-1 text-small text-fg-muted">{c.description}</p>
                 <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
                   <p className="flex items-baseline gap-1.5">
-                    <span className="text-h1 tabular-nums">{isFree ? "Bepul" : formatUzs(c.monthlyPriceUzs!)}</span>
-                    {!isFree && <span className="text-small text-fg-muted">so‘m / {c.accessDays} kun</span>}
+                    <span className="text-h1 tabular-nums">{isFree ? t("free") : formatUzs(c.monthlyPriceUzs!)}</span>
+                    {!isFree && <span className="text-small text-fg-muted">{t("perDays", { n: c.accessDays })}</span>}
                   </p>
                   {!isFree && (
                     <Button
@@ -200,13 +200,13 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
                         setConfirm({ course: c, key: newKey() });
                       }}
                     >
-                      {c.active ? "Uzaytirish" : "Ochish"}
+                      {c.active ? t("extend") : t("open")}
                     </Button>
                   )}
                 </div>
                 {c.endsAt && (
                   <p className={cn("mt-2 text-caption", c.active ? "text-fg-muted" : "text-danger-700")}>
-                    {c.active ? `${fmtDate(c.endsAt)} gacha ochiq` : `Muddat tugagan: ${fmtDate(c.endsAt)}`}
+                    {c.active ? t("openUntil", { date: fmtDate(c.endsAt) }) : t("expired", { date: fmtDate(c.endsAt) })}
                   </p>
                 )}
               </li>
@@ -222,13 +222,13 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-body font-semibold [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2">
             <Icon name="orders" size={20} className="text-fg-muted" />
-            Amallar tarixi
+            {t("history")}
             <span className="text-small font-normal text-fg-muted">({wallet.history.length})</span>
           </span>
           <Icon name="chevron-down" size={20} className="text-fg-subtle transition-transform group-open:rotate-180" />
         </summary>
         {wallet.history.length === 0 ? (
-          <p className="px-4 pb-4 text-small text-fg-muted">Hali amallar yo‘q.</p>
+          <p className="px-4 pb-4 text-small text-fg-muted">{t("noHistory")}</p>
         ) : (
           <ul className="divide-y divide-line border-t border-line">
             {wallet.history.map((h) => (
@@ -238,7 +238,7 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-small font-semibold">
-                    {h.kind === "TOPUP" ? "To‘ldirish" : h.kind === "PURCHASE" ? `Kurs: ${h.directionTitle ?? ""}` : "Tuzatish"}
+                    {h.kind === "TOPUP" ? t("hTopup") : h.kind === "PURCHASE" ? t("hPurchase", { title: h.directionTitle ?? "" }) : t("hAdjust")}
                   </p>
                   <p className="text-caption text-fg-muted">{fmtDateTime(h.createdAt)}</p>
                 </div>
@@ -257,13 +257,13 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
         onOpenChange={(o) => !o && !busy && setConfirm(null)}
         title={confirm?.course.title ?? ""}
         description={
-          confirm ? `${formatUzs(confirm.course.monthlyPriceUzs ?? 0)} so‘m balansdan yechiladi, kurs ${confirm.course.accessDays} kunga ${confirm.course.active ? "uzaytiriladi" : "ochiladi"}.` : undefined
+          confirm ? t("confirmText", { price: formatUzs(confirm.course.monthlyPriceUzs ?? 0), days: confirm.course.accessDays, action: confirm.course.active ? t("actExtend") : t("actOpen") }) : undefined
         }
         footer={
           confirm && (
             <>
               <Button variant="ghost" onClick={() => setConfirm(null)} disabled={busy}>
-                Bekor qilish
+                {tc("cancel")}
               </Button>
               {shortBy > 0 ? (
                 <Button
@@ -274,11 +274,11 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
                   }}
                   iconRight="arrow-right"
                 >
-                  Balansni to‘ldirish
+                  {t("topup")}
                 </Button>
               ) : (
                 <Button onClick={doBuy} loading={busy}>
-                  Tasdiqlash
+                  {t("confirm")}
                 </Button>
               )}
             </>
@@ -289,10 +289,10 @@ export function PremiumV2({ wallet: initialWallet, courses: initialCourses, buyI
           <div className="space-y-2 text-small">
             {shortBy > 0 ? (
               <p className="rounded-chip bg-warning/10 px-3 py-2.5 text-warning-700">
-                Balansda {formatUzs(balance)} so‘m bor — yana <b>{formatUzs(shortBy)} so‘m</b> kerak.
+                {t.rich("shortBy", { balance: formatUzs(balance), need: formatUzs(shortBy), b: (ch) => <b>{ch}</b> })}
               </p>
             ) : (
-              <p className="text-fg-muted">Xariddan keyin balans: {formatUzs(balance - (confirm.course.monthlyPriceUzs ?? 0))} so‘m</p>
+              <p className="text-fg-muted">{t("after", { amount: formatUzs(balance - (confirm.course.monthlyPriceUzs ?? 0)) })}</p>
             )}
             {confirm.note && <p className="rounded-chip bg-warning/10 px-3 py-2.5 text-warning-700">{confirm.note}</p>}
             {err && <p className="rounded-chip bg-danger/10 px-3 py-2.5 text-danger-700">{err}</p>}

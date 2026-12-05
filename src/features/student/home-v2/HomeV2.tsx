@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { Spot } from "@/components/illustrations/Spot";
@@ -41,25 +43,26 @@ function HeroShell({ tint, eyebrow, title, children }: { tint: Tint; eyebrow: Re
 function LessonHero({ item }: { item: LessonItem }) {
   const resume = item.status === "continue";
   const topicPct = item.topic.lessons.total ? (item.topic.lessons.completed / item.topic.lessons.total) * 100 : 0;
+  const t = useTranslations("home");
   return (
     <HeroShell
       tint="mint"
       eyebrow={
         <>
-          {item.direction.title} · {item.levelCode} · {item.topic.ord}-mavzu
+          {item.direction.title} · {item.levelCode} · {t("topicN", { n: item.topic.ord })}
         </>
       }
       title={item.title}
     >
       <p className="mt-1 text-small text-fg/75">{item.topic.title}</p>
       <div className="mt-4 flex items-center gap-3">
-        <ProgressBar value={resume ? item.reviewPct : topicPct} label={resume ? "Dars jarayoni" : "Mavzu jarayoni"} className="bg-white/60" />
+        <ProgressBar value={resume ? item.reviewPct : topicPct} label={resume ? t("lessonProgress") : t("topicProgress")} className="bg-white/60" />
         <span className="shrink-0 text-small font-semibold tabular-nums">
           {resume ? `${item.reviewPct}%` : `${item.topic.lessons.completed}/${item.topic.lessons.total}`}
         </span>
       </div>
       <Link href={lessonHref(item.lessonId)} className={cn(primaryBtn, "mt-5 w-full sm:w-auto")} data-testid="hero-cta">
-        {resume ? "Davom etish" : "Darsni boshlash"}
+        {resume ? t("resume") : t("startLesson")}
         <Icon name="arrow-right" size={20} />
       </Link>
     </HeroShell>
@@ -105,6 +108,7 @@ export async function HomeV2() {
     apiGet<LeaderboardView>("/leaderboard?scope=week").catch(() => null),
   ]);
   const classes = classesRes.classes;
+  const [t, tc] = await Promise.all([getTranslations("home"), getTranslations("common")]);
   const unreadReplies = classes.reduce((n, c) => n + c.unreadReplies, 0);
 
   const hasDirections = overview.directions.length > 0;
@@ -127,42 +131,42 @@ export async function HomeV2() {
       <OnboardingV2 catalog={catalog} directions={overview.directions} autoOpen={autoOpen} />
 
       <header>
-        <p className="text-small text-fg-muted">Xush kelibsiz,</p>
+        <p className="text-small text-fg-muted">{t("welcome")}</p>
         <h1 className="text-display">{user.firstName}</h1>
       </header>
 
       {/* 1. Asosiy karta — holatga qarab bittasi */}
       {!hasDirections ? (
-        <HeroShell tint="mint" eyebrow="Boshlash" title="Nimani o‘rganamiz?">
+        <HeroShell tint="mint" eyebrow={t("startEyebrow")} title={t("whatTitle")}>
           <p className="mt-2 text-body text-fg/80">
-            Fan yoki til tanlang{placementReady ? " — darajangizni 3 daqiqada aniqlab, shaxsiy yo‘l tuzamiz." : "."}
+            {placementReady ? t("pickTextPlacement") : t("pickText")}
           </p>
           <OnboardingTrigger request={{ step: "pick" }} className={cn(primaryBtn, "mt-5 w-full sm:w-auto")}>
-            Yo‘nalish tanlash
+            {t("pickDirection")}
           </OnboardingTrigger>
         </HeroShell>
       ) : lead ? (
         <LessonHero item={lead} />
       ) : next.pendingLevel && pendingDirection ? (
-        <HeroShell tint="sky" eyebrow={pendingDirection.title} title="Qaysi darajadan boshlaymiz?">
-          <p className="mt-2 text-body text-fg/80">Darajangizni aniqlang yoki noldan boshlang — darslar shunga qarab tanlanadi.</p>
+        <HeroShell tint="sky" eyebrow={pendingDirection.title} title={t("whichLevel")}>
+          <p className="mt-2 text-body text-fg/80">{t("whichLevelText")}</p>
           <OnboardingTrigger request={{ step: "mode", directionId: pendingDirection.directionId }} className={cn(primaryBtn, "mt-5 w-full sm:w-auto")}>
-            Darajani tanlash
+            {t("pickLevel")}
           </OnboardingTrigger>
         </HeroShell>
       ) : (
         <HeroShell
           tint="sun"
-          eyebrow={next.allDone ? "Barcha ochiq darslar tugatildi" : "Bugungi takrorlash"}
-          title={notebook.mistakes > 0 ? `${notebook.mistakes} ta xato ustida ishlang` : notebook.vocabulary > 0 ? `${notebook.vocabulary} ta so‘zni takrorlang` : "Grammatikani mustahkamlang"}
+          eyebrow={next.allDone ? t("allDone") : t("todayReview")}
+          title={notebook.mistakes > 0 ? t("workMistakes", { n: notebook.mistakes }) : notebook.vocabulary > 0 ? t("reviewWords", { n: notebook.vocabulary }) : t("strengthenGrammar")}
         >
-          <p className="mt-2 text-body text-fg/80">Yangi darslar qo‘shilganda shu yerda birinchi bo‘lib ko‘rasiz.</p>
+          <p className="mt-2 text-body text-fg/80">{t("newLessonsFirst")}</p>
           <Link
             href={notebook.mistakes > 0 ? `${S}/notebook?bolim=xatolar` : notebook.vocabulary > 0 ? `${S}/notebook?bolim=lugat` : ROUTES.grammar}
             className={cn(primaryBtn, "mt-5 w-full sm:w-auto")}
             data-testid="hero-cta"
           >
-            Boshlash
+            {t("start")}
             <Icon name="arrow-right" size={20} />
           </Link>
         </HeroShell>
@@ -170,22 +174,22 @@ export async function HomeV2() {
 
       {/* 2. Kunlik faollik + daraja */}
       <Card className="flex items-center gap-4">
-        <ProgressRing value={(activeDays7 / 7) * 100} label={`So'nggi 7 kunda ${activeDays7} kun faol`} size={68}>
+        <ProgressRing value={(activeDays7 / 7) * 100} label={t("activeDays", { n: activeDays7 })} size={68}>
           <span className="text-small font-semibold tabular-nums">{activeDays7}/7</span>
         </ProgressRing>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-h3">
             <Icon name="streak" size={20} filled={streak > 0} className={streak > 0 ? "text-warning" : "text-fg-subtle"} />
-            {streak > 0 ? `${streak} kunlik seriya` : "Seriyani bugun boshlang"}
+            {streak > 0 ? t("streak", { n: streak }) : t("startStreak")}
           </p>
           <p className="mt-0.5 text-small text-fg-muted">
-            {activeToday ? "Bugun mashq qildingiz — barakalla!" : "Bugun bitta dars yoki mashq seriyani saqlaydi."}
+            {activeToday ? t("practicedToday") : t("keepStreak")}
           </p>
           <div className="mt-2 flex items-center gap-2">
             <Badge tone="accent" icon="xp" className="shrink-0 whitespace-nowrap">
-              {level.level}-daraja
+              {t("levelN", { n: level.level })}
             </Badge>
-            <ProgressBar value={level.progressPct} label="Keyingi darajagacha" tone="accent" size="sm" />
+            <ProgressBar value={level.progressPct} label={t("toNextLevel")} tone="accent" size="sm" />
           </div>
         </div>
       </Card>
@@ -194,10 +198,10 @@ export async function HomeV2() {
       {classes.length > 0 && (
         <section aria-labelledby="sinf-h">
           <SectionHeader
-            title={<span id="sinf-h">Ustoz darslari</span>}
+            title={<span id="sinf-h">{t("teacherLessons")}</span>}
             action={
               <Link href={`${S}/classes`} className="text-small font-semibold text-accent">
-                Hammasi
+                {t("all")}
               </Link>
             }
           />
@@ -205,7 +209,7 @@ export async function HomeV2() {
             {unreadReplies > 0 && (
               <Link href={`${S}/questions`} className="flex items-center gap-3 rounded-card bg-tint-sky p-4 text-ink-sky">
                 <Icon name="questions" size={22} />
-                <span className="flex-1 text-small font-semibold">{unreadReplies} ta yangi javob</span>
+                <span className="flex-1 text-small font-semibold">{t("newReplies", { n: unreadReplies })}</span>
                 <Icon name="chevron-right" size={20} />
               </Link>
             )}
@@ -222,7 +226,7 @@ export async function HomeV2() {
                     <Icon name="classes" size={22} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-small font-semibold">{nextLesson ? nextLesson.title : "Barcha darslar tugatildi"}</span>
+                    <span className="block truncate text-small font-semibold">{nextLesson ? nextLesson.title : t("classDone")}</span>
                     <span className="block truncate text-caption text-fg-muted">
                       {c.name} · {c.teacherName} · {done}/{c.lessons.length}
                     </span>
@@ -242,17 +246,17 @@ export async function HomeV2() {
             href={`${S}/notebook?bolim=xatolar`}
             icon="goal"
             tint="bg-tint-rose text-ink-rose"
-            title="Xatolar"
+            title={t("mistakes")}
             count={notebook.mistakes}
-            hint={notebook.mistakes ? "Qayta ishlang" : "Xato yo‘q"}
+            hint={notebook.mistakes ? t("redo") : t("noMistakes")}
           />
           <QuickCard
             href={`${S}/notebook?bolim=lugat`}
             icon="notebook"
             tint="bg-tint-sky text-ink-sky"
-            title="Lug‘at"
+            title={t("vocab")}
             count={notebook.vocabulary}
-            hint={notebook.vocabulary ? "Takrorlang" : "So‘z saqlang"}
+            hint={notebook.vocabulary ? t("review") : t("saveWords")}
           />
         </div>
       )}
@@ -260,7 +264,7 @@ export async function HomeV2() {
       {/* 5. Keyingi darslar */}
       {upNext.length > 0 && (
         <section aria-labelledby="keyingi-h">
-          <SectionHeader title={<span id="keyingi-h">Keyingi darslar</span>} />
+          <SectionHeader title={<span id="keyingi-h">{t("nextLessons")}</span>} />
           <ul className="mt-3 space-y-2" data-testid="next-lessons">
             {upNext.map((l) => (
               <li key={l.lessonId}>
@@ -286,16 +290,16 @@ export async function HomeV2() {
       {board && <TopStudents board={board} />}
 
       {/* 6. Karusel: Premium · Musobaqa · Grammatika */}
-      <section aria-label="Takliflar" className="-mx-4 sm:mx-0">
+      <section aria-label={t("offers")} className="-mx-4 sm:mx-0">
         <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:px-0 [&::-webkit-scrollbar]:hidden">
           <PromoCard
             tint="lilac"
             className="w-[86%] shrink-0 snap-start sm:w-[calc(50%-6px)]"
             title="Premium"
-            text="Barcha darslar, cheklovsiz mashq va daraja sertifikati."
+            text={t("premiumText")}
             action={
               <Button asChild size="sm">
-                <Link href={`${S}/balance`}>Batafsil</Link>
+                <Link href={`${S}/balance`}>{tc("details")}</Link>
               </Button>
             }
             art={<Spot name="premium" size={136} className="-mb-3 -mr-3" />}
@@ -303,11 +307,11 @@ export async function HomeV2() {
           <PromoCard
             tint="sky"
             className="w-[86%] shrink-0 snap-start sm:w-[calc(50%-6px)]"
-            title="Musobaqa"
-            text="XP to‘plang, darajangizni oshiring va boshqalar bilan bellashing."
+            title={t("compete")}
+            text={t("competeText")}
             action={
               <Button asChild size="sm">
-                <Link href={`${S}/compete`}>Ochish</Link>
+                <Link href={`${S}/compete`}>{t("open")}</Link>
               </Button>
             }
             art={<Spot name="compete" size={136} className="-mb-3 -mr-3" />}
@@ -315,11 +319,11 @@ export async function HomeV2() {
           <PromoCard
             tint="sun"
             className="w-[86%] shrink-0 snap-start sm:w-[calc(50%-6px)]"
-            title="Grammatika"
-            text="Qoidalar misollar bilan — istalgan vaqtda qaytib ko‘ring."
+            title={t("grammar")}
+            text={t("grammarText")}
             action={
               <Button asChild size="sm">
-                <Link href={ROUTES.grammar}>O‘qish</Link>
+                <Link href={ROUTES.grammar}>{t("read")}</Link>
               </Button>
             }
             art={<Spot name="grammar" size={136} className="-mb-3 -mr-3" />}
@@ -331,10 +335,10 @@ export async function HomeV2() {
       {hasDirections && (
         <section aria-labelledby="yonalish-h">
           <SectionHeader
-            title={<span id="yonalish-h">Yo‘nalishlarim</span>}
+            title={<span id="yonalish-h">{t("myDirections")}</span>}
             action={
               <Link href={`${S}/directions`} className="text-small font-semibold text-accent">
-                Xarita
+                {t("map")}
               </Link>
             }
           />
@@ -349,8 +353,8 @@ export async function HomeV2() {
                   <span className="truncate text-h3">{d.title}</span>
                   {d.levelCode && <Badge tone="brand">{d.levelCode}</Badge>}
                 </div>
-                <ProgressBar value={d.lessonsTotal ? (d.lessonsCompleted / d.lessonsTotal) * 100 : 0} label={`${d.title} jarayoni`} className="mt-3" size="sm" />
-                <p className="mt-1.5 text-caption text-fg-muted">{d.lessonsTotal ? `${d.lessonsCompleted} / ${d.lessonsTotal} dars` : "Darslar tez kunda"}</p>
+                <ProgressBar value={d.lessonsTotal ? (d.lessonsCompleted / d.lessonsTotal) * 100 : 0} label={t("directionProgress", { title: d.title })} className="mt-3" size="sm" />
+                <p className="mt-1.5 text-caption text-fg-muted">{d.lessonsTotal ? t("lessonsOf", { done: d.lessonsCompleted, total: d.lessonsTotal }) : t("lessonsSoon")}</p>
               </Link>
             ))}
             {overview.directions.length < MAX_DIRECTIONS && (
@@ -359,7 +363,7 @@ export async function HomeV2() {
                 className="flex min-h-[104px] items-center justify-center gap-2 rounded-card border-2 border-dashed border-line-strong text-small font-semibold text-fg-muted transition-colors hover:border-fg hover:text-fg"
               >
                 <Icon name="plus" size={20} />
-                Yo‘nalish qo‘shish
+                {t("addDirection")}
               </OnboardingTrigger>
             )}
           </div>

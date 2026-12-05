@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { UI_V2 } from "@/config/flags";
 import { cn } from "@/lib/cn";
@@ -77,6 +78,7 @@ export function PasswordField({ label, error, hint, className, id, ...input }: F
   const auto = useId();
   const fid = id ?? auto;
   const [shown, setShown] = useState(false);
+  const t = useTranslations("auth.field");
   return (
     <div className={className}>
       <label htmlFor={fid} className={LABEL}>
@@ -95,14 +97,14 @@ export function PasswordField({ label, error, hint, className, id, ...input }: F
           type="button"
           onClick={() => setShown((s) => !s)}
           aria-pressed={shown}
-          aria-label={shown ? "Parolni yashirish" : "Parolni ko'rsatish"}
+          aria-label={shown ? t("hideAria") : t("showAria")}
           className={
             UI_V2
               ? "absolute right-2 top-1/2 -translate-y-1/2 rounded-[10px] px-3 py-2 text-small font-semibold text-accent hover:bg-surface-2"
               : "label absolute right-2 top-1/2 -translate-y-1/2 border-2 border-ink bg-paper px-2 py-1.5 hover:bg-acid"
           }
         >
-          {shown ? "Yashirish" : "Ko'rsatish"}
+          {shown ? t("hide") : t("show")}
         </button>
       </div>
       {hint && !error && <p className={HINT}>{hint}</p>}
@@ -142,6 +144,7 @@ export function Checkbox({
 
 /** Forma tugmasi: Button.tsx bilan bir xil ko'rinish, yuborilayotganda band. */
 export function SubmitButton({ children, pending, className }: { children: ReactNode; pending?: boolean; className?: string }) {
+  const t = useTranslations("auth.field");
   if (UI_V2) {
     return (
       <button
@@ -153,7 +156,7 @@ export function SubmitButton({ children, pending, className }: { children: React
           className,
         )}
       >
-        {pending ? "Kuting..." : children}
+        {pending ? t("wait") : children}
       </button>
     );
   }
@@ -171,7 +174,7 @@ export function SubmitButton({ children, pending, className }: { children: React
         className,
       )}
     >
-      {pending ? "Kuting..." : children}
+      {pending ? t("wait") : children}
     </button>
   );
 }

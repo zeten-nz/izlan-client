@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons/Icon";
@@ -41,15 +42,18 @@ function Heading({ eyebrow, title, lead }: { eyebrow?: string; title: ReactNode;
 }
 
 function BackLink({ onClick }: { onClick: () => void }) {
+  const t = useTranslations("onboarding");
   return (
     <Button variant="ghost" onClick={onClick} iconLeft="chevron-left">
-      Orqaga
+      {t("back")}
     </Button>
   );
 }
 
 export function OnboardingV2({ catalog, directions, autoOpen }: Props) {
   const router = useRouter();
+  const t = useTranslations("onboarding");
+  const tc = useTranslations("common");
   const [step, setStep] = useState<Step | null>(autoOpen ? { t: "pick" } : null);
   const [dirs, setDirs] = useState(directions);
   const [prevDirections, setPrevDirections] = useState(directions);
@@ -126,7 +130,7 @@ export function OnboardingV2({ catalog, directions, autoOpen }: Props) {
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Yo'nalish va daraja"
+        aria-label={t("dialog")}
         data-testid="onboarding-v2"
         className="v2-root relative max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-sheet bg-surface p-5 pb-[calc(20px+env(safe-area-inset-bottom))] font-v2 text-fg shadow-raised outline-none focus-visible:outline-none sm:rounded-sheet sm:p-8"
       >
@@ -134,7 +138,7 @@ export function OnboardingV2({ catalog, directions, autoOpen }: Props) {
         <button
           type="button"
           onClick={() => void close(dirs.length === 0)}
-          aria-label="Yopish"
+          aria-label={tc("close")}
           className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-surface-2 text-fg-muted transition-colors hover:text-fg sm:right-5 sm:top-5"
         >
           <Icon name="close" size={20} />
@@ -226,6 +230,7 @@ function PickStep({
 }) {
   // Faqat faol yo'nalishlar: "Tez orada" kartalari o'quvchini chalg'itadi
   const active = catalog.filter((d) => d.active);
+  const t = useTranslations("onboarding");
   const kinds = (["LANGUAGE", "SUBJECT"] as const).filter((k) => active.some((d) => d.kind === k));
   const [kind, setKind] = useState<"LANGUAGE" | "SUBJECT">(kinds[0] ?? "LANGUAGE");
   const [picked, setPicked] = useState<string[]>(existing);
@@ -236,7 +241,7 @@ function PickStep({
     if (existing.includes(d.id)) return;
     setError("");
     if (picked.includes(d.id)) return setPicked(picked.filter((id) => id !== d.id));
-    if (picked.length >= MAX) return setError(`Ko‘pi bilan ${MAX} ta yo‘nalish tanlash mumkin`);
+    if (picked.length >= MAX) return setError(t("max", { n: MAX }));
     setPicked([...picked, d.id]);
   }
 
@@ -250,10 +255,10 @@ function PickStep({
 
   return (
     <div>
-      <Heading title="Nimani o‘rganamiz?" lead={`Ko‘pi bilan ${MAX} ta yo‘nalish tanlang. Keyin o‘zgartirish mumkin.`} />
+      <Heading title={t("what")} lead={t("whatLead", { n: MAX })} />
 
       {kinds.length > 1 && (
-        <div role="tablist" aria-label="Yo'nalish turi" className="mt-5 inline-flex rounded-full bg-surface-2 p-1">
+        <div role="tablist" aria-label={t("kind")} className="mt-5 inline-flex rounded-full bg-surface-2 p-1">
           {kinds.map((k) => (
             <button
               key={k}
@@ -263,7 +268,7 @@ function PickStep({
               onClick={() => setKind(k)}
               className={cn("h-9 rounded-full px-4 text-small font-semibold transition-colors", kind === k ? "bg-surface text-fg shadow-card" : "text-fg-muted")}
             >
-              {k === "LANGUAGE" ? "Tillar" : "Fanlar"}
+              {k === "LANGUAGE" ? t("languages") : t("subjects")}
             </button>
           ))}
         </div>
@@ -306,18 +311,18 @@ function PickStep({
       </ul>
 
       <p className="mt-4 text-small text-fg-muted" aria-live="polite">
-        Tanlandi: {picked.length} / {MAX}
+        {t("picked", { n: picked.length, max: MAX })}
       </p>
       <Alert>{error}</Alert>
 
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
         {canLater && (
           <Button variant="ghost" onClick={onLater}>
-            Keyinroq
+            {t("later")}
           </Button>
         )}
         <Button size="lg" block className="sm:ml-auto sm:w-auto" onClick={save} loading={busy} disabled={fresh.length === 0} iconRight="arrow-right">
-          Davom etish
+          {t("continue")}
         </Button>
       </div>
     </div>
@@ -345,13 +350,14 @@ function ModeStep({
 }) {
   const testsReady = direction.placementReady !== false;
   const codes = direction.levels.map((l) => l.code);
+  const t = useTranslations("onboarding");
   const options = [
     {
       key: "unknown",
       icon: "test" as const,
       tint: "bg-tint-sky text-ink-sky",
-      h: "Darajamni aniqlash",
-      p: "3–5 daqiqalik test: savollar asta-sekin qiyinlashadi, darajangizni o‘zimiz topamiz.",
+      h: t("unknownH"),
+      p: t("unknownP"),
       on: onUnknown,
       off: !testsReady,
       rec: true,
@@ -360,23 +366,23 @@ function ModeStep({
       key: "zero",
       icon: "play" as const,
       tint: "bg-brand-100 text-brand-800",
-      h: "Noldan boshlash",
-      p: codes.length > 1 ? `Hech narsa bilmayman — ${codes[0]} dan boshlayman.` : "Hech narsa bilmayman — boshidan boshlayman.",
+      h: t("zeroH"),
+      p: codes.length > 1 ? t("zeroFrom", { code: codes[0] }) : t("zeroP"),
       on: onZero,
     },
     {
       key: "claim",
       icon: "goal" as const,
       tint: "bg-tint-lilac text-ink-lilac",
-      h: "Darajamni bilaman",
-      p: "Darajani tanlab, qisqa test bilan tasdiqlayman.",
+      h: t("claimH"),
+      p: t("claimP"),
       on: onClaim,
       off: !testsReady,
     },
   ];
   return (
     <div>
-      <Heading eyebrow={direction.title} title="Qaysi darajadasiz?" lead="Darajangizga mos darslarni tanlaymiz." />
+      <Heading eyebrow={direction.title} title={t("whichLevel")} lead={t("whichLead")} />
       <ul className="mt-5 space-y-3">
         {options
           .filter((o) => !o.off)
@@ -394,7 +400,7 @@ function ModeStep({
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2 text-h3">
                     {o.h}
-                    {o.rec && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-caption font-semibold text-brand-800">Tavsiya</span>}
+                    {o.rec && <span className="rounded-full bg-brand-100 px-2 py-0.5 text-caption font-semibold text-brand-800">{t("recommended")}</span>}
                   </span>
                   <span className="mt-0.5 block text-small text-fg-muted">{o.p}</span>
                 </span>
@@ -428,10 +434,11 @@ function LevelStep({
 }) {
   const [ord, setOrd] = useState<number | null>(null);
   const level = direction.levels.find((l) => l.ord === ord);
+  const t = useTranslations("onboarding");
   return (
     <div>
-      <Heading eyebrow={direction.title} title="Darajangizni tanlang" lead="Shu daraja bo‘yicha qisqa test olinadi." />
-      <div role="radiogroup" aria-label="Daraja" className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <Heading eyebrow={direction.title} title={t("pickLevel")} lead={t("pickLead")} />
+      <div role="radiogroup" aria-label={t("level")} className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
         {direction.levels.map((l) => (
           <button
             key={l.ord}
@@ -467,14 +474,14 @@ function LevelStep({
             </ul>
           </div>
         ) : (
-          <p className="text-small text-fg-muted">Darajani tanlang — u nimalarni bilishni talab qilishini ko‘rasiz.</p>
+          <p className="text-small text-fg-muted">{t("pickHint")}</p>
         )}
       </div>
       <Alert>{error}</Alert>
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
         <BackLink onClick={onBack} />
         <Button size="lg" block className="sm:ml-auto sm:w-auto" disabled={!level} loading={busy} onClick={() => level && onStart(level.ord)} iconRight="arrow-right">
-          Testni boshlash
+          {t("startTest")}
         </Button>
       </div>
     </div>
@@ -484,19 +491,15 @@ function LevelStep({
 // ───────────── 3b. Darajamni bilmayman ─────────────
 
 function UnknownStep({ title, busy, error, onBack, onStart }: { title: string; busy: boolean; error: string; onBack: () => void; onStart: () => void }) {
+  const t = useTranslations("onboarding");
   return (
     <div>
-      <Heading eyebrow={title} title="Darajangizni aniqlaymiz" lead="Qisqa test — bir necha daqiqa." />
+      <Heading eyebrow={title} title={t("findTitle")} lead={t("findLead")} />
       <ol className="mt-5 space-y-3">
-        {[
-          "Savollar birinchi darajadan boshlanib, asta-sekin qiyinlashadi.",
-          "Har bosqichda 8 ta savol (natija chegarada bo‘lsa yana 4 ta).",
-          "Natija pasaygan bosqich — sizning darajangiz.",
-          "O‘sha darajadan o‘rganishni boshlaysiz, oldingilari ochiq qoladi.",
-        ].map((t, i) => (
-          <li key={t} className="flex gap-3">
+        {[t("rules.r1"), t("rules.r2"), t("rules.r3"), t("rules.r4")].map((r, i) => (
+          <li key={r} className="flex gap-3">
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-100 text-small font-semibold text-brand-800">{i + 1}</span>
-            <span className="pt-0.5 text-body">{t}</span>
+            <span className="pt-0.5 text-body">{r}</span>
           </li>
         ))}
       </ol>
@@ -504,7 +507,7 @@ function UnknownStep({ title, busy, error, onBack, onStart }: { title: string; b
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
         <BackLink onClick={onBack} />
         <Button size="lg" block className="sm:ml-auto sm:w-auto" loading={busy} onClick={onStart} iconRight="arrow-right">
-          Testni boshlash
+          {t("startTest")}
         </Button>
       </div>
     </div>
@@ -514,9 +517,10 @@ function UnknownStep({ title, busy, error, onBack, onStart }: { title: string; b
 // ───────────── 4. Yo'l xaritasi (noldan) ─────────────
 
 function RoadmapStep({ direction, hasNext, onDone }: { direction: CatalogDirection; hasNext: boolean; onDone: () => void }) {
+  const t = useTranslations("onboarding");
   return (
     <div>
-      <Heading eyebrow={direction.title} title="Yo‘lingiz tayyor" lead="Har darajani tugatgach keyingisi ochiladi." />
+      <Heading eyebrow={direction.title} title={t("ready")} lead={t("readyLead")} />
       <ol className="mt-5 space-y-2">
         {direction.levels.map((l, i) => (
           <li key={l.ord} className={cn("flex items-center gap-3 rounded-card p-3", i === 0 ? "bg-brand-50 ring-2 ring-inset ring-brand-500" : "bg-surface-2")}>
@@ -527,12 +531,12 @@ function RoadmapStep({ direction, hasNext, onDone }: { direction: CatalogDirecti
               <span className="block text-small font-semibold">{l.title}</span>
               {l.summary && <span className="block truncate text-caption text-fg-muted">{l.summary}</span>}
             </span>
-            {i === 0 ? <span className="text-caption font-semibold text-brand-700">Shu yerdan</span> : <Icon name="lock" size={16} className="text-fg-subtle" />}
+            {i === 0 ? <span className="text-caption font-semibold text-brand-700">{t("here")}</span> : <Icon name="lock" size={16} className="text-fg-subtle" />}
           </li>
         ))}
       </ol>
       <Button size="lg" block className="mt-6" onClick={onDone} iconRight="arrow-right">
-        {hasNext ? "Keyingi yo‘nalish" : "Boshladik"}
+        {hasNext ? t("nextDirection") : t("go")}
       </Button>
     </div>
   );

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { Icon } from "@/components/icons/Icon";
 import { Badge, Card, EmptyState, LevelCard, ProgressBar, SectionHeader } from "@/components/ui-v2";
 import { Spot } from "@/components/illustrations/Spot";
@@ -36,12 +38,13 @@ const href = (dir: UserDirection, level?: string) => {
 /* ------------------------------------------------------------------ Mavzular yo'li */
 
 function TopicPath({ dir, level, topics }: { dir: UserDirection; level: Level; topics: Topic[] }) {
+  const tr = useTranslations("learn");
   if (level.state === "locked") {
     return (
       <Card className="flex items-center gap-3 text-fg-muted">
         <Icon name="lock" size={22} />
         <p className="text-small">
-          {topics.length} ta mavzu. Avval oldingi darajani tugating yoki daraja testini topshiring.
+          {tr("lockedLevel", { n: topics.length })}
         </p>
       </Card>
     );
@@ -75,16 +78,16 @@ function TopicPath({ dir, level, topics }: { dir: UserDirection; level: Level; t
                     Premium
                   </Badge>
                 ) : done ? (
-                  "Yakunlandi"
+                  tr("done")
                 ) : open && c && !hasContent(t) ? (
-                  <Badge tone="neutral">Tez kunda</Badge>
+                  <Badge tone="neutral">{tr("soon")}</Badge>
                 ) : open && c ? (
-                  `${c.completed} / ${c.total} dars`
+                  tr("lessonsOf", { done: c.completed, total: c.total })
                 ) : (
-                  "Qulflangan"
+                  tr("locked")
                 )}
               </span>
-              {open && c && !done && c.completed > 0 && <ProgressBar value={(c.completed / c.total) * 100} label={`${t.title} jarayoni`} size="sm" className="mt-1.5 max-w-[200px]" />}
+              {open && c && !done && c.completed > 0 && <ProgressBar value={(c.completed / c.total) * 100} label={tr("topicProgress", { title: t.title })} size="sm" className="mt-1.5 max-w-[200px]" />}
             </span>
             {(open || paywalled) && <Icon name="chevron-right" size={20} className="text-fg-subtle" />}
           </>
@@ -128,19 +131,20 @@ export async function LearnV2({ searchParams }: { searchParams: Promise<{ yonali
   ]);
   const dirs = overview.directions;
   const dir = dirs.find((d) => d.slug === yonalish) ?? dirs[0];
+  const t = await getTranslations("learn");
 
   return (
     <div className="mx-auto max-w-[720px] space-y-6 px-4 py-5 sm:px-6 lg:py-8" data-testid="learn-v2">
       <OnboardingV2 catalog={catalog} directions={dirs} autoOpen={false} />
 
       <header>
-        <h1 className="text-display">O‘rganish</h1>
-        <p className="mt-1 text-body text-fg-muted">Daraja tanlang va mavzuma-mavzu oldinga yuring.</p>
+        <h1 className="text-display">{t("title")}</h1>
+        <p className="mt-1 text-body text-fg-muted">{t("lead")}</p>
       </header>
 
       {/* Yo'nalish chiplari */}
       {dirs.length > 0 && (
-        <nav aria-label="Yo'nalishlar" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <nav aria-label={t("directions")} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
           {dirs.map((d) => {
             const on = d.directionId === dir?.directionId;
             return (
@@ -164,7 +168,7 @@ export async function LearnV2({ searchParams }: { searchParams: Promise<{ yonali
               className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-small font-semibold text-fg-muted border-2 border-dashed border-line-strong hover:text-fg"
             >
               <Icon name="plus" size={18} />
-              Qo‘shish
+              {t("add")}
             </OnboardingTrigger>
           )}
         </nav>
@@ -172,21 +176,21 @@ export async function LearnV2({ searchParams }: { searchParams: Promise<{ yonali
 
       {!dir ? (
         <section className="rounded-card bg-brand-300 p-5 sm:p-6">
-          <h2 className="text-h1">Nimani o‘rganamiz?</h2>
-          <p className="mt-2 text-body text-fg/80">Til yoki fan tanlang — darajangizga mos yo‘l tuzamiz.</p>
+          <h2 className="text-h1">{t("whatTitle")}</h2>
+          <p className="mt-2 text-body text-fg/80">{t("whatText")}</p>
           <OnboardingTrigger request={{ step: "pick" }} className={cn(primaryBtn, "mt-5 w-full sm:w-auto")}>
-            Yo‘nalish tanlash
+            {t("pickDirection")}
           </OnboardingTrigger>
         </section>
       ) : dir.currentLevelOrd === null ? (
         <section className="rounded-card bg-tint-sky p-5 sm:p-6">
           <p className="text-small font-semibold text-ink-sky">{dir.title}</p>
-          <h2 className="mt-1 text-h1">Qaysi darajadan boshlaymiz?</h2>
-          <p className="mt-2 text-body text-fg/80">Qisqa test darajangizni aniqlaydi yoki noldan boshlashingiz mumkin.</p>
+          <h2 className="mt-1 text-h1">{t("whichLevel")}</h2>
+          <p className="mt-2 text-body text-fg/80">{t("whichLevelText")}</p>
           <div className="mt-5 flex flex-col gap-2 sm:flex-row">
             {dir.placementInProgress && (
               <Link href={`${S}/test/${dir.placementInProgress}`} className={primaryBtn}>
-                Testni davom ettirish
+                {t("resumeTest")}
                 <Icon name="arrow-right" size={20} />
               </Link>
             )}
@@ -194,7 +198,7 @@ export async function LearnV2({ searchParams }: { searchParams: Promise<{ yonali
               request={{ step: "mode", directionId: dir.directionId }}
               className={cn(primaryBtn, dir.placementInProgress && "bg-surface text-fg ring-1 ring-inset ring-line")}
             >
-              Darajani tanlash
+              {t("pickLevel")}
             </OnboardingTrigger>
           </div>
         </section>
@@ -207,8 +211,8 @@ export async function LearnV2({ searchParams }: { searchParams: Promise<{ yonali
           <Icon name="classes" size={22} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-small font-semibold">Ustoz sinflari</span>
-          <span className="block text-caption text-fg-muted">Ustozingiz bergan darslar va savollaringiz</span>
+          <span className="block text-small font-semibold">{t("classes")}</span>
+          <span className="block text-caption text-fg-muted">{t("classesText")}</span>
         </span>
         <Icon name="chevron-right" size={20} className="text-fg-subtle" />
       </Link>
@@ -221,6 +225,7 @@ function ActiveDirection({ dir, selected }: { dir: UserDirection; selected?: str
   const current = levels.find((x) => x.level.state === "current") ?? levels[0];
   const active = levels.find((x) => x.level.code === selected) ?? current;
   const topic = dir.currentTopic;
+  const t = useTranslations("learn");
 
   return (
     <>
@@ -228,14 +233,14 @@ function ActiveDirection({ dir, selected }: { dir: UserDirection; selected?: str
       {topic && (
         <section className="rounded-card bg-brand-300 p-5 sm:p-6" data-testid="learn-hero">
           <p className="text-small font-semibold text-fg/75">
-            {topic.levelCode} · {topic.ord}-mavzu
+            {topic.levelCode} · {t("topicN", { n: topic.ord })}
           </p>
           <h2 className="mt-1 text-h1">{topic.title}</h2>
           <p className="mt-2 text-small text-fg/75">
-            {dir.levelAccess === "OPEN" ? "Bu darajaning hamma mavzulari ochiq — xohlaganingizdan boshlang." : "Mavzular tartib bilan ochiladi. To‘xtagan joyingizdan davom eting."}
+            {dir.levelAccess === "OPEN" ? t("openAccess") : t("seqAccess")}
           </p>
           <Link href={`${S}/topic/${topic.id}`} className={cn(primaryBtn, "mt-5 w-full sm:w-auto")}>
-            Davom etish
+            {t("resume")}
             <Icon name="arrow-right" size={20} />
           </Link>
         </section>
@@ -243,7 +248,7 @@ function ActiveDirection({ dir, selected }: { dir: UserDirection; selected?: str
 
       {/* Darajalar */}
       <section aria-labelledby="darajalar-h">
-        <SectionHeader title={<span id="darajalar-h">Darajalar</span>} />
+        <SectionHeader title={<span id="darajalar-h">{t("levels")}</span>} />
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {levels.map(({ level, topics, pct }, i) => (
             <LevelCard
@@ -278,8 +283,8 @@ function ActiveDirection({ dir, selected }: { dir: UserDirection; selected?: str
             ) : (
               <EmptyState
                 art={<Spot name="soon" size={140} className="mb-2" />}
-                title="Mavzular tez orada"
-                text="Bu darajaning mavzulari tez orada qo‘shiladi. Hozircha takrorlash va grammatika bilan shug‘ullaning."
+                title={t("topicsSoon")}
+                text={t("topicsSoonText")}
               />
             )}
           </div>
@@ -294,8 +299,8 @@ function ActiveDirection({ dir, selected }: { dir: UserDirection; selected?: str
           <Icon name="test" size={22} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-small font-semibold">Daraja testini qayta topshirish</span>
-          <span className="block text-caption text-fg-muted">Bilimingiz oshgan bo‘lsa — yuqoriroq darajaga o‘ting</span>
+          <span className="block text-small font-semibold">{t("retake")}</span>
+          <span className="block text-caption text-fg-muted">{t("retakeText")}</span>
         </span>
         <Icon name="chevron-right" size={20} className="text-fg-subtle" />
       </OnboardingTrigger>

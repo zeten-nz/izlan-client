@@ -1,6 +1,7 @@
 "use client";
 
 import { Dialog as RDialog, Tabs as RTabs } from "radix-ui";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Toaster as SonnerToaster } from "sonner";
 import { Drawer } from "vaul";
@@ -79,6 +80,7 @@ export function Dialog({
   footer?: ReactNode;
   className?: string;
 }) {
+  const t = useTranslations("common");
   return (
     <RDialog.Root open={open} onOpenChange={onOpenChange}>
       {trigger && <RDialog.Trigger asChild>{trigger}</RDialog.Trigger>}
@@ -93,7 +95,7 @@ export function Dialog({
           <div className="flex items-start justify-between gap-4">
             <RDialog.Title className="text-h1">{title}</RDialog.Title>
             <RDialog.Close asChild>
-              <IconButton icon="close" label="Yopish" className="-mr-2 -mt-2" />
+              <IconButton icon="close" label={t("close")} className="-mr-2 -mt-2" />
             </RDialog.Close>
           </div>
           {description ? (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { ROUTES } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { apiGet } from "@/server/api";
@@ -15,10 +16,10 @@ import { VocabularySection } from "./VocabularySection";
 import type { FilterOptions, NotebookSummary } from "./types";
 
 export const SECTIONS = [
-  { id: "lugat", label: "Lug'at", count: "vocabulary" },
-  { id: "eslatma", label: "Eslatmalar", count: "notes" },
-  { id: "saqlangan", label: "Saqlanganlar", count: "saved" },
-  { id: "xatolar", label: "Xatolarim", count: "mistakes" },
+  { id: "lugat", count: "vocabulary" },
+  { id: "eslatma", count: "notes" },
+  { id: "saqlangan", count: "saved" },
+  { id: "xatolar", count: "mistakes" },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]["id"];
@@ -46,16 +47,17 @@ export async function NotebookPage({ section }: { section?: string }) {
     apiGet<CatalogDirection[]>("/learning/catalog"),
   ]);
   const options = filterOptions(overview);
+  const t = await getTranslations("notebook");
   const mistakes = active === "xatolar" && overview.directions.length > 0 ? await apiGet<{ groups: MistakeGroup[] }>("/learning/mistakes") : null;
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 py-8 sm:px-8 sm:py-10">
       <OnboardingHost catalog={catalog} directions={overview.directions} autoOpen={false} />
-      <p className="label">Daftar</p>
-      <h1 className="display mt-2 text-[clamp(32px,5vw,60px)]">Mening daftarim</h1>
-      <p className="mt-2 max-w-2xl text-lg leading-snug">O&apos;rgangan so&apos;zlaringiz, eslatmalaringiz, saqlagan materiallaringiz va xatolaringiz — bir joyda.</p>
+      <p className="label">{t("eyebrow")}</p>
+      <h1 className="display mt-2 text-[clamp(32px,5vw,60px)]">{t("title")}</h1>
+      <p className="mt-2 max-w-2xl text-lg leading-snug">{t("lead")}</p>
 
-      <nav aria-label="Daftar bo'limlari" className="mt-6 flex flex-wrap gap-2">
+      <nav aria-label={t("sectionsAria")} className="mt-6 flex flex-wrap gap-2">
         {SECTIONS.map((s) => {
           const on = s.id === active;
           return (
@@ -69,7 +71,7 @@ export async function NotebookPage({ section }: { section?: string }) {
                 on ? "bg-ink text-paper shadow-[4px_4px_0_0_var(--color-acid)]" : "bg-white hover:bg-acid",
               )}
             >
-              {s.label}
+              {t(`sec.${s.id}`)}
               <span className={cn("border-2 px-1.5 text-[12px]", on ? "border-paper" : "border-ink")}>{summary[s.count]}</span>
             </Link>
           );
@@ -83,15 +85,15 @@ export async function NotebookPage({ section }: { section?: string }) {
         {active === "xatolar" ? (
           <div className="space-y-10">
             <LessonMistakesSection options={options} />
-            <section aria-label="Mashq va test xatolari" className="space-y-4">
-              <h2 className="display-cond text-2xl sm:text-3xl">Mashq va test xatolari</h2>
+            <section aria-label={t("practiceMistakes")} className="space-y-4">
+              <h2 className="display-cond text-2xl sm:text-3xl">{t("practiceMistakes")}</h2>
               {mistakes ? (
                 <ReviewPanel groups={mistakes.groups} />
               ) : (
                 <div className="border-[3px] border-dashed border-ink bg-white p-6 sm:p-8">
-                  <p className="display-cond text-2xl">Avval yo&apos;nalish tanlang</p>
+                  <p className="display-cond text-2xl">{t("pickFirst")}</p>
                   <OnboardingTrigger request={{ step: "pick" }} className={`${btn} mt-4 bg-acid`}>
-                    Yo&apos;nalish tanlash →
+                    {t("pick")}
                   </OnboardingTrigger>
                 </div>
               )}
