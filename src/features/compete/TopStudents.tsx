@@ -3,7 +3,7 @@ import { Icon } from "@/components/icons/Icon";
 import { Avatar } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
 import { cn } from "@/lib/cn";
-import type { LeaderboardView } from "./types";
+import { withMe, type LeaderboardView } from "./types";
 
 const MEDAL = ["bg-warning text-white", "bg-[#C0C7D2] text-fg", "bg-[#D9A37A] text-white"];
 
@@ -12,7 +12,7 @@ const MEDAL = ["bg-warning text-white", "bg-[#C0C7D2] text-fg", "bg-[#D9A37A] te
  * `title` berilsa sarlavha bilan, aks holda faqat ro'yxat.
  */
 export function TopStudents({ board, title = "Hafta yetakchilari", className }: { board: LeaderboardView; title?: string; className?: string }) {
-  const top = board.entries.slice(0, 3);
+  const top = withMe(board).slice(0, 3);
   return (
     <section className={cn("rounded-card bg-tint-mint p-5 sm:p-6", className)} aria-labelledby="top-h" data-testid="top-students">
       <div className="flex items-center justify-between gap-3">

@@ -4,7 +4,7 @@ import { Avatar, Card, EmptyState } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { apiGet } from "@/server/api";
-import type { LeaderboardEntry, LeaderboardView } from "./types";
+import { withMe, type LeaderboardEntry, type LeaderboardView } from "./types";
 
 const S = ROUTES.student;
 const fmt = (n: number) => n.toLocaleString("uz-UZ").replace(/,/g, " ");
@@ -54,8 +54,9 @@ export async function LeaderboardPage({ searchParams }: { searchParams: Promise<
   const { davr } = await searchParams;
   const scope = davr === "umumiy" ? "all" : "week";
   const v = await apiGet<LeaderboardView>(`/leaderboard?scope=${scope}`);
-  const top = v.entries.slice(0, 3);
-  const rest = v.entries.slice(3);
+  const entries = withMe(v);
+  const top = entries.slice(0, 3);
+  const rest = entries.slice(3);
   const meInList = v.entries.some((e) => e.isMe);
 
   return (
@@ -68,6 +69,13 @@ export async function LeaderboardPage({ searchParams }: { searchParams: Promise<
       </div>
       <p className="mt-1 text-body text-fg-muted">
         {scope === "week" ? "Shu hafta to‘plangan XP. Har dushanba yangidan boshlanadi." : "Butun vaqt davomida to‘plangan XP."}
+      </p>
+      <p className="mt-1 text-caption text-fg-muted">
+        Profili yopiq o‘quvchilar taxallus bilan ko‘rinadi. Ismingizni ko‘rsatish —{" "}
+        <Link href={`${S}/account`} className="font-semibold text-accent">
+          Profil sozlamalari
+        </Link>
+        .
       </p>
 
       <nav aria-label="Davr" className="mt-4 inline-flex rounded-full bg-surface-2 p-1">
