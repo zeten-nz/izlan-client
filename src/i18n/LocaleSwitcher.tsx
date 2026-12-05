@@ -8,6 +8,8 @@ import { cn } from "@/lib/cn";
 import { LOCALE_COOKIE, LOCALE_NAMES, LOCALES, type Locale } from "./config";
 
 /** Til tanlagich: til nomi o'z tilida (bayroq emas). Tanlov cookie'da 1 yil saqlanadi, sahifa server'dan qayta chiziladi. */
+/** `compact` — tor joy (desktop yon menyu): sarlavha kichik, izoh va ✓ belgisi yo'q (tanlangani ramka bilan ko'rinadi). */
+
 /** Tanlov 1 yilga cookie'da saqlanadi; server keyingi so'rovda shu tilda chizadi. */
 function saveLocale(l: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
@@ -27,7 +29,7 @@ export function LocaleSwitcher({ className, compact }: { className?: string; com
 
   return (
     <div className={className}>
-      {!compact && <p className="mb-2 text-small font-semibold text-fg">{t("title")}</p>}
+      <p className={cn("mb-2 font-semibold", compact ? "px-1 text-caption text-fg-subtle" : "text-small text-fg")}>{t("title")}</p>
       <div role="radiogroup" aria-label={t("choose")} className={cn("grid grid-cols-2 gap-2", pending && "opacity-60")}>
         {LOCALES.map((l) => (
           <button
@@ -38,12 +40,13 @@ export function LocaleSwitcher({ className, compact }: { className?: string; com
             lang={l}
             onClick={() => choose(l)}
             className={cn(
-              "flex h-11 items-center justify-between gap-2 rounded-[12px] px-3 text-small font-semibold ring-inset transition-colors",
+              "flex items-center gap-2 rounded-[12px] font-semibold ring-inset transition-colors",
+              compact ? "h-9 justify-center px-2 text-caption" : "h-11 justify-between px-3 text-small",
               l === current ? "bg-brand-50 text-brand-800 ring-2 ring-brand-500" : "bg-surface ring-1 ring-line hover:bg-surface-2",
             )}
           >
             {LOCALE_NAMES[l]}
-            {l === current && <Icon name="check" size={16} />}
+            {l === current && !compact && <Icon name="check" size={16} />}
           </button>
         ))}
       </div>

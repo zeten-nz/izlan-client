@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
-import { Badge, Card, LevelCard, ProgressBar, SectionHeader } from "@/components/ui-v2";
+import { Badge, Card, EmptyState, LevelCard, ProgressBar, SectionHeader } from "@/components/ui-v2";
+import { Spot } from "@/components/illustrations/Spot";
 import { ROUTES } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { apiGet } from "@/server/api";
@@ -275,7 +276,11 @@ function ActiveDirection({ dir, selected }: { dir: UserDirection; selected?: str
             {active.topics.length ? (
               <TopicPath dir={dir} level={active.level} topics={active.topics} />
             ) : (
-              <Card className="text-small text-fg-muted">Bu darajaning mavzulari tez orada qo‘shiladi. Hozircha takrorlash va grammatika bilan shug‘ullaning.</Card>
+              <EmptyState
+                art={<Spot name="soon" size={140} className="mb-2" />}
+                title="Mavzular tez orada"
+                text="Bu darajaning mavzulari tez orada qo‘shiladi. Hozircha takrorlash va grammatika bilan shug‘ullaning."
+              />
             )}
           </div>
         </section>

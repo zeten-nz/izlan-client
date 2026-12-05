@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
 import { Avatar, Card, EmptyState } from "@/components/ui-v2";
+import { Spot } from "@/components/illustrations/Spot";
 import { ROUTES } from "@/config/routes";
 import { cn } from "@/lib/cn";
 import { apiGet } from "@/server/api";
@@ -97,7 +98,7 @@ export async function LeaderboardPage({ searchParams }: { searchParams: Promise<
       {v.entries.length === 0 ? (
         <EmptyState
           className="mt-8"
-          icon="compete"
+          art={<Spot name="board-empty" size={140} className="mb-2" />}
           title="Reyting hali bo‘sh"
           text={scope === "week" ? "Shu hafta birinchi bo‘lib dars tugating — ro‘yxat boshida siz bo‘lasiz." : "Dars tugatib XP to‘plang."}
           action={

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon } from "@/components/icons/Icon";
+import { Spot } from "@/components/illustrations/Spot";
 import { Badge, Button, Card, ProgressBar, PromoCard } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
 import { apiGet } from "@/server/api";
@@ -10,12 +10,6 @@ type Me = {
   wallet: { xpBalance: number; totalXpEarned: number; izlBalance: number };
   xp: { level: { level: number; title: string; progressPct: number; xpToNext: number; isMax: boolean } };
 };
-
-const Art = ({ icon, cls }: { icon: "compete" | "contest" | "rewards"; cls: string }) => (
-  <span className={`mb-[-14px] mr-[-10px] grid size-28 place-items-center rounded-full bg-white/70 ${cls}`}>
-    <Icon name={icon} size={56} />
-  </span>
-);
 
 /**
  * Musobaqa bo'limi (Ziyoly "Musobaqa" tabi tuzilmasi): daraja, haftalik reyting (Qism 5, /leaderboard), mukofotlar.
@@ -53,7 +47,7 @@ export async function CompetePage() {
           eyebrow={<Badge tone="accent">Tez kunda</Badge>}
           title="Musobaqalar"
           text="Belgilangan vaqtda test yeching va boshqalar bilan bellashing."
-          art={<Art icon="contest" cls="text-ink-sky" />}
+          art={<Spot name="contest" size={136} className="-mb-3 -mr-3" />}
         />
         <PromoCard
           tint="sun"
@@ -64,7 +58,7 @@ export async function CompetePage() {
               <Link href={`${ROUTES.student}/rewards`}>Ochish</Link>
             </Button>
           }
-          art={<Art icon="rewards" cls="text-ink-sun" />}
+          art={<Spot name="rewards" size={136} className="-mb-3 -mr-3" />}
         />
       </div>
     </div>

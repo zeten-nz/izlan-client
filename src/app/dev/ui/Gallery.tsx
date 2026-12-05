@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/icons/Icon";
+import { SPOT_NAMES, Spot } from "@/components/illustrations/Spot";
 import {
   Avatar,
   Badge,
@@ -72,6 +73,17 @@ export function Gallery() {
       </header>
 
       <motion.main variants={stagger} initial="hidden" animate="show" className="mx-auto max-w-3xl space-y-10 px-4 py-6 pb-24">
+        <Block title="Illyustratsiyalar (Qism 9.1, vaqtinchalik)">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4" data-testid="spot-gallery">
+            {SPOT_NAMES.map((n) => (
+              <figure key={n} className="flex flex-col items-center rounded-card bg-tint-sky p-2">
+                <Spot name={n} size={112} />
+                <figcaption className="text-caption text-fg-muted">{n}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </Block>
+
         <Block title="Tipografiya (Onest)">
           <div className="space-y-1">
             <p className="text-display">Salom, Zahriddin!</p>

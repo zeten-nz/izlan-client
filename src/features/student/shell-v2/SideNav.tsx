@@ -83,7 +83,7 @@ export function SideNav({ guest = false }: { guest?: boolean }) {
           </div>
         )}
         <hr className="mx-3 my-3 border-line" />
-        <LocaleSwitcher className="px-2" />
+        <LocaleSwitcher compact className="px-2" />
       </nav>
     </aside>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Spot } from "@/components/illustrations/Spot";
 import { Icon } from "@/components/icons/Icon";
 import { Badge, Button, Card } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
@@ -25,7 +26,7 @@ export function RightRail({ guest = false }: { guest?: boolean }) {
         <Button asChild variant="secondary" className="mt-4">
           <Link href={premiumHref}>{tc("details")}</Link>
         </Button>
-        <Icon name="premium" size={88} className="pointer-events-none absolute -bottom-3 -right-3 text-ink-lilac/15" />
+        <Spot name="premium" size={96} bubble={false} className="pointer-events-none absolute -bottom-2 -right-2 opacity-90" />
       </section>
 
       <Card>

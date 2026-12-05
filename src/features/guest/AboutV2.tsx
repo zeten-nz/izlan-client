@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { Spot } from "@/components/illustrations/Spot";
 import { Card } from "@/components/ui-v2";
 import { ROUTES, SECTIONS } from "@/config/routes";
 import { FAQ, FEATURES, STEPS } from "@/features/landing/content/copy";
@@ -118,7 +119,8 @@ export async function AboutV2() {
         )}
       </section>
 
-      <section className="rounded-card bg-tint-sun p-5 sm:p-6">
+      <section className="relative overflow-hidden rounded-card bg-tint-sun p-5 sm:p-6 sm:pr-44">
+        <Spot name="teachers" size={150} className="pointer-events-none absolute -bottom-3 -right-2 hidden sm:block" />
         <h2 id="ustozlar" className="scroll-mt-20 text-h1 text-ink-sun">
           Ustozlar uchun
         </h2>

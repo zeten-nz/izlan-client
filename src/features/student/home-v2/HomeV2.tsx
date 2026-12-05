@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
+import { Spot } from "@/components/illustrations/Spot";
 import { Badge, Button, Card, ProgressBar, ProgressRing, PromoCard, SectionHeader, type Tint } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
 import type { NotebookSummary } from "@/features/notebook/types";
@@ -82,12 +83,6 @@ function QuickCard({ href, icon, tint, title, count, hint }: { href: string; ico
     </Link>
   );
 }
-
-const Art = ({ icon, cls }: { icon: IconName; cls: string }) => (
-  <span className={cn("mb-[-14px] mr-[-10px] grid size-28 place-items-center rounded-full bg-white/70", cls)}>
-    <Icon name={icon} size={56} />
-  </span>
-);
 
 /* ------------------------------------------------------------------ Sahifa */
 
@@ -303,7 +298,7 @@ export async function HomeV2() {
                 <Link href={`${S}/balance`}>Batafsil</Link>
               </Button>
             }
-            art={<Art icon="premium" cls="text-ink-lilac" />}
+            art={<Spot name="premium" size={136} className="-mb-3 -mr-3" />}
           />
           <PromoCard
             tint="sky"
@@ -315,7 +310,7 @@ export async function HomeV2() {
                 <Link href={`${S}/compete`}>Ochish</Link>
               </Button>
             }
-            art={<Art icon="compete" cls="text-ink-sky" />}
+            art={<Spot name="compete" size={136} className="-mb-3 -mr-3" />}
           />
           <PromoCard
             tint="sun"
@@ -327,7 +322,7 @@ export async function HomeV2() {
                 <Link href={ROUTES.grammar}>O‘qish</Link>
               </Button>
             }
-            art={<Art icon="grammar" cls="text-ink-sun" />}
+            art={<Spot name="grammar" size={136} className="-mb-3 -mr-3" />}
           />
         </div>
       </section>

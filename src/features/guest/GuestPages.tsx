@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Icon } from "@/components/icons/Icon";
 import { Avatar, Badge, Button, Card, EmptyState, PromoCard, SectionHeader } from "@/components/ui-v2";
+import { Spot } from "@/components/illustrations/Spot";
 import { ROUTES } from "@/config/routes";
 import { GUEST_ROUTES as G } from "@/features/student/shell-v2/nav";
 import { cn } from "@/lib/cn";
@@ -147,6 +148,7 @@ export async function GuestHome() {
               <Link href={`${G.about}#narxlar`}>{t("prices")}</Link>
             </Button>
           }
+          art={<Spot name="premium" size={136} className="-mb-3 -mr-3" />}
         />
         <PromoCard
           tint="sun"
@@ -158,6 +160,7 @@ export async function GuestHome() {
               <Link href={`${G.about}#ustozlar`}>{tc("details")}</Link>
             </Button>
           }
+          art={<Spot name="teachers" size={136} className="-mb-3 -mr-3" />}
         />
       </div>
 
@@ -192,7 +195,7 @@ export async function GuestLearn({ slug, daraja }: { slug?: string; daraja?: str
   if (!d) {
     return (
       <div className="mx-auto max-w-[720px] px-4 py-10">
-        <EmptyState icon="learn" title={t("empty")} text={t("emptyText")} />
+        <EmptyState art={<Spot name="soon" size={140} className="mb-2" />} title={t("empty")} text={t("emptyText")} />
       </div>
     );
   }
