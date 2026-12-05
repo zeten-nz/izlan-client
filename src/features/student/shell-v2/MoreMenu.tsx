@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/icons/Icon";
@@ -7,11 +8,14 @@ import { Button, Dialog, ListGroup, ListItem, Sheet } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
 import { apiPost } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { LocaleSwitcher } from "@/i18n/LocaleSwitcher";
 import { useGuest } from "./guest";
 import { navSet, type NavItemV2 } from "./nav";
 
 /** Hisobdan chiqish: tasdiqlash oynasi bilan (tasodifiy bosishdan himoya). Server xato bersa — aytiladi (SEC-13). */
 export function LogoutItem({ compact }: { compact?: boolean }) {
+  const t = useTranslations("shell.logout");
+  const tc = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,19 +34,19 @@ export function LogoutItem({ compact }: { compact?: boolean }) {
 
   return (
     <>
-      <ListItem icon="logout" label="Chiqish" tone="danger" onClick={() => setOpen(true)} className={cn(compact && "min-h-11 py-1.5")} />
+      <ListItem icon="logout" label={t("item")} tone="danger" onClick={() => setOpen(true)} className={cn(compact && "min-h-11 py-1.5")} />
       <Dialog
         open={open}
         onOpenChange={(v) => !pending && setOpen(v)}
-        title="Hisobdan chiqasizmi?"
-        description="Keyingi safar kirish uchun login va parol kerak bo'ladi."
+        title={t("title")}
+        description={t("text")}
         footer={
           <>
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
-              Bekor qilish
+              {tc("cancel")}
             </Button>
             <Button variant="danger" onClick={logout} loading={pending}>
-              Ha, chiqish
+              {t("confirm")}
             </Button>
           </>
         }
@@ -59,13 +63,14 @@ export function LogoutItem({ compact }: { compact?: boolean }) {
 
 function Items({ items, pathname }: { items: NavItemV2[]; pathname: string }) {
   const { askSignup } = useGuest();
+  const t = useTranslations("nav");
   return (
     <ListGroup>
       {items.map((it) => {
         const active = it.match(pathname);
-        if (it.gate) return <ListItem key={it.id} icon={it.icon} label={it.label} onClick={() => askSignup(it.gate!, it.id)} trailing={<Icon name="lock" size={16} className="text-fg-subtle" />} />;
+        if (it.gate) return <ListItem key={it.id} icon={it.icon} label={t(it.id)} onClick={() => askSignup(t(`gate.${it.id}`), it.id)} trailing={<Icon name="lock" size={16} className="text-fg-subtle" />} />;
         return (
-          <ListItem key={it.id} href={it.href} icon={it.icon} label={it.label} current={active} />
+          <ListItem key={it.id} href={it.href} icon={it.icon} label={t(it.id)} current={active} />
         );
       })}
     </ListGroup>
@@ -77,12 +82,15 @@ export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
   const pathname = usePathname();
   const { guest } = useGuest();
   const nav = navSet(guest);
+  const t = useTranslations("nav");
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Yana">
+    <Sheet open={open} onOpenChange={onOpenChange} title={t("more")}>
       <Items items={nav.main} pathname={pathname} />
       <hr className="mx-3 my-2 border-line" />
       <Items items={nav.account} pathname={pathname} />
       {!guest && <LogoutItem />}
+      <hr className="mx-3 my-3 border-line" />
+      <LocaleSwitcher className="px-1" />
     </Sheet>
   );
 }

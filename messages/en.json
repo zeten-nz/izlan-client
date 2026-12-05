@@ -1,0 +1,168 @@
+{
+  "common": {
+    "home": "Home",
+    "back": "Back",
+    "all": "See all",
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "login": "Log in",
+    "register": "Sign up",
+    "startFree": "Start for free",
+    "details": "Learn more",
+    "xp": "{n} XP",
+    "som": "{amount} UZS"
+  },
+  "lang": {
+    "title": "Language",
+    "choose": "Choose a language",
+    "hint": "Interface language. Lesson content is in Uzbek for now."
+  },
+  "nav": {
+    "aria": "Sections",
+    "ariaMain": "Main sections",
+    "homeAria": "Izlan, home page",
+    "home": "Home",
+    "learn": "Learn",
+    "practice": "Practice",
+    "compete": "Compete",
+    "more": "More",
+    "notebook": "Notebook",
+    "grammar": "Grammar",
+    "progress": "Progress",
+    "rewards": "Rewards & shop",
+    "classes": "My classes",
+    "questions": "My questions",
+    "premium": "Premium & balance",
+    "profile": "My profile",
+    "test": "Level test",
+    "about": "About Izlan",
+    "login": "Log in",
+    "register": "Sign up",
+    "gate": {
+      "practice": "Daily practice is built from your mistakes and vocabulary — you need an account for that.",
+      "notebook": "Your words and mistakes are saved in the notebook — you need an account for that.",
+      "grammar": "The grammar guide is free — just sign up."
+    }
+  },
+  "shell": {
+    "streak": "{n, plural, one {# day streak} other {# day streak}}",
+    "coins": "{n} IZL coins",
+    "profile": "My profile",
+    "extra": "More",
+    "logout": {
+      "item": "Log out",
+      "title": "Log out of your account?",
+      "text": "You will need your login and password next time.",
+      "confirm": "Yes, log out"
+    },
+    "rail": {
+      "premiumTitle": "Unlock all lessons",
+      "premiumText": "Paid topics, in-depth mistake review and higher levels.",
+      "testTitle": "Find your level",
+      "testText": "A short test — and we start you at the right topic.",
+      "testGuest": "Start the test",
+      "testUser": "Go to courses"
+    },
+    "gate": {
+      "title": "Log in to continue",
+      "b1": "Signing up is free — 1 minute",
+      "b2": "Your level test result is saved",
+      "b3": "Lessons, XP and leaderboard — in one account",
+      "register": "Sign up for free",
+      "login": "I have an account — log in"
+    },
+    "claim": {
+      "applied": "Your level test result was saved: {direction} — {level}",
+      "history": "The test result was added to your history. Your current level did not change."
+    }
+  },
+  "guest": {
+    "home": {
+      "badge": "Free · 5–10 minutes",
+      "title": "Start English at your own level",
+      "lead": "A short test finds your level — then 10-minute lessons, practice and a leaderboard every day.",
+      "startTest": "Take the level test",
+      "courses": "Browse courses",
+      "howAria": "How it works",
+      "step1": "Test",
+      "step1d": "We find your level",
+      "step2": "Lessons",
+      "step2d": "Topic by topic, short",
+      "step3": "Leaderboard",
+      "step3d": "XP and weekly contest",
+      "directions": "Courses",
+      "free": "Free",
+      "freeStart": "Free start · Premium {price} UZS/month",
+      "leaders": "This week's leaders",
+      "noLeaders": "Nobody has earned XP this week yet — be the first!",
+      "premiumText": "All lessons, unlimited practice and higher levels.",
+      "prices": "Pricing",
+      "teachers": "For teachers",
+      "teachersText": "Open a class, share lessons and track your students' results.",
+      "about": "About Izlan",
+      "offer": "Terms",
+      "privacy": "Privacy"
+    },
+    "saved": {
+      "eyebrow": "Your level test result",
+      "text": "{score}% correct. Your personal plan starts at this level — save it.",
+      "save": "Save my plan — free"
+    },
+    "learn": {
+      "title": "Learn",
+      "lead": "Courses, levels and topics. A free account is needed to open lessons.",
+      "empty": "Courses are on the way",
+      "emptyText": "They will appear here soon.",
+      "direction": "Course",
+      "level": "Level",
+      "whichLevel": "Which level should you start at?",
+      "whichLevelText": "Not sure of your level? A 5–10 minute test will find it.",
+      "startTest": "Start the test",
+      "topics": "{n, plural, one {# topic} other {# topics}}",
+      "topicGate": "Lessons and exercises for “{topic}” open in your account. Signing up is free."
+    },
+    "board": {
+      "title": "Leaderboard",
+      "week": "Week",
+      "all": "All time",
+      "period": "Period",
+      "weekLead": "XP earned this week. Resets every Monday.",
+      "allLead": "XP earned over all time.",
+      "privacy": "Students with private profiles are shown under a nickname.",
+      "top10": "Top 10",
+      "unavailable": "The leaderboard is temporarily unavailable.",
+      "participants": "{n} participants in total",
+      "joinTitle": "Get on the leaderboard",
+      "joinText": "You earn XP for every lesson and exercise. Weekly leaders get rewards."
+    },
+    "test": {
+      "label": "Level test",
+      "title": "Find your level in 5–10 minutes",
+      "lead": "No sign-up needed. Questions start easy and get harder based on your answers. You then start at the right topic.",
+      "preparing": "Preparing the test…",
+      "noQuestions": "Test questions are being prepared. Coming soon!",
+      "levels": "{from}–{to} · {n, plural, one {# level} other {# levels}}",
+      "running": "{direction} · finding your level",
+      "stop": "Stop the test",
+      "backHome": "Back to home",
+      "result": "Your level: {level}",
+      "resultText": "{title} — you start at this level. Create an account to save your plan and mistakes.",
+      "save": "Save my result — free sign-up",
+      "haveAccount": "I have an account — log in",
+      "kept": "The result is kept in this browser for 7 days and added to your account when you log in.",
+      "wrongHint": "After you sign up, these mistakes go to Notebook → My mistakes and into your review."
+    }
+  },
+  "placement": {
+    "progress": "Test progress",
+    "confirm": "Confirm",
+    "finish": "Finish",
+    "answersLater": "Correct answers are shown at the end of the test",
+    "score": "Score {n}%",
+    "correctOf": "{correct} / {total} correct",
+    "byLevel": "By level",
+    "path": "Your path",
+    "mistakes": "Your mistakes ({n})"
+  }
+}

@@ -20,13 +20,17 @@
     "lint:grammar": "eslint src/lib/grammar src/features/grammar src/features/lessons \"src/app/(shared)\" src/app/grammar-missing \"src/app/(staff)\" scripts src/proxy.ts",
     "ci:local": "npm run grammar:validate && npm run tokens:check && npm run test:grammar && npx tsc --noEmit && npm run lint:grammar && npm run build",
     "tokens:build": "node scripts/design-tokens.mjs build",
-    "tokens:check": "node scripts/design-tokens.mjs check"
+    "tokens:check": "node scripts/design-tokens.mjs check",
+    "i18n:cyrl": "node scripts/translit.mjs",
+    "i18n:check": "node scripts/i18n-check.mjs && node scripts/translit.mjs --check",
+    "test:translit": "node --test scripts/translit.test.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
     "lucide-react": "^1.88.0",
     "motion": "^14.0.0",
     "next": "16.4.6",
+    "next-intl": "^4.16.3",
     "radix-ui": "^1.8.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",

@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Preloader, preloaderBootScript } from "@/components/loader/Preloader";
 import { SITE } from "@/config/site";
+import { IntlRoot } from "@/i18n/IntlRoot";
 import { fontVariables } from "@/lib/fonts";
 import "@/assets/fonts/onest.css";
 import "./globals.css";
@@ -40,7 +41,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <Preloader />
-        {children}
+        {/* Til so'rovdan (cookie/Accept-Language) aniqlanadi — Cache Components'da shu sababli Suspense ichida. */}
+        <Suspense fallback={null}>
+          <IntlRoot>{children}</IntlRoot>
+        </Suspense>
       </body>
     </html>
   );

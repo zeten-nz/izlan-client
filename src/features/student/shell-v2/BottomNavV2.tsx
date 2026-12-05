@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
@@ -45,6 +46,7 @@ const tab =
   "flex h-full flex-col items-center justify-center gap-1 rounded-[14px] text-[11px] font-semibold leading-none transition-colors";
 
 function Tab({ item, active }: { item: NavItemV2; active: boolean }) {
+  const t = useTranslations("nav");
   return (
     <Link
       href={item.href}
@@ -52,7 +54,7 @@ function Tab({ item, active }: { item: NavItemV2; active: boolean }) {
       className={cn(tab, active ? "bg-brand-50 text-brand-700" : "text-fg-muted active:bg-surface-2")}
     >
       <Icon name={item.icon} size={24} filled={active} />
-      <span className="max-w-full truncate px-0.5">{item.label}</span>
+      <span className="max-w-full truncate px-0.5">{t(item.id)}</span>
     </Link>
   );
 }
@@ -64,6 +66,7 @@ function Tab({ item, active }: { item: NavItemV2; active: boolean }) {
  */
 export function BottomNavV2({ guest = false }: { guest?: boolean }) {
   const { askSignup } = useGuest();
+  const t = useTranslations("nav");
   const pathname = usePathname();
   const typing = useTyping();
   const [more, setMore] = useState(false);
@@ -89,7 +92,7 @@ export function BottomNavV2({ guest = false }: { guest?: boolean }) {
       >
         <Icon name={practice.icon} size={24} filled={practiceActive} />
       </span>
-      {practice.label}
+      {t(practice.id)}
     </>
   );
   const practiceCls = "group flex flex-col items-center gap-1 text-[11px] font-semibold leading-none text-fg";
@@ -97,7 +100,7 @@ export function BottomNavV2({ guest = false }: { guest?: boolean }) {
   return (
     <>
       <nav
-        aria-label="Asosiy bo'limlar"
+        aria-label={t("ariaMain")}
         className="fixed inset-x-0 bottom-0 z-40 bg-surface shadow-nav pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="mx-auto grid h-[68px] max-w-[560px] grid-cols-5 gap-1 px-2 py-1.5">
@@ -109,7 +112,7 @@ export function BottomNavV2({ guest = false }: { guest?: boolean }) {
           </li>
           <li className="flex items-center justify-center">
             {practice.gate ? (
-              <button type="button" onClick={() => askSignup(practice.gate!, practice.id)} className={practiceCls}>
+              <button type="button" onClick={() => askSignup(t(`gate.${practice.id}`), practice.id)} className={practiceCls}>
                 {practiceInner}
               </button>
             ) : (
@@ -130,7 +133,7 @@ export function BottomNavV2({ guest = false }: { guest?: boolean }) {
               className={cn(tab, "w-full", moreActive ? "bg-brand-50 text-brand-700" : "text-fg-muted active:bg-surface-2")}
             >
               <Icon name="more" size={24} />
-              <span>Yana</span>
+              <span>{t("more")}</span>
             </button>
           </li>
         </ul>

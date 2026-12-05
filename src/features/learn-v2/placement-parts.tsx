@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { Button, Card, ProgressBar } from "@/components/ui-v2";
@@ -43,6 +44,7 @@ export type QuestionScreenProps = {
  * pastda katta "Tasdiqlash". Tanlov savol almashganda tozalanadi (`key={question.id}` bilan ishlating).
  */
 export function QuestionScreen({ question, label, counter, progress, closeHref, closeLabel, last, busy, error, onSubmit }: QuestionScreenProps) {
+  const t = useTranslations("placement");
   const [selected, setSelected] = useState<number | null>(null);
   const submit = useCallback(() => {
     if (selected === null || busy) return;
@@ -68,7 +70,7 @@ export function QuestionScreen({ question, label, counter, progress, closeHref, 
         <Link href={closeHref} aria-label={closeLabel} className="grid size-10 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg">
           <Icon name="close" size={22} />
         </Link>
-        <ProgressBar value={progress} label="Test jarayoni" />
+        <ProgressBar value={progress} label={t("progress")} />
         <span className="shrink-0 text-small font-semibold tabular-nums text-fg-muted" aria-live="polite">
           {counter}
         </span>
@@ -121,19 +123,20 @@ export function QuestionScreen({ question, label, counter, progress, closeHref, 
 
       <div className="sticky bottom-0 -mx-4 border-t border-line bg-surface px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3">
         <Button size="lg" block onClick={submit} disabled={selected === null} loading={busy}>
-          {last ? "Yakunlash" : "Tasdiqlash"}
+          {last ? t("finish") : t("confirm")}
         </Button>
-        <p className="mt-2 text-center text-caption text-fg-muted">To‘g‘ri javoblar test oxirida ko‘rsatiladi</p>
+        <p className="mt-2 text-center text-caption text-fg-muted">{t("answersLater")}</p>
       </div>
     </div>
   );
 }
 
 export function PerLevelCard({ perLevel }: { perLevel: Array<{ code: string; total: number; correct: number }> }) {
+  const t = useTranslations("placement");
   if (perLevel.length < 2) return null;
   return (
     <Card>
-      <h2 className="text-h3">Darajalar bo‘yicha</h2>
+      <h2 className="text-h3">{t("byLevel")}</h2>
       <ul className="mt-3 space-y-3">
         {perLevel.map((l) => {
           const p = Math.round((l.correct / l.total) * 100);
@@ -153,9 +156,10 @@ export function PerLevelCard({ perLevel }: { perLevel: Array<{ code: string; tot
 }
 
 export function LevelPath({ levels, resultOrd }: { levels: Array<{ ord: number; code: string }>; resultOrd: number }) {
+  const t = useTranslations("placement");
   return (
     <Card>
-      <h2 className="text-h3">Yo‘lingiz</h2>
+      <h2 className="text-h3">{t("path")}</h2>
       <ol className="mt-3 flex flex-wrap gap-2">
         {levels.map((l) => {
           const st = l.ord < resultOrd ? "done" : l.ord === resultOrd ? "current" : "future";
@@ -188,11 +192,12 @@ export type WrongAnswer = {
 };
 
 export function WrongList({ wrong, hint }: { wrong: WrongAnswer[]; hint: string }) {
+  const t = useTranslations("placement");
   if (wrong.length === 0) return null;
   return (
     <section aria-labelledby="xato-h">
       <h2 id="xato-h" className="text-h2">
-        Xatolaringiz ({wrong.length})
+        {t("mistakes", { n: wrong.length })}
       </h2>
       <p className="mt-1 text-small text-fg-muted">{hint}</p>
       <ul className="mt-3 space-y-3">

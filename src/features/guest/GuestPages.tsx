@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Icon } from "@/components/icons/Icon";
 import { Avatar, Badge, Button, Card, EmptyState, PromoCard, SectionHeader } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
 import { GUEST_ROUTES as G } from "@/features/student/shell-v2/nav";
 import { cn } from "@/lib/cn";
+import { formatNumber } from "@/lib/format";
 import { publicGet } from "@/server/api";
 import { GatedRow, GuestHomeEffects, SavedResultOr } from "./GuestClient";
 import type { PublicBoard, PublicDirection } from "./types";
@@ -13,7 +15,6 @@ import type { PublicBoard, PublicDirection } from "./types";
  * Ma'lumot — ochiq endpointlar (/public/*); server ishlamasa bo'limlar bo'sh holatga tushadi, sahifa yiqilmaydi.
  */
 
-const fmt = (n: number) => n.toLocaleString("uz-UZ").replace(/,/g, " ");
 const MEDAL = ["bg-warning text-white", "bg-[#C0C7D2] text-fg", "bg-[#D9A37A] text-white"];
 
 const testHref = (dirs: PublicDirection[]) => {
@@ -21,11 +22,10 @@ const testHref = (dirs: PublicDirection[]) => {
   return d ? `${G.test}?yonalish=${encodeURIComponent(d.slug)}` : G.test;
 };
 
-const price = (d: PublicDirection) => (d.monthlyPriceUzs ? `Bepul boshlash · Premium ${fmt(d.monthlyPriceUzs)} so‘m/oy` : "Bepul");
-
-function BoardList({ board, limit }: { board: PublicBoard; limit: number }) {
+async function BoardList({ board, limit }: { board: PublicBoard; limit: number }) {
+  const [t, locale] = await Promise.all([getTranslations("guest.home"), getLocale()]);
   const top = board.entries.slice(0, limit);
-  if (top.length === 0) return <p className="mt-2 text-small text-fg">Shu hafta hali hech kim XP to‘plamadi — birinchi bo‘ling!</p>;
+  if (top.length === 0) return <p className="mt-2 text-small text-fg">{t("noLeaders")}</p>;
   return (
     <ol className="mt-3 space-y-2">
       {top.map((e, i) => (
@@ -33,7 +33,7 @@ function BoardList({ board, limit }: { board: PublicBoard; limit: number }) {
           <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-caption font-bold", MEDAL[i] ?? "bg-surface-2 text-fg-muted")}>{e.rank}</span>
           <Avatar name={e.initials.split("").join(" ")} size={32} />
           <span className="min-w-0 flex-1 truncate text-small font-semibold">{e.name}</span>
-          <span className="text-small font-semibold tabular-nums">{fmt(e.xp)} XP</span>
+          <span className="text-small font-semibold tabular-nums">{formatNumber(e.xp, locale)} XP</span>
         </li>
       ))}
     </ol>
@@ -45,6 +45,8 @@ function BoardList({ board, limit }: { board: PublicBoard; limit: number }) {
 export async function GuestHome() {
   const [catalog, board] = await Promise.all([publicGet<PublicDirection[]>("/public/catalog"), publicGet<PublicBoard>("/public/leaderboard?scope=week")]);
   const dirs = catalog ?? [];
+  const [t, tc, locale] = await Promise.all([getTranslations("guest.home"), getTranslations("common"), getLocale()]);
+  const price = (d: PublicDirection) => (d.monthlyPriceUzs ? t("freeStart", { price: formatNumber(d.monthlyPriceUzs, locale) }) : t("free"));
   return (
     <div className="mx-auto max-w-[720px] space-y-6 overflow-x-clip px-4 py-5 sm:px-6 lg:py-8" data-testid="guest-home">
       <GuestHomeEffects />
@@ -52,21 +54,21 @@ export async function GuestHome() {
         fallback={
           <section className="relative overflow-hidden rounded-card bg-brand-300 p-5 sm:p-7">
             <Badge tone="neutral" icon="test" className="bg-white/70">
-              Bepul · 5–10 daqiqa
+              {t("badge")}
             </Badge>
-            <h1 className="mt-3 max-w-[16ch] text-display">Ingliz tilini o‘z darajangizdan boshlang</h1>
-            <p className="mt-2 max-w-md text-body text-fg/80">Qisqa test darajangizni aniqlaydi — keyin har kuni 10 daqiqalik darslar, mashqlar va reyting.</p>
+            <h1 className="mt-3 max-w-[16ch] text-display">{t("title")}</h1>
+            <p className="mt-2 max-w-md text-body text-fg/80">{t("lead")}</p>
             <div className="mt-5 grid gap-2 sm:flex">
               <Link
                 href={testHref(dirs)}
                 className="inline-flex h-14 items-center justify-center gap-2 rounded-btn bg-fg px-6 text-body font-semibold text-fg-inverse transition-transform active:scale-[0.98]"
                 data-testid="guest-start-test"
               >
-                Daraja testini boshlash
+                {t("startTest")}
                 <Icon name="arrow-right" size={20} />
               </Link>
               <Link href={G.learn} className="inline-flex h-14 items-center justify-center rounded-btn bg-white/70 px-6 text-body font-semibold">
-                Kurslarni ko‘rish
+                {t("courses")}
               </Link>
             </div>
             <Icon name="learn" size={120} className="pointer-events-none absolute -right-5 -top-5 hidden text-fg/10 sm:block" />
@@ -74,11 +76,11 @@ export async function GuestHome() {
         }
       />
 
-      <ol className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Qanday ishlaydi">
+      <ol className="grid grid-cols-3 gap-2 sm:gap-3" aria-label={t("howAria")}>
         {[
-          { icon: "test" as const, t: "Test", d: "Darajangizni aniqlaymiz" },
-          { icon: "lesson" as const, t: "Darslar", d: "Mavzuma-mavzu, qisqa" },
-          { icon: "compete" as const, t: "Reyting", d: "XP va haftalik bellashuv" },
+          { icon: "test" as const, t: t("step1"), d: t("step1d") },
+          { icon: "lesson" as const, t: t("step2"), d: t("step2d") },
+          { icon: "compete" as const, t: t("step3"), d: t("step3d") },
         ].map((s, i) => (
           <li key={s.t} className="rounded-card bg-surface p-3 text-center shadow-card ring-1 ring-inset ring-line/70 sm:p-4">
             <span className="mx-auto grid size-10 place-items-center rounded-full bg-tint-sky text-ink-sky">
@@ -94,7 +96,7 @@ export async function GuestHome() {
 
       {dirs.length > 0 && (
         <section aria-labelledby="yon-h">
-          <SectionHeader title={<span id="yon-h">Yo‘nalishlar</span>} />
+          <SectionHeader title={<span id="yon-h">{t("directions")}</span>} />
           <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
             {dirs.map((d) => (
               <li key={d.id}>
@@ -123,10 +125,10 @@ export async function GuestHome() {
         <section className="rounded-card bg-tint-mint p-5 sm:p-6" aria-labelledby="top-h" data-testid="guest-top">
           <div className="flex items-center justify-between gap-3">
             <h2 id="top-h" className="text-h2 text-ink-mint">
-              Hafta yetakchilari
+              {t("leaders")}
             </h2>
             <Link href={G.compete} className="inline-flex items-center gap-0.5 text-small font-semibold text-ink-mint">
-              Barchasi
+              {tc("all")}
               <Icon name="chevron-right" size={18} />
             </Link>
           </div>
@@ -139,21 +141,21 @@ export async function GuestHome() {
           tint="lilac"
           className="w-[86%] shrink-0 snap-start sm:w-[calc(50%-6px)]"
           title="Premium"
-          text="Barcha darslar, cheklovsiz mashq va keyingi darajalar."
+          text={t("premiumText")}
           action={
             <Button asChild size="sm">
-              <Link href={`${G.about}#narxlar`}>Narxlar</Link>
+              <Link href={`${G.about}#narxlar`}>{t("prices")}</Link>
             </Button>
           }
         />
         <PromoCard
           tint="sun"
           className="w-[86%] shrink-0 snap-start sm:w-[calc(50%-6px)]"
-          title="Ustozlar uchun"
-          text="Sinf oching, darslarni ulashing va o‘quvchilar natijasini kuzating."
+          title={t("teachers")}
+          text={t("teachersText")}
           action={
             <Button asChild size="sm">
-              <Link href={`${G.about}#ustozlar`}>Batafsil</Link>
+              <Link href={`${G.about}#ustozlar`}>{tc("details")}</Link>
             </Button>
           }
         />
@@ -164,17 +166,18 @@ export async function GuestHome() {
   );
 }
 
-function GuestFooter() {
+async function GuestFooter() {
+  const t = await getTranslations("guest.home");
   return (
     <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-2 text-caption text-fg-muted">
       <Link href={G.about} className="hover:text-fg">
-        Izlan haqida
+        {t("about")}
       </Link>
       <Link href="/oferta" className="hover:text-fg">
-        Oferta
+        {t("offer")}
       </Link>
       <Link href="/maxfiylik" className="hover:text-fg">
-        Maxfiylik
+        {t("privacy")}
       </Link>
     </footer>
   );
@@ -184,11 +187,12 @@ function GuestFooter() {
 
 export async function GuestLearn({ slug, daraja }: { slug?: string; daraja?: string }) {
   const dirs = (await publicGet<PublicDirection[]>("/public/catalog")) ?? [];
+  const t = await getTranslations("guest.learn");
   const d = dirs.find((x) => x.slug === slug) ?? dirs[0];
   if (!d) {
     return (
       <div className="mx-auto max-w-[720px] px-4 py-10">
-        <EmptyState icon="learn" title="Kurslar tayyorlanmoqda" text="Tez orada shu yerda paydo bo‘ladi." />
+        <EmptyState icon="learn" title={t("empty")} text={t("emptyText")} />
       </div>
     );
   }
@@ -198,12 +202,12 @@ export async function GuestLearn({ slug, daraja }: { slug?: string; daraja?: str
   return (
     <div className="mx-auto max-w-[720px] space-y-6 px-4 py-5 sm:px-6 lg:py-8" data-testid="guest-learn">
       <div>
-        <h1 className="text-display">O‘rganish</h1>
-        <p className="mt-1 text-body text-fg-muted">Kurslar, darajalar va mavzular. Darslarni ochish uchun bepul hisob kerak.</p>
+        <h1 className="text-display">{t("title")}</h1>
+        <p className="mt-1 text-body text-fg-muted">{t("lead")}</p>
       </div>
 
       {dirs.length > 1 && (
-        <nav aria-label="Yo‘nalish" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+        <nav aria-label={t("direction")} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
           {dirs.map((x) => (
             <Link
               key={x.id}
@@ -220,16 +224,16 @@ export async function GuestLearn({ slug, daraja }: { slug?: string; daraja?: str
       {d.placementReady && (
         <section className="flex flex-col gap-4 rounded-card bg-tint-sky p-5 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
-            <h2 className="text-h2 text-ink-sky">Qaysi darajadan boshlash kerak?</h2>
-            <p className="mt-1 text-small text-fg">Darajangizni bilmasangiz — 5–10 daqiqalik test aniqlab beradi.</p>
+            <h2 className="text-h2 text-ink-sky">{t("whichLevel")}</h2>
+            <p className="mt-1 text-small text-fg">{t("whichLevelText")}</p>
           </div>
           <Button asChild size="lg">
-            <Link href={`${G.test}?yonalish=${encodeURIComponent(d.slug)}`}>Testni boshlash</Link>
+            <Link href={`${G.test}?yonalish=${encodeURIComponent(d.slug)}`}>{t("startTest")}</Link>
           </Button>
         </section>
       )}
 
-      <nav aria-label="Daraja" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <nav aria-label={t("level")} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {d.levels.map((l) => (
           <Link
             key={l.code}
@@ -255,7 +259,7 @@ export async function GuestLearn({ slug, daraja }: { slug?: string; daraja?: str
               </h2>
               {level.summary && <p className="mt-1 text-small text-fg-muted">{level.summary}</p>}
             </div>
-            <Badge tone="neutral">{level.topics.length} mavzu</Badge>
+            <Badge tone="neutral">{t("topics", { n: level.topics.length })}</Badge>
           </div>
           {level.canDo.length > 0 && (
             <ul className="mt-3 space-y-1.5">
@@ -269,15 +273,15 @@ export async function GuestLearn({ slug, daraja }: { slug?: string; daraja?: str
           )}
           {level.topics.length > 0 && (
             <ol className="mt-4 divide-y divide-line border-t border-line">
-              {level.topics.map((t) => (
-                <li key={t.id}>
+              {level.topics.map((tp) => (
+                <li key={tp.id}>
                   <GatedRow
                     source="topic"
-                    reason={`«${t.title}» mavzusi darslari va mashqlari hisobingizda ochiladi. Ro‘yxatdan o‘tish bepul.`}
+                    reason={t("topicGate", { topic: tp.title })}
                     title={
                       <>
-                        <span className="mr-2 text-fg-muted tabular-nums">{t.ord}.</span>
-                        {t.title}
+                        <span className="mr-2 text-fg-muted tabular-nums">{tp.ord}.</span>
+                        {tp.title}
                       </>
                     }
                     className="rounded-none px-1"
@@ -297,20 +301,20 @@ export async function GuestLearn({ slug, daraja }: { slug?: string; daraja?: str
 export async function GuestBoard({ davr }: { davr?: string }) {
   const scope = davr === "umumiy" ? "all" : "week";
   const board = await publicGet<PublicBoard>(`/public/leaderboard?scope=${scope}`);
+  const [t, tc, locale] = await Promise.all([getTranslations("guest.board"), getTranslations("common"), getLocale()]);
   return (
     <div className="mx-auto max-w-[720px] space-y-5 px-4 py-5 sm:px-6 lg:py-8" data-testid="guest-board">
       <div>
-        <h1 className="text-display">Reyting</h1>
+        <h1 className="text-display">{t("title")}</h1>
         <p className="mt-1 text-body text-fg-muted">
-          {scope === "week" ? "Shu hafta to‘plangan XP. Har dushanba yangidan boshlanadi." : "Butun vaqt davomida to‘plangan XP."} Profili yopiq o‘quvchilar taxallus bilan
-          ko‘rinadi.
+          {scope === "week" ? t("weekLead") : t("allLead")} {t("privacy")}
         </p>
       </div>
-      <nav aria-label="Davr" className="inline-flex rounded-full bg-surface-2 p-1">
+      <nav aria-label={t("period")} className="inline-flex rounded-full bg-surface-2 p-1">
         {(
           [
-            ["hafta", "Hafta", scope === "week"],
-            ["umumiy", "Umumiy", scope === "all"],
+            ["hafta", t("week"), scope === "week"],
+            ["umumiy", t("all"), scope === "all"],
           ] as const
         ).map(([qv, label, on]) => (
           <Link
@@ -324,17 +328,17 @@ export async function GuestBoard({ davr }: { davr?: string }) {
         ))}
       </nav>
       <section className="rounded-card bg-tint-mint p-5 sm:p-6">
-        <h2 className="text-h2 text-ink-mint">Top-10</h2>
-        {board ? <BoardList board={board} limit={10} /> : <p className="mt-2 text-small">Reyting vaqtincha mavjud emas.</p>}
-        {board && board.participants > 0 && <p className="mt-3 text-caption text-fg-muted">Jami {fmt(board.participants)} ishtirokchi</p>}
+        <h2 className="text-h2 text-ink-mint">{t("top10")}</h2>
+        {board ? <BoardList board={board} limit={10} /> : <p className="mt-2 text-small">{t("unavailable")}</p>}
+        {board && board.participants > 0 && <p className="mt-3 text-caption text-fg-muted">{t("participants", { n: formatNumber(board.participants, locale) })}</p>}
       </section>
       <section className="flex flex-col gap-3 rounded-card bg-fg p-5 text-fg-inverse sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
-          <h2 className="text-h3">Siz ham reytingga kiring</h2>
-          <p className="mt-1 text-small opacity-80">Har bir dars va mashq uchun XP olasiz. Hafta yetakchilari mukofot oladi.</p>
+          <h2 className="text-h3">{t("joinTitle")}</h2>
+          <p className="mt-1 text-small opacity-80">{t("joinText")}</p>
         </div>
         <Link href={ROUTES.register} className="inline-flex h-12 items-center justify-center rounded-btn bg-brand-300 px-5 text-body font-semibold text-fg">
-          Bepul boshlash
+          {tc("startFree")}
         </Link>
       </section>
     </div>

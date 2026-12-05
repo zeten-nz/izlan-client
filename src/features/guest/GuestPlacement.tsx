@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { Button, Card, ProgressRing } from "@/components/ui-v2";
@@ -18,6 +19,7 @@ import type { GuestResultView, GuestView, PublicDirection } from "./types";
  * va ro'yxatdan/kirishdan keyin qobiq uni akkauntga biriktiradi (GuestResultClaim).
  */
 export function GuestPlacement({ directions, initialSlug }: { directions: PublicDirection[]; initialSlug?: string }) {
+  const t = useTranslations("guest.test");
   const [view, setView] = useState<GuestView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -65,11 +67,11 @@ export function GuestPlacement({ directions, initialSlug }: { directions: Public
       <QuestionScreen
         key={view.question.id}
         question={view.question}
-        label={`${view.directionTitle} · darajani aniqlash${view.stage ? ` · ${view.stage.code}` : ""}`}
+        label={`${t("running", { direction: view.directionTitle })}${view.stage ? ` · ${view.stage.code}` : ""}`}
         counter={`${view.index}`}
         progress={view.stage ? Math.min(95, ((view.stage.ord - 1) / view.stage.of) * 100 + 4) : 4}
         closeHref={GUEST_ROUTES.learn}
-        closeLabel="Testni to'xtatish"
+        closeLabel={t("stop")}
         busy={busy}
         error={error}
         onSubmit={(c) => void answer(c)}
@@ -83,25 +85,25 @@ export function GuestPlacement({ directions, initialSlug }: { directions: Public
   return (
     <div className="mx-auto max-w-[640px] px-4 py-6" data-testid="guest-placement">
       <div className="flex items-center gap-2">
-        <Link href={GUEST_ROUTES.home} aria-label="Asosiyga qaytish" className="-ml-2 grid size-10 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg">
+        <Link href={GUEST_ROUTES.home} aria-label={t("backHome")} className="-ml-2 grid size-10 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg">
           <Icon name="close" size={22} />
         </Link>
-        <span className="text-small font-semibold text-fg-muted">Daraja testi</span>
+        <span className="text-small font-semibold text-fg-muted">{t("label")}</span>
       </div>
-      <h1 className="mt-4 text-display">Darajangizni 5–10 daqiqada aniqlang</h1>
+      <h1 className="mt-4 text-display">{t("title")}</h1>
       <p className="mt-2 text-body text-fg-muted">
-        Ro‘yxatdan o‘tish shart emas. Savollar oson boshlanib, javoblaringizga qarab qiyinlashadi. Natijaga qarab mos mavzudan boshlaysiz.
+        {t("lead")}
       </p>
       <div className="mt-4">
         <Alert>{error}</Alert>
       </div>
       {busy ? (
         <p className="mt-6 text-small text-fg-muted" aria-live="polite">
-          Test tayyorlanmoqda…
+          {t("preparing")}
         </p>
       ) : ready.length === 0 ? (
         <Card className="mt-6">
-          <p className="text-body">Test savollari tayyorlanmoqda. Tez orada!</p>
+          <p className="text-body">{t("noQuestions")}</p>
         </Card>
       ) : (
         <ul className="mt-6 grid gap-3">
@@ -118,7 +120,7 @@ export function GuestPlacement({ directions, initialSlug }: { directions: Public
                 <span className="min-w-0 flex-1">
                   <span className="block text-h3">{d.title}</span>
                   <span className="block text-small text-fg-muted">
-                    {d.levels[0]?.code}–{d.levels.at(-1)?.code} · {d.levels.length} daraja
+                    {t("levels", { from: d.levels[0]?.code ?? "", to: d.levels.at(-1)?.code ?? "", n: d.levels.length })}
                   </span>
                 </span>
                 <Icon name="arrow-right" size={22} className="text-fg-muted" />
@@ -132,18 +134,20 @@ export function GuestPlacement({ directions, initialSlug }: { directions: Public
 }
 
 function GuestResult({ view }: { view: GuestResultView }) {
+  const t = useTranslations("guest.test");
+  const tp = useTranslations("placement");
   return (
     <div className="mx-auto max-w-[640px] space-y-6 px-4 py-6 pb-12" data-testid="guest-placement-result">
       <section className="rounded-card bg-brand-300 p-5 text-center sm:p-6">
-        <ProgressRing value={view.scorePct} label={`Natija ${view.scorePct}%`} size={120} stroke={10} className="mx-auto">
+        <ProgressRing value={view.scorePct} label={tp("score", { n: view.scorePct })} size={120} stroke={10} className="mx-auto">
           <span className="text-h1 tabular-nums">{view.scorePct}%</span>
         </ProgressRing>
         <p className="mt-2 text-small font-semibold text-fg/75">
-          {view.correct} / {view.total} to‘g‘ri · {view.directionTitle}
+          {tp("correctOf", { correct: view.correct, total: view.total })} · {view.directionTitle}
         </p>
-        <h1 className="mt-3 text-h1">Darajangiz: {view.resultCode}</h1>
+        <h1 className="mt-3 text-h1">{t("result", { level: view.resultCode ?? "" })}</h1>
         <p className="mx-auto mt-2 max-w-md text-body text-fg/80">
-          {view.resultTitle} — shu darajadan boshlaysiz. Shaxsiy rejangiz va xatolaringiz saqlanishi uchun hisob oching.
+          {t("resultText", { title: view.resultTitle ?? "" })}
         </p>
         <div className="mt-5 grid gap-2">
           <Link
@@ -151,19 +155,19 @@ function GuestResult({ view }: { view: GuestResultView }) {
             onClick={() => track("signup_prompt_shown", { source: "placement_result" })}
             className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-btn bg-fg text-body font-semibold text-fg-inverse transition-transform active:scale-[0.98]"
           >
-            Natijani saqlash — bepul ro‘yxatdan o‘tish
+            {t("save")}
             <Icon name="arrow-right" size={20} />
           </Link>
           <Button asChild variant="secondary" size="lg" block>
-            <Link href={ROUTES.login}>Menda hisob bor — kirish</Link>
+            <Link href={ROUTES.login}>{t("haveAccount")}</Link>
           </Button>
         </div>
-        <p className="mt-3 text-caption text-fg/70">Natija shu brauzerda 7 kun saqlanadi va kirganingizda hisobingizga yoziladi.</p>
+        <p className="mt-3 text-caption text-fg/70">{t("kept")}</p>
       </section>
 
       <PerLevelCard perLevel={view.perLevel} />
       <LevelPath levels={view.levels} resultOrd={view.resultOrd} />
-      <WrongList wrong={view.wrong} hint="Ro‘yxatdan o‘tsangiz, bu xatolar Daftar → Xatolarim bo‘limiga tushadi va takrorlashga qo‘shiladi." />
+      <WrongList wrong={view.wrong} hint={t("wrongHint")} />
     </div>
   );
 }

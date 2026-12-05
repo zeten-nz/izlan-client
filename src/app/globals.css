@@ -181,11 +181,13 @@ html[data-preloaded="1"] .preloader { display: none; }
 /* ───────────── Grammatika: kirill va yapon yozuvi ─────────────
    Qo'shimcha shrift fayli YUKLANMAYDI (global bundle kattalashmaydi, CLS yo'q): faqat `lang` atributli
    elementlarga tizim shriftlari beriladi. Lotin glifi uchun Izlan shrifti birinchi turadi, yetishmagan
-   glif (kirill/kana/kanji) keyingi fallback'dan olinadi. */
-:lang(ru) {
+   glif (kirill/kana/kanji) keyingi fallback'dan olinadi.
+   Faqat atributning o'zi bor elementlar (:lang emas): Qism 8 dan <html lang="ru"> butun sahifani ruscha qiladi,
+   :lang(ru) esa shunda butun interfeys shriftini almashtirib yuborardi. */
+[lang="ru"]:where(:not(html)) {
   font-family: var(--font-sans), "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", "DejaVu Sans", sans-serif;
 }
-:lang(ja) {
+[lang="ja"]:where(:not(html)) {
   font-family: var(--font-sans), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic",
     "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
   line-height: 1.9; /* furigana (rt) qator oralig'iga sig'ishi uchun */
@@ -207,6 +209,10 @@ rt {
 /* ───────────── Izlan 2.0 qobig'i ─────────────
    Yangi sahifalar `.v2-root` ichida: oq/och fon, Onest, qog'oz shovqini va brutalist fokus o'chadi.
    Eski sahifalarga ta'sir qilmaydi (body:has — faqat .v2-root bor sahifada). */
+/* Onest kirillni o'zi qo'llaydi — 2.0 qobig'ida ruscha bo'laklar (til tanlagich va h.k.) shriftni almashtirmaydi. */
+body:has(.v2-root) [lang="ru"] {
+  font-family: inherit;
+}
 body:has(.v2-root) {
   background: var(--color-canvas);
   color: var(--color-fg);

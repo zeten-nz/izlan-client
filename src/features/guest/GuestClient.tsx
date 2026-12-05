@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { ROUTES, SECTIONS } from "@/config/routes";
@@ -44,24 +45,26 @@ function useSavedResult(): SavedGuestResult | null {
 /** Test topshirilgan bo'lsa — hero o'rnida natija va "saqlash" chaqirig'i; aks holda `fallback`. */
 export function SavedResultOr({ fallback }: { fallback: ReactNode }) {
   const r = useSavedResult();
+  const t = useTranslations("guest.saved");
+  const tc = useTranslations("common");
   if (!r) return <>{fallback}</>;
   return (
     <section className="rounded-card bg-fg p-5 text-fg-inverse sm:p-6" data-testid="guest-saved-result">
-      <p className="text-small font-semibold text-brand-300">Daraja testi natijangiz</p>
+      <p className="text-small font-semibold text-brand-300">{t("eyebrow")}</p>
       <h1 className="mt-1 text-display">
         {r.directionTitle}: {r.resultCode}
       </h1>
-      <p className="mt-2 text-body opacity-80">{r.scorePct}% to‘g‘ri. Shaxsiy rejangiz shu darajadan boshlanadi — saqlab qo‘ying.</p>
+      <p className="mt-2 text-body opacity-80">{t("text", { score: r.scorePct })}</p>
       <div className="mt-5 grid gap-2 sm:flex">
         <Link
           href={ROUTES.register}
           className="inline-flex h-12 items-center justify-center gap-2 rounded-btn bg-brand-300 px-5 text-body font-semibold text-fg transition-transform active:scale-[0.98]"
         >
-          Rejamni saqlash — bepul
+          {t("save")}
           <Icon name="arrow-right" size={20} />
         </Link>
         <Link href={ROUTES.login} className="inline-flex h-12 items-center justify-center rounded-btn px-5 text-body font-semibold ring-1 ring-inset ring-white/30">
-          Kirish
+          {tc("login")}
         </Link>
       </div>
     </section>

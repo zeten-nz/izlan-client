@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons/Icon";
@@ -35,8 +36,9 @@ export function GuestProvider({ guest, children }: { guest: boolean; children: R
 }
 
 function SignupSheet({ reason, onClose }: { reason: string | null; onClose: () => void }) {
+  const t = useTranslations("shell.gate");
   return (
-    <Sheet open={reason !== null} onOpenChange={(o) => !o && onClose()} title="Davom etish uchun kiring">
+    <Sheet open={reason !== null} onOpenChange={(o) => !o && onClose()} title={t("title")}>
       <div className="flex items-start gap-3 rounded-card bg-brand-50 p-4">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-300 text-fg">
           <Icon name="lock" size={20} />
@@ -44,19 +46,19 @@ function SignupSheet({ reason, onClose }: { reason: string | null; onClose: () =
         <p className="text-body">{reason}</p>
       </div>
       <ul className="mt-4 space-y-2 text-small text-fg-muted">
-        {["Ro‘yxatdan o‘tish bepul — 1 daqiqa", "Daraja testi natijangiz saqlanadi", "Darslar, XP va reyting — bitta hisobda"].map((t) => (
-          <li key={t} className="flex items-center gap-2">
+        {[t("b1"), t("b2"), t("b3")].map((b) => (
+          <li key={b} className="flex items-center gap-2">
             <Icon name="check" size={18} className="text-success-700" />
-            {t}
+            {b}
           </li>
         ))}
       </ul>
       <div className="mt-5 grid gap-2">
         <Button asChild size="lg" block>
-          <Link href={ROUTES.register}>Bepul ro‘yxatdan o‘tish</Link>
+          <Link href={ROUTES.register}>{t("register")}</Link>
         </Button>
         <Button asChild variant="secondary" size="lg" block>
-          <Link href={ROUTES.login}>Menda hisob bor — kirish</Link>
+          <Link href={ROUTES.login}>{t("login")}</Link>
         </Button>
       </div>
     </Sheet>
@@ -69,6 +71,7 @@ function SignupSheet({ reason, onClose }: { reason: string | null; onClose: () =
  */
 export function GuestResultClaim() {
   const router = useRouter();
+  const t = useTranslations("shell.claim");
   const done = useRef(false);
   useEffect(() => {
     if (done.current) return;
@@ -82,8 +85,8 @@ export function GuestResultClaim() {
         if (!res.data.duplicate) {
           toast.success(
             res.data.applied
-              ? `Daraja testi natijangiz saqlandi: ${saved.directionTitle}${saved.resultCode ? ` — ${saved.resultCode}` : ""}`
-              : "Test natijasi tarixga yozildi. Joriy darajangiz o‘zgarmadi.",
+              ? t("applied", { direction: saved.directionTitle, level: saved.resultCode ?? "" })
+              : t("history"),
           );
         }
         router.refresh();
@@ -95,20 +98,21 @@ export function GuestResultClaim() {
       }
       // 401/403 (o'quvchi emas) yoki tarmoq — keyingi safar qayta urinamiz
     });
-  }, [router]);
+  }, [router, t]);
   return null;
 }
 
 /** Sarlavhada (mehmon): "Kirish" + desktop'da "Bepul boshlash". Ziyoly kabi — o'ng yuqorida faqat kirish. */
 export function GuestLoginButtons({ compact }: { compact?: boolean }) {
+  const t = useTranslations("common");
   return (
     <div className="flex items-center gap-2">
       <Button asChild variant="secondary" size="sm">
-        <Link href={ROUTES.login}>Kirish</Link>
+        <Link href={ROUTES.login}>{t("login")}</Link>
       </Button>
       {!compact && (
         <Button asChild size="sm">
-          <Link href={ROUTES.register}>Bepul boshlash</Link>
+          <Link href={ROUTES.register}>{t("startFree")}</Link>
         </Button>
       )}
     </div>
