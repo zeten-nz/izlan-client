@@ -62,6 +62,7 @@ const STUDENT = [
 const STUDENT_ACTIVE = [
   ["student-home-active", "/student"],
   ["student-directions-active", "/student/directions", true],
+  ["student-leaderboard", "/student/compete/reyting", true],
 ];
 const VIEWPORTS = [
   ["mobile", { width: 402, height: 874 }, true],
@@ -71,6 +72,33 @@ const VIEWPORTS = [
 const tag = `vis${Date.now().toString(36)}`;
 const PASS = `Vs${randomBytes(9).toString("base64url")}9a`;
 let userId = null;
+const extraIds = [];
+
+/** Reyting suratlari uchun: shu haftaga XP yozilgan vaqtincha o'quvchilar (+ asosiy foydalanuvchi). Oxirida o'chiriladi. */
+async function seedLeaderboard(mainId) {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const people = [
+    ["Madina", "Yusupova", 1240],
+    ["Jasur", "Toshmatov", 980],
+    ["Dilnoza", "Rahimova", 860],
+    ["Sardor", "Aliyev", 610],
+    ["Nodira", "Qodirova", 455],
+  ];
+  const grant = async (uid, xp, i) => {
+    await prisma.wallet.upsert({ where: { userId: uid }, create: { userId: uid, totalXpEarned: xp, xpBalance: xp }, update: { totalXpEarned: xp, xpBalance: xp } });
+    await prisma.xpLedger.create({
+      data: { userId: uid, eventType: "LESSON_COMPLETE", sourceId: `vis${i}`, baseXp: xp, multiplierBp: 10000, grantedXp: xp, dedupeKey: `${tag}:lb:${i}`, policyVersion: "vis", dayKey: day, balanceAfter: xp, totalAfter: xp },
+    });
+  };
+  for (const [i, [first, last, xp]] of people.entries()) {
+    const u = await prisma.user.create({
+      data: { username: `${tag}r${i}`, email: `${tag}r${i}@test.invalid`, firstName: first, lastName: last, birthYear: 2009, role: "STUDENT", emailVerifiedAt: new Date(), passwordHash: "x" },
+    });
+    extraIds.push(u.id);
+    await grant(u.id, xp, i);
+  }
+  await grant(mainId, 720, 99);
+}
 
 async function shoot(browser, cookie, all) {
   const pages = ONLY ? all.filter(([n]) => ONLY.includes(n)) : all;
@@ -116,7 +144,7 @@ async function main() {
   try {
     await shoot(browser, null, PUBLIC);
     await shoot(browser, { name, value }, STUDENT);
-    if (!ONLY || [...STUDENT_ACTIVE.map(([n]) => n), "student-test", "student-test-result"].some((n) => ONLY.includes(n))) {
+    if (!ONLY || [...STUDENT_ACTIVE.map(([n]) => n), "student-test", "student-test-result", "student-leaderboard-full", "student-home-top"].some((n) => ONLY.includes(n))) {
       const api = (p, body) =>
         fetch(`${BASE}/api${p}`, {
           method: body ? "POST" : "GET",
@@ -131,6 +159,14 @@ async function main() {
         const pl = dir.placementReady ? await api(`/learning/directions/${dir.id}/placement`, { mode: "UNKNOWN" }) : null;
         const extra = pl?.id ? [["student-test", `/student/test/${pl.id}`]] : [];
         await shoot(browser, { name, value }, [...STUDENT_ACTIVE, ...extra]);
+        if (!ONLY || ["student-leaderboard-full", "student-home-top"].some((n) => ONLY.includes(n))) {
+          await seedLeaderboard(userId);
+          // server reytingni 60s keshlaydi — "umumiy" kesimi bilan yangi kalit
+          await shoot(browser, { name, value }, [
+            ["student-leaderboard-full", "/student/compete/reyting?davr=umumiy", true],
+            ["student-home-top", "/student", true],
+          ]);
+        }
         // Testni API orqali oxirigacha yechib (doim 1-variant), natija ekranini suratga olamiz
         if (pl?.id && (!ONLY || ONLY.includes("student-test-result"))) {
           let v = await api(`/learning/placements/${pl.id}`);
@@ -150,6 +186,7 @@ main()
     process.exitCode = 1;
   })
   .finally(async () => {
+    if (extraIds.length) await prisma.user.deleteMany({ where: { id: { in: extraIds } } }).catch((e) => console.error(e.message));
     if (userId) await prisma.user.delete({ where: { id: userId } }).catch((e) => console.error("foydalanuvchini o'chirib bo'lmadi:", e.message));
     await prisma.$disconnect();
   });

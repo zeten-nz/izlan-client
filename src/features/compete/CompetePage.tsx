@@ -3,6 +3,8 @@ import { Icon } from "@/components/icons/Icon";
 import { Badge, Button, Card, ProgressBar, PromoCard } from "@/components/ui-v2";
 import { ROUTES } from "@/config/routes";
 import { apiGet } from "@/server/api";
+import { TopStudents } from "./TopStudents";
+import type { LeaderboardView } from "./types";
 
 type Me = {
   wallet: { xpBalance: number; totalXpEarned: number; izlBalance: number };
@@ -16,11 +18,11 @@ const Art = ({ icon, cls }: { icon: "compete" | "contest" | "rewards"; cls: stri
 );
 
 /**
- * Musobaqa bo'limi (Ziyoly "Musobaqa" tabi tuzilmasi). Qism 2: o'z darajangiz + mukofotlar; haftalik reyting va
- * musobaqalar Qism 5 da (server endpoint'lari hali yo'q) — shuning uchun ular "Tez kunda" belgisi bilan, havolasiz.
+ * Musobaqa bo'limi (Ziyoly "Musobaqa" tabi tuzilmasi): daraja, haftalik reyting (Qism 5, /leaderboard), mukofotlar.
+ * Vaqtli musobaqalar hali yo'q (server jadvali kerak) — "Tez kunda" belgisi bilan, havolasiz.
  */
 export async function CompetePage() {
-  const me = await apiGet<Me>("/profile/me");
+  const [me, board] = await Promise.all([apiGet<Me>("/profile/me"), apiGet<LeaderboardView>("/leaderboard?scope=week")]);
   const lv = me.xp.level;
 
   return (
@@ -45,13 +47,7 @@ export async function CompetePage() {
       </Card>
 
       <div className="mt-6 space-y-4">
-        <PromoCard
-          tint="mint"
-          eyebrow={<Badge tone="success">Tez kunda</Badge>}
-          title="Haftalik reyting"
-          text="Har hafta eng faol o‘quvchilar — sinfingizda, viloyatingizda va butun Izlan bo‘yicha."
-          art={<Art icon="compete" cls="text-ink-mint" />}
-        />
+        <TopStudents board={board} title="Haftalik reyting" />
         <PromoCard
           tint="sky"
           eyebrow={<Badge tone="accent">Tez kunda</Badge>}

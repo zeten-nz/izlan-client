@@ -7,6 +7,8 @@ import type { NotebookSummary } from "@/features/notebook/types";
 import type { LevelInfo } from "@/features/profile/types";
 import { cn } from "@/lib/cn";
 import { apiGet } from "@/server/api";
+import { TopStudents } from "@/features/compete/TopStudents";
+import type { LeaderboardView } from "@/features/compete/types";
 import { requireRole } from "@/server/session";
 import { OnboardingV2 } from "./OnboardingV2";
 import { OnboardingTrigger } from "../components/OnboardingTrigger";
@@ -96,7 +98,7 @@ const Art = ({ icon, cls }: { icon: IconName; cls: string }) => (
  */
 export async function HomeV2() {
   const user = await requireRole("STUDENT");
-  const [overview, catalog, next, progress, xp, notebook, classesRes] = await Promise.all([
+  const [overview, catalog, next, progress, xp, notebook, classesRes, board] = await Promise.all([
     apiGet<Overview>("/learning/overview"),
     apiGet<CatalogDirection[]>("/learning/catalog"),
     apiGet<NextLessons>("/learning/next-lessons"),
@@ -104,6 +106,8 @@ export async function HomeV2() {
     apiGet<{ xpBalance: number; totalXpEarned: number; level: LevelInfo }>("/xp/summary"),
     apiGet<NotebookSummary>("/notebook/summary"),
     apiGet<{ classes: HomeClass[] }>("/learning/classes").catch(() => ({ classes: [] as HomeClass[] })),
+    // Reyting ixtiyoriy: endpoint ishlamasa vidjet yashirinadi, sahifa yiqilmaydi
+    apiGet<LeaderboardView>("/leaderboard?scope=week").catch(() => null),
   ]);
   const classes = classesRes.classes;
   const unreadReplies = classes.reduce((n, c) => n + c.unreadReplies, 0);
@@ -119,8 +123,8 @@ export async function HomeV2() {
   const activeToday = (today?.events ?? 0) > 0;
   const level = xp.level;
 
-  // Kontentsiz yo'nalish (nashr qilingan darsi yo'q) ro'yxatda ko'rinmaydi
-  const myDirections = progress.directions.filter((d) => d.lessonsTotal > 0);
+  // Darssiz yo'nalish ham ko'rinadi ("Darslar tez kunda") — aks holda tanlangan yo'nalish g'oyib bo'lib qoladi
+  const myDirections = progress.directions;
   const placementReady = catalog.some((c) => c.placementReady);
 
   return (
@@ -283,6 +287,9 @@ export async function HomeV2() {
         </section>
       )}
 
+      {/* 5b. Hafta yetakchilari (Qism 5) */}
+      {board && <TopStudents board={board} />}
+
       {/* 6. Karusel: Premium · Musobaqa · Grammatika */}
       <section aria-label="Takliflar" className="-mx-4 sm:mx-0">
         <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:px-0 [&::-webkit-scrollbar]:hidden">
@@ -347,10 +354,8 @@ export async function HomeV2() {
                   <span className="truncate text-h3">{d.title}</span>
                   {d.levelCode && <Badge tone="brand">{d.levelCode}</Badge>}
                 </div>
-                <ProgressBar value={(d.lessonsCompleted / d.lessonsTotal) * 100} label={`${d.title} jarayoni`} className="mt-3" size="sm" />
-                <p className="mt-1.5 text-caption text-fg-muted">
-                  {d.lessonsCompleted} / {d.lessonsTotal} dars
-                </p>
+                <ProgressBar value={d.lessonsTotal ? (d.lessonsCompleted / d.lessonsTotal) * 100 : 0} label={`${d.title} jarayoni`} className="mt-3" size="sm" />
+                <p className="mt-1.5 text-caption text-fg-muted">{d.lessonsTotal ? `${d.lessonsCompleted} / ${d.lessonsTotal} dars` : "Darslar tez kunda"}</p>
               </Link>
             ))}
             {overview.directions.length < MAX_DIRECTIONS && (
