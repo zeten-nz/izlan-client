@@ -253,6 +253,25 @@ body:has(.v2-root)::after { display: none; }
   outline-offset: 2px;
   border-radius: 0;
 }
+/* M2: ikonkalar Maksimalizm "ovozida" — qalinroq chiziq, kvadrat uchlar, o'tkir burchak (CSS atributdan ustun) */
+[data-theme="max"] svg.lucide {
+  stroke-width: 2.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+/* M4: Maksimalizmda radius 0 hamma joyda (sahifalardagi qo'lda yozilgan rounded-[..]/rounded-full ham).
+   Qatlamsiz qoida — Tailwind utilities qatlamidan ustun. Istisno: data-round (avatar). */
+[data-theme="max"] .v2-root :where([class*="rounded-["], .rounded-full, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl):not([data-round]) {
+  border-radius: 0;
+}
+/* Sahifa "qahramon" bloklari: Standart'da hech narsa qilmaydi */
+[data-theme="max"] .max-box {
+  border: 3px solid var(--color-fg);
+  box-shadow: var(--shadow-card);
+}
+[data-theme="max"] .max-box-thin {
+  border: 2px solid var(--color-fg);
+}
 /* Mono CAPS yorliq (Maksimalizm): "1-QADAM", "YANGI" */
 @utility max-label {
   font-family: var(--font-max-mono);

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/icons/Icon";
+import { DirectionMark, GameBadge } from "@/components/icons/GameBadge";
 import { SPOT_NAMES, Spot } from "@/components/illustrations/Spot";
 import {
   Avatar,
@@ -88,6 +89,27 @@ export function Gallery() {
             <p className="font-max-mono text-xs font-bold tracking-[0.08em] uppercase">1-qadam · Daraja testi · 1-ҚАДАМ · ҲАФТА</p>
           </div>
           <ThemeSwitch className="max-w-sm" />
+          <div className="mt-4 space-y-3" data-testid="max-icons">
+            <p className="text-caption font-semibold uppercase text-fg-subtle">O'yin belgilari · yo'nalish monogrammalari · ikonkalar (16/20/24/32, faol/nofaol)</p>
+            <div className="flex flex-wrap items-center gap-3">
+              {(["xp", "coins", "streak", "crown", "medal", "lock", "star", "gift"] as const).map((k) => (
+                <GameBadge key={k} kind={k} label={k} />
+              ))}
+              {[["english", "Ingliz tili"], ["russian", "Rus tili"], ["german", "Nemis tili"], ["math", "Matematika"]].map(([slug, title]) => (
+                <DirectionMark key={slug} slug={slug} title={title} />
+              ))}
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              {[16, 20, 24, 32].map((sz) => (
+                <span key={sz} className="flex items-end gap-1">
+                  <Icon name="home" size={sz} />
+                  <Icon name="home" size={sz} filled />
+                  <Icon name="practice" size={sz} />
+                  <Icon name="practice" size={sz} filled />
+                </span>
+              ))}
+            </div>
+          </div>
         </Block>
 
         <Block title="Illyustratsiyalar (Qism 9.1, vaqtinchalik)">

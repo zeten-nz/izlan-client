@@ -4,6 +4,8 @@ import { cn } from "@/lib/cn";
 
 /* Kichik ko'rsatkich komponentlari: StatPill, Badge, Avatar, Skeleton, SectionHeader, EmptyState. */
 
+const MAX_STICKER = { fg: "max:bg-surface", streak: "max:bg-danger", coin: "max:bg-tint-sun", xp: "max:bg-accent max:text-fg-inverse" } as const;
+
 /** Sarlavhadagi ko'rsatkich: 🔥 streak, tangalar, XP. `tone` — ikonka rangi. */
 export function StatPill({
   icon,
@@ -22,7 +24,10 @@ export function StatPill({
   const color = { fg: "text-fg-muted", streak: "text-[#F97316]", coin: "text-warning", xp: "text-accent" }[tone];
   return (
     <span className={cn("inline-flex h-9 items-center gap-1.5 rounded-full bg-surface px-3 text-small font-bold text-fg ring-1 ring-inset ring-line max:rounded-none max:ring-2 max:shadow-[var(--max-shadow-sm)]", className)}>
-      <Icon name={icon} size={18} filled className={color} />
+      {/* Maksimalizm: ikonka kichik stiker ichida (M2.3) */}
+      <span className={cn("inline-grid place-items-center max:-ml-1 max:size-6 max:-rotate-[4deg] max:border-2 max:border-fg max:text-fg", MAX_STICKER[tone])}>
+        <Icon name={icon} size={18} filled className={cn(color, "max:text-current")} />
+      </span>
       <span aria-hidden>{value}</span>
       <span className="sr-only">{label}</span>
     </span>
@@ -64,9 +69,10 @@ export function Avatar({ name, src, size = 40, className }: { name: string; src?
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element -- foydalanuvchi avatari: o'lcham kichik, manba server
-    <img src={src} alt={name} width={size} height={size} className={cn("shrink-0 rounded-full object-cover max:ring-2 max:ring-fg", className)} style={{ width: size, height: size }} />
+    <img data-round src={src} alt={name} width={size} height={size} className={cn("shrink-0 rounded-full object-cover max:ring-2 max:ring-fg", className)} style={{ width: size, height: size }} />
   ) : (
     <span
+      data-round
       role="img"
       aria-label={name}
       className={cn("inline-grid shrink-0 place-items-center rounded-full font-bold max:ring-2 max:ring-fg", AVATAR_BG[h % AVATAR_BG.length], className)}

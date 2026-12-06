@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Icon } from "@/components/icons/Icon";
+import { DirectionMark } from "@/components/icons/GameBadge";
 import { Badge, Card, EmptyState, LevelCard, ProgressBar, SectionHeader } from "@/components/ui-v2";
 import { Spot } from "@/components/illustrations/Spot";
 import { ROUTES } from "@/config/routes";
@@ -157,7 +158,8 @@ export async function LearnV2({ searchParams }: { searchParams: Promise<{ yonali
                   on ? "bg-fg text-fg-inverse ring-fg" : "bg-surface text-fg ring-line hover:ring-line-strong",
                 )}
               >
-                <Icon name={d.kind === "LANGUAGE" ? "language" : "lesson"} size={18} />
+                <Icon name={d.kind === "LANGUAGE" ? "language" : "lesson"} size={18} className="max:hidden" />
+                <DirectionMark slug={d.slug} title={d.title} className="hidden max:inline-grid" />
                 {d.title}
               </Link>
             );
