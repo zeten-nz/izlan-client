@@ -1,7 +1,10 @@
 "use client";
 
 import { Reorder, useDragControls } from "motion/react";
+import { useState } from "react";
+import { Dialog } from "@/components/ui/Dialog";
 import { cn } from "@/lib/cn";
+import { PAGE_TEMPLATES } from "./templates";
 import { STAGE_H, STAGE_W, type Block, type Page } from "../types";
 
 const TINT: Record<Block["type"], string> = {
@@ -38,12 +41,15 @@ type Props = {
   horizontal: boolean;
   onSelect: (id: string) => void;
   onAdd: () => void;
+  /** Shablondan sahifa (joriy sahifadan keyin) */
+  onAddTemplate: (templateId: string) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   onReorder: (pages: Page[]) => void;
 };
 
-export function PageList({ pages, currentId, horizontal, onSelect, onAdd, onDuplicate, onDelete, onReorder }: Props) {
+export function PageList({ pages, currentId, horizontal, onSelect, onAdd, onAddTemplate, onDuplicate, onDelete, onReorder }: Props) {
+  const [picker, setPicker] = useState(false);
   return (
     <div className={cn(horizontal ? "flex items-stretch gap-3 overflow-x-auto pb-2" : "space-y-3")}>
       <Reorder.Group
@@ -77,6 +83,40 @@ export function PageList({ pages, currentId, horizontal, onSelect, onAdd, onDupl
       >
         + Sahifa
       </button>
+      <button
+        type="button"
+        onClick={() => setPicker(true)}
+        data-testid="page-template-open"
+        className={cn("border-[3px] border-ink bg-acid font-bold hover:bg-white", horizontal ? "w-32 shrink-0 self-stretch" : "mt-2 w-full py-3")}
+      >
+        + Shablondan
+      </button>
+      <Dialog open={picker} onClose={() => setPicker(false)} labelledBy="tpl-title" className="max-w-xl">
+        <p id="tpl-title" className="display-cond text-2xl">
+          Sahifa shabloni
+        </p>
+        <p className="mt-1 text-sm">Joriy sahifadan keyin qo&apos;shiladi. Matnlarni o&apos;z mavzuingizga almashtiring; har shablonda ustoz eslatmasi (g&apos;oyalar) bor.</p>
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          {PAGE_TEMPLATES.map((t) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  onAddTemplate(t.id);
+                  setPicker(false);
+                }}
+                className="block h-full w-full border-[3px] border-ink bg-white p-3 text-left hover:bg-acid"
+              >
+                <span className="block font-bold">{t.label}</span>
+                <span className="mt-0.5 block text-sm opacity-80">{t.hint}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="mt-4 border-[3px] border-ink bg-paper px-3 py-1.5 font-bold hover:bg-acid" onClick={() => setPicker(false)}>
+          Bekor qilish
+        </button>
+      </Dialog>
     </div>
   );
 }

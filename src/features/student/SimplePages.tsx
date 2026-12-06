@@ -38,6 +38,14 @@ export async function DirectionsPage() {
         )}
       </div>
 
+      <Link
+        href={`${ROUTES.student}/classes`}
+        className="mt-6 flex flex-wrap items-center justify-between gap-2 border-[3px] border-ink bg-sky px-4 py-3 font-bold shadow-[4px_4px_0_0_var(--color-ink)] hover:-translate-y-0.5"
+      >
+        <span>Ustoz sinflari: ustozingiz bergan darslar va savollaringiz</span>
+        <span aria-hidden>→</span>
+      </Link>
+
       {overview.directions.length === 0 ? (
         <div className="mt-8 border-[3px] border-dashed border-ink bg-white p-6 sm:p-8">
           <p className="display-cond text-2xl sm:text-3xl">Yo&apos;nalish tanlanmagan</p>

@@ -8,11 +8,11 @@ export const metadata: Metadata = { title: "Darslarim", robots: { index: false }
 
 async function Lessons() {
   await requireRole(["TEACHER", "ADMIN"]);
-  const [{ lessons }, { directions }] = await Promise.all([
-    apiGet<{ lessons: LessonRow[] }>("/staff/lessons"),
+  const [{ lessons, canCatalog }, { directions }] = await Promise.all([
+    apiGet<{ lessons: LessonRow[]; canCatalog: boolean }>("/staff/lessons"),
     apiGet<{ directions: CatalogDirection[] }>("/staff/catalog"),
   ]);
-  return <TeacherLessons lessons={lessons} directions={directions.filter((d) => d.levels.some((l) => l.topics.length))} />;
+  return <TeacherLessons lessons={lessons} canCatalog={canCatalog} directions={directions.filter((d) => d.levels.some((l) => l.topics.length))} />;
 }
 
 export default function TeacherLessonsPage() {

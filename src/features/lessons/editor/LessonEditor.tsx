@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import { apiGetJson, apiSend } from "@/lib/api";
@@ -12,6 +13,7 @@ import { Inspector, type Update } from "./Inspector";
 import { duplicateBlock, duplicatePage, fitBlock, mapBlock, mapPage, newBlock, newPage, removeBlock, reorderZ } from "./ops";
 import { PageList } from "./PageList";
 import { PreviewRunner } from "./PreviewRunner";
+import { PAGE_TEMPLATES } from "./templates";
 import { BackToLessons } from "../TeacherLessons";
 
 export type EditorInitial = {
@@ -95,6 +97,7 @@ export function LessonEditor({ initial, grammarRegistryVersion }: { initial: Edi
 }
 
 function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorInitial; grammarRegistryVersion?: string }) {
+  const router = useRouter();
   const wideEnough = useMinWidth(768);
   const isLg = useMinWidth(1100);
 
@@ -145,6 +148,15 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
 
   const addPage = () => {
     const p = newPage();
+    const i = doc.pages.findIndex((x) => x.id === page.id);
+    commit({ ...doc, pages: [...doc.pages.slice(0, i + 1), p, ...doc.pages.slice(i + 1)] });
+    setPageId(p.id);
+    setSelectedId(null);
+  };
+  const addTemplatePage = (templateId: string) => {
+    const t = PAGE_TEMPLATES.find((x) => x.id === templateId);
+    if (!t) return;
+    const p = t.build();
     const i = doc.pages.findIndex((x) => x.id === page.id);
     commit({ ...doc, pages: [...doc.pages.slice(0, i + 1), p, ...doc.pages.slice(i + 1)] });
     setPageId(p.id);
@@ -370,6 +382,19 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
         >
           {mode === "edit" ? "Ko'rib chiqish" : "Tahrirlash"}
         </button>
+        <button
+          type="button"
+          className={cn(buttonClasses("ink"), "px-4 py-2")}
+          data-testid="present-open"
+          title="Darsni sinfda ekranda ko'rsatish: doska, ustoz eslatmalari"
+          onClick={async () => {
+            await flush();
+            // Nashr bo'lmasa yoki qoralama oldinda bo'lsa — ustoz hozir tahrirlagan holatni ko'rsatamiz
+            router.push(`/teacher/lessons/${initial.id}/present${!published || dirtySincePublish ? "?source=draft" : ""}`);
+          }}
+        >
+          Sinfda ko&apos;rsatish
+        </button>
         <button type="button" disabled={publishing || save === "conflict"} onClick={publish} className={cn(buttonClasses("acid"), "px-4 py-2 disabled:opacity-50")}>
           {publishing ? "…" : published && !dirtySincePublish ? "Nashr qilingan ✓" : "Nashr qilish"}
         </button>
@@ -452,6 +477,7 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
                 setSelectedId(null);
               }}
               onAdd={addPage}
+              onAddTemplate={addTemplatePage}
               onDuplicate={dupPage}
               onDelete={delPage}
               onReorder={reorderPages}

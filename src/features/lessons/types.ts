@@ -33,7 +33,8 @@ export type GrammarRefBlock = Frame & { type: "grammarRef"; grammarRuleId: strin
 
 export type Block = HeadingBlock | TextBlock | CalloutBlock | ImageBlock | AudioBlock | ChoiceBlock | FillBlankBlock | GrammarRefBlock;
 export type BlockType = Block["type"];
-export type Page = { id: string; title: string; gate: Gate; blocks: Block[] };
+/** `notes` — ustoz eslatmasi (o'quvchiga yuborilmaydi). Eski hujjatlarda bo'lmasligi mumkin. */
+export type Page = { id: string; title: string; gate: Gate; notes?: string; blocks: Block[] };
 export type LessonDoc = { schemaVersion: 1; pages: Page[] };
 
 export const isInteractive = (b: { type: string }) => b.type === "choice" || b.type === "fillblank";
@@ -50,13 +51,15 @@ export type PlayerBlock =
   | PlayerGrammarRef
   | Omit<ChoiceBlock, "correctIds" | "explanation">
   | (Omit<FillBlankBlock, "blanks" | "explanation"> & { blanks: { id: string }[] });
-export type PlayerPage = Omit<Page, "blocks"> & { blocks: PlayerBlock[] };
+export type PlayerPage = Omit<Page, "blocks" | "notes"> & { blocks: PlayerBlock[] };
 
 export type AnswerResult = { correct: boolean; blanks?: Record<string, boolean>; explanation: string };
 export type AttemptView = { correct: boolean; everCorrect: boolean; tries: number; response?: unknown };
 
 export type PlayerView = {
   lesson: { id: string; title: string; topicId: string };
+  /** Dars ustoz sinfi orqali ochilgan bo'lsa (savol yuborish shu sinf ustoziga) */
+  classroom?: { id: string; name: string; teacherName: string; canAsk: boolean } | null;
   totalPages: number;
   unlocked: number;
   allDone: boolean;
