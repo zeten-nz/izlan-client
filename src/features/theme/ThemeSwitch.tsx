@@ -8,8 +8,8 @@ import { UI_COOKIE, type UiTheme } from "./ui-theme";
 
 /**
  * Dizayn tanlash: "Standart" (Izlan 2.0) va "Maksimalizm". Mavzu mexanizmi — ./ui-theme.ts (docs/maksimalizm/01-M0).
- * O'tish davri: nginx `izlan_ui=max` ni eski build'ga (UI_V2=0) yuboradi, shuning uchun tanlovdan keyin sahifa qayta yuklanadi.
- * Lokal dev'da (nginx yo'q) "max" — yangi Maksimalizm terisi.
+ * M8.4: bitta build — ikkala mavzu ham shu build'da (`<html data-theme>`), tanlov darhol, qayta yuklashsiz qo'llanadi.
+ * Eski build (UI_V2=0) hali ishlayotgan joyda (production, M8.7 gacha) — eskicha qayta yuklanadi.
  */
 type Ui = UiTheme;
 
@@ -31,6 +31,11 @@ function saveUi(v: Ui) {
   document.cookie = `${UI_COOKIE}=${v}; path=/; max-age=31536000; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
 }
 
+/** Bitta build (M8.4): `<html data-theme>` ni darhol almashtiradi — komponentdan tashqarida (DOM mutatsiyasi). */
+function applyUi(v: Ui) {
+  document.documentElement.dataset.theme = v;
+}
+
 type Variant = "default" | "compact" | "classic" | "classic-dark";
 
 export function ThemeSwitch({ className, variant = "default" }: { className?: string; variant?: Variant }) {
@@ -43,8 +48,12 @@ export function ThemeSwitch({ className, variant = "default" }: { className?: st
   function choose(v: Ui) {
     if (v === current || pending) return;
     saveUi(v);
+    if (UI_V2) {
+      // Bitta build: mavzu — faqat CSS o'zgaruvchilari va max: variantlari; useUiTheme MutationObserver orqali yangilanadi
+      applyUi(v);
+      return;
+    }
     setPending(v);
-    // M8.4 gacha qayta yuklash shart: server'da "max" hali eski build'ga yo'naltiriladi (nginx)
     location.reload();
   }
 
