@@ -160,7 +160,7 @@ export function Toaster() {
       offset={16}
       toastOptions={{
         classNames: {
-          toast: "!font-v2 !rounded-[16px] !shadow-raised !border-line",
+          toast: "!font-v2 !rounded-[16px] !shadow-raised !border-line max:!rounded-none max:!border-[3px] max:!border-fg",
           title: "!text-small !font-semibold",
         },
       }}
