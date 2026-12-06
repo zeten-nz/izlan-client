@@ -242,6 +242,25 @@ body:has(.v2-root) {
 html:has(.v2-root) { background: var(--color-canvas); }
 body:has(.v2-root)::after { display: none; }
 .v2-root ::selection { background: var(--color-brand-200); color: var(--color-fg); }
+/* Maksimalizm terisi (docs/maksimalizm/02-M1): sarlavhalar Exo 2, fokus — qalin cobalt, tanlash — acid */
+[data-theme="max"] .v2-root :where(h1, h2, .text-display, .text-h1, .text-h2) {
+  font-family: var(--font-max-display);
+  letter-spacing: -0.01em;
+}
+[data-theme="max"] .v2-root ::selection { background: var(--color-brand-300); color: var(--color-fg); }
+[data-theme="max"] .v2-root :focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 0;
+}
+/* Mono CAPS yorliq (Maksimalizm): "1-QADAM", "YANGI" */
+@utility max-label {
+  font-family: var(--font-max-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
 .v2-root :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;

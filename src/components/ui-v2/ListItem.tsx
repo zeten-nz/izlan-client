@@ -16,13 +16,13 @@ type Common = {
 };
 
 const base =
-  "flex min-h-14 w-full items-center gap-3.5 rounded-[14px] px-3 py-2.5 text-left transition-colors hover:bg-surface-2 active:bg-line/60";
+  "flex min-h-14 w-full items-center gap-3.5 rounded-[14px] px-3 py-2.5 text-left transition-colors hover:bg-surface-2 active:bg-line/60 max:rounded-none max:active:bg-brand-100";
 
 function Inner({ icon, label, hint, trailing, tone, chevron }: Common & { chevron: boolean }) {
   return (
     <>
       {icon && (
-        <span className={cn("inline-grid size-9 shrink-0 place-items-center rounded-[10px]", tone === "danger" ? "bg-tint-rose text-ink-rose" : "bg-surface-2 text-fg")}>
+        <span className={cn("inline-grid size-9 shrink-0 place-items-center rounded-[10px] max:rounded-none max:border-2 max:border-fg", tone === "danger" ? "bg-tint-rose text-ink-rose" : "bg-surface-2 text-fg max:bg-surface")}>
           <Icon name={icon} size={20} />
         </span>
       )}
@@ -40,7 +40,7 @@ export function ListItem(props: Common & ({ href: string; onClick?: never } | { 
   const { href, onClick, className, current, ...rest } = props;
   if (href) {
     return (
-      <Link href={href} aria-current={current ? "page" : undefined} className={cn(base, current && "bg-brand-50 hover:bg-brand-50", className)}>
+      <Link href={href} aria-current={current ? "page" : undefined} className={cn(base, current && "bg-brand-50 hover:bg-brand-50 max:bg-brand-300 max:shadow-[inset_6px_0_0_var(--color-fg)] max:hover:bg-brand-300", className)}>
         <Inner {...rest} chevron />
       </Link>
     );

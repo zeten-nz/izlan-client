@@ -11,9 +11,10 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-card bg-surface shadow-card ring-1 ring-inset ring-line/70",
+        "rounded-card bg-surface shadow-card ring-1 ring-inset ring-line/70 max:border-[3px] max:border-fg max:ring-0",
         padded && "p-4 sm:p-5",
-        interactive && "transition-[transform,box-shadow] duration-150 hover:shadow-raised active:scale-[0.99]",
+        interactive &&
+          "transition-[transform,box-shadow] duration-150 hover:shadow-raised active:scale-[0.99] max:hover:-translate-x-0.5 max:hover:-translate-y-0.5 max:active:scale-100 max:active:translate-x-1 max:active:translate-y-1 max:active:shadow-none",
         className,
       )}
       {...rest}
@@ -58,7 +59,7 @@ export function PromoCard({
 }) {
   const t = TINT[tint];
   return (
-    <section className={cn("relative isolate overflow-hidden rounded-card p-5 sm:p-6", t.bg, className)}>
+    <section className={cn("relative isolate overflow-hidden rounded-card p-5 sm:p-6 max:border-[3px] max:border-fg max:shadow-card", t.bg, className)}>
       <div className={cn("relative z-10", art && "max-w-[62%]")}>
         {eyebrow && <div className="mb-2">{eyebrow}</div>}
         <h3 className={cn("text-h1", t.ink)}>{title}</h3>

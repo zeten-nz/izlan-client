@@ -1,5 +1,7 @@
 import { cn } from "@/lib/cn";
 
+const SEGMENTS = "repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--color-fg) calc(10% - 2px) 10%)";
+
 const clamp = (v: number) => Math.max(0, Math.min(100, Number.isFinite(v) ? v : 0));
 
 /** Gorizontal progress chizig'i. `label` — ekran o'quvchi uchun ("A1 daraja jarayoni"). */
@@ -26,9 +28,15 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(v)}
-      className={cn("w-full overflow-hidden rounded-full bg-surface-2", size === "sm" ? "h-1.5" : "h-2.5", className)}
+      className={cn(
+        "relative w-full overflow-hidden rounded-full bg-surface-2 max:rounded-none max:border-2 max:border-fg max:bg-surface",
+        size === "sm" ? "h-1.5 max:h-2.5" : "h-2.5 max:h-4",
+        className,
+      )}
     >
-      <div className={cn("h-full rounded-full transition-[width] duration-500 ease-out", fill)} style={{ width: `${v}%` }} />
+      <div className={cn("h-full rounded-full transition-[width] duration-500 ease-out max:rounded-none", fill, tone === "brand" && "max:bg-brand-300")} style={{ width: `${v}%` }} />
+      {/* Maksimalizm: 10 bo'lakli segmentlar */}
+      <span aria-hidden className="pointer-events-none absolute inset-0 hidden max:block" style={{ backgroundImage: SEGMENTS }} />
     </div>
   );
 }

@@ -15,8 +15,8 @@ export function Chip({
       type="button"
       aria-pressed={selected}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-small font-semibold transition-colors",
-        selected ? "bg-fg text-fg-inverse" : "bg-surface text-fg-muted ring-1 ring-inset ring-line hover:text-fg",
+        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-small font-semibold transition-colors max:rounded-none max:border-2 max:border-fg",
+        selected ? "bg-fg text-fg-inverse" : "bg-surface text-fg-muted ring-1 ring-inset ring-line hover:text-fg max:text-fg max:ring-0 max:hover:bg-brand-100",
         className,
       )}
       {...rest}
@@ -44,18 +44,18 @@ export function CategoryChip({
       type="button"
       aria-pressed={selected}
       className={cn(
-        "flex h-[100px] w-[120px] shrink-0 flex-col items-start justify-between rounded-[16px] p-3 text-left transition-[box-shadow,background-color]",
+        "flex h-[100px] w-[120px] shrink-0 flex-col items-start justify-between rounded-[16px] p-3 text-left transition-[box-shadow,background-color] max:rounded-none",
         selected
-          ? "bg-brand-50 shadow-[inset_0_0_0_2px_var(--color-brand-500),0_3px_0_var(--color-brand-500)]"
-          : "bg-surface shadow-[inset_0_0_0_1px_var(--color-line),0_3px_0_var(--color-line)] hover:bg-surface-2",
+          ? "bg-brand-50 shadow-[inset_0_0_0_2px_var(--color-brand-500),0_3px_0_var(--color-brand-500)] max:bg-brand-300 max:shadow-[inset_0_0_0_3px_var(--color-fg),4px_4px_0_var(--color-fg)]"
+          : "bg-surface shadow-[inset_0_0_0_1px_var(--color-line),0_3px_0_var(--color-line)] hover:bg-surface-2 max:shadow-[inset_0_0_0_2px_var(--color-fg),3px_3px_0_var(--color-fg)]",
         className,
       )}
       {...rest}
     >
-      <span className={cn("inline-flex size-9 items-center justify-center", selected ? "text-brand-700" : "text-fg-muted")}>
+      <span className={cn("inline-flex size-9 items-center justify-center", selected ? "text-brand-700 max:text-fg" : "text-fg-muted max:text-fg")}>
         {art ?? (icon && <Icon name={icon} size={30} />)}
       </span>
-      <span className={cn("line-clamp-2 text-small font-semibold leading-tight", selected ? "text-brand-800" : "text-fg")}>{label}</span>
+      <span className={cn("line-clamp-2 text-small font-semibold leading-tight max:font-bold", selected ? "text-brand-800 max:text-fg" : "text-fg")}>{label}</span>
     </button>
   );
 }

@@ -76,3 +76,58 @@
 
   --font-v2: "Onest Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+
+:root[data-theme="max"] {
+  --color-brand-50: #F6FFD1;
+  --color-brand-100: #EEFFA6;
+  --color-brand-200: #E3FF70;
+  --color-brand-300: #D6FF3D;
+  --color-brand-400: #C2EE1A;
+  --color-brand-500: #A3CC00;
+  --color-brand-600: #7A9900;
+  --color-brand-700: #4D6100;
+  --color-brand-800: #2F3B00;
+  --color-brand-900: #1C2400;
+  --color-fg: #0B0B0B;
+  --color-fg-muted: #3D3B35;
+  --color-fg-subtle: #6B675C;
+  --color-fg-on-brand: #0B0B0B;
+  --color-fg-inverse: #FFFDF6;
+  --color-canvas: #F1EEE4;
+  --color-surface: #FFFDF6;
+  --color-surface-2: #E6E2D3;
+  --color-line: #0B0B0B;
+  --color-line-strong: #0B0B0B;
+  --color-accent: #2A3BFF;
+  --color-accent-600: #1E2BD6;
+  --color-success: #138A36;
+  --color-success-700: #0E6B29;
+  --color-danger: #FF4A22;
+  --color-danger-700: #C02A07;
+  --color-warning: #FFB800;
+  --color-warning-700: #8A5A00;
+  --color-info: #1EA0FF;
+  --color-info-700: #0055B3;
+  --color-tint-mint: #D6FF3D;
+  --color-tint-sky: #9FD8FF;
+  --color-tint-sun: #FFE14D;
+  --color-tint-lilac: #C9B6FF;
+  --color-tint-peach: #FFB59E;
+  --color-tint-rose: #FF9BDC;
+  --color-ink-mint: #0B0B0B;
+  --color-ink-sky: #0B0B0B;
+  --color-ink-sun: #0B0B0B;
+  --color-ink-lilac: #0B0B0B;
+  --color-ink-peach: #0B0B0B;
+  --color-ink-rose: #0B0B0B;
+  --radius-chip: 0px;
+  --radius-btn: 0px;
+  --radius-card: 0px;
+  --radius-sheet: 0px;
+  --shadow-card: 4px 4px 0 0 #0B0B0B;
+  --shadow-raised: 6px 6px 0 0 #0B0B0B;
+  --shadow-nav: 0 -3px 0 0 #0B0B0B;
+  --max-border: 3px;
+  --max-border-thin: 2px;
+  --max-shadow-sm: 3px 3px 0 0 #0B0B0B;
+}

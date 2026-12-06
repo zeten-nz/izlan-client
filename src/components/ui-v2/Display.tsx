@@ -21,7 +21,7 @@ export function StatPill({
 }) {
   const color = { fg: "text-fg-muted", streak: "text-[#F97316]", coin: "text-warning", xp: "text-accent" }[tone];
   return (
-    <span className={cn("inline-flex h-9 items-center gap-1.5 rounded-full bg-surface px-3 text-small font-bold text-fg ring-1 ring-inset ring-line", className)}>
+    <span className={cn("inline-flex h-9 items-center gap-1.5 rounded-full bg-surface px-3 text-small font-bold text-fg ring-1 ring-inset ring-line max:rounded-none max:ring-2 max:shadow-[var(--max-shadow-sm)]", className)}>
       <Icon name={icon} size={18} filled className={color} />
       <span aria-hidden>{value}</span>
       <span className="sr-only">{label}</span>
@@ -42,7 +42,7 @@ export function Badge({ tone = "neutral", icon, children, className }: { tone?: 
     premium: "bg-tint-lilac text-ink-lilac",
   };
   return (
-    <span className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-caption font-semibold", map[tone], className)}>
+    <span className={cn("inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-caption font-semibold max:rounded-none max:border-2 max:border-fg max:max-label max:h-7", map[tone], className)}>
       {icon && <Icon name={icon} size={13} />}
       {children}
     </span>
@@ -64,12 +64,12 @@ export function Avatar({ name, src, size = 40, className }: { name: string; src?
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element -- foydalanuvchi avatari: o'lcham kichik, manba server
-    <img src={src} alt={name} width={size} height={size} className={cn("shrink-0 rounded-full object-cover", className)} style={{ width: size, height: size }} />
+    <img src={src} alt={name} width={size} height={size} className={cn("shrink-0 rounded-full object-cover max:ring-2 max:ring-fg", className)} style={{ width: size, height: size }} />
   ) : (
     <span
       role="img"
       aria-label={name}
-      className={cn("inline-grid shrink-0 place-items-center rounded-full font-bold", AVATAR_BG[h % AVATAR_BG.length], className)}
+      className={cn("inline-grid shrink-0 place-items-center rounded-full font-bold max:ring-2 max:ring-fg", AVATAR_BG[h % AVATAR_BG.length], className)}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}
     >
       {initials}
@@ -78,7 +78,15 @@ export function Avatar({ name, src, size = 40, className }: { name: string; src?
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-[12px] bg-surface-2", className)} />;
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        "animate-pulse rounded-[12px] bg-surface-2 max:rounded-none max:bg-[repeating-linear-gradient(135deg,var(--color-surface-2)_0_10px,var(--color-canvas)_10px_20px)]",
+        className,
+      )}
+    />
+  );
 }
 
 /** Bo'lim sarlavhasi: "O'yin kategoriyalari  >" — ixtiyoriy "Barchasi" havolasi bilan. */
@@ -108,9 +116,9 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center rounded-card bg-surface px-6 py-10 text-center ring-1 ring-inset ring-line", className)}>
+    <div className={cn("flex flex-col items-center rounded-card bg-surface px-6 py-10 text-center ring-1 ring-inset ring-line max:border-[3px] max:border-fg max:shadow-card max:ring-0", className)}>
       {art ?? (
-        <span className="mb-4 inline-grid size-16 place-items-center rounded-full bg-brand-50 text-brand-700">
+        <span className="mb-4 inline-grid size-16 place-items-center rounded-full bg-brand-50 text-brand-700 max:-rotate-3 max:rounded-none max:border-[3px] max:border-fg max:bg-brand-300 max:text-fg max:shadow-[var(--max-shadow-sm)]">
           <Icon name={icon} size={30} />
         </span>
       )}
