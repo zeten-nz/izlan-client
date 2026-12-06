@@ -871,5 +871,31 @@
     "home": "Bosh sahifaga",
     "fit": "Menga mosmi?",
     "test": "Daraja testi"
+  },
+  "staff": {
+    "aria": "Bo‘limlar",
+    "ariaMain": "Asosiy bo‘limlar",
+    "homeAria": "Izlan, panel bosh sahifasi",
+    "more": "Yana",
+    "unread": "{n} ta javobsiz",
+    "role": {
+      "TEACHER": "Ustoz",
+      "ADMIN": "Admin"
+    },
+    "nav": {
+      "home": "Bosh sahifa",
+      "lessons": "Darslarim",
+      "classes": "Sinflarim",
+      "questions": "Savollar",
+      "library": "Kutubxona",
+      "grammarRules": "Grammatika qoidalarim",
+      "teachers": "Ustoz qo‘shish",
+      "incomes": "Kirimlar",
+      "catalog": "Ta’lim tuzilmasi",
+      "cosmetics": "Bezaklar",
+      "achievements": "Yutuqlar",
+      "grammarAdmin": "Grammatika boshqaruvi",
+      "grammar": "Grammatika"
+    }
   }
 }

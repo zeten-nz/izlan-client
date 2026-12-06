@@ -170,6 +170,6 @@ describe("izolyatsiya: XP/progress/API'ga tegmaslik", () => {
       .filter((f) => readFileSync(f, "utf8").includes("@/server/session"))
       .map(rel)
       .sort();
-    assert.deepEqual(users, ["/src/app/(shared)/layout.tsx", "/src/features/grammar/components/StaffShell.tsx"]);
+    assert.deepEqual(users, ["/src/app/(shared)/layout.tsx"]);
   });
 });

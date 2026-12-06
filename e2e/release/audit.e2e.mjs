@@ -7,8 +7,9 @@
 //   node e2e/release/audit.e2e.mjs                 → hammasi
 //   node e2e/release/audit.e2e.mjs --no-shots      → faqat tekshiruvlar (surat yo'q)
 //   ONLY=student-home,login node e2e/release/audit.e2e.mjs
-// O'zgaruvchilar: BASE (http://localhost:3000), SERVER_DIR (../server), CHROME, LOCALES (uz,ru), THEMES (std; std,max — Maksimalizm terisi), WIDTHS (320,402,768,1440).
-// Vaqtinchalik o'quvchi bazada yaratiladi va oxirida o'chiriladi (email yuborilmaydi).
+// O'zgaruvchilar: BASE (http://localhost:3000), SERVER_DIR (../server), CHROME, LOCALES (uz,ru), THEMES (std; std,max — Maksimalizm terisi), WIDTHS (320,402,768,1440),
+// ROLE (student — mehmon + o'quvchi; staff — ustoz + admin sahifalari, docs/ustoz-admin, hisobot docs/ustoz-admin/audit/).
+// Vaqtinchalik foydalanuvchilar bazada yaratiladi va oxirida o'chiriladi (email yuborilmaydi).
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -24,9 +25,10 @@ const THEMES = (process.env.THEMES ?? "std").split(","); // std | max (izlan_ui 
 const WIDTHS = (process.env.WIDTHS ?? "320,402,768,1440").split(",").map(Number);
 const HEIGHT = { 320: 690, 402: 874, 768: 1024, 1440: 900 };
 const SERVER_DIR = path.resolve(process.env.SERVER_DIR ?? "../server");
-const DOCS = path.resolve("../docs/izlan-2.0");
+const ROLE = process.env.ROLE ?? "student";
+const DOCS = path.resolve(ROLE === "staff" ? "../docs/ustoz-admin" : "../docs/izlan-2.0");
 const SHOT_DIR = path.join(DOCS, "screens/after");
-const REPORT_DIR = path.join(DOCS, "qism-10");
+const REPORT_DIR = path.join(DOCS, ROLE === "staff" ? "audit" : "qism-10");
 const require = createRequire(path.join(SERVER_DIR, "package.json"));
 const { PrismaClient } = require("@prisma/client");
 const { hashPassword } = require(path.join(SERVER_DIR, "dist/auth/crypto.util.js"));
@@ -67,10 +69,48 @@ const STUDENT = [
   ["student-rewards", "/student/rewards"],
   ["grammar", "/grammar"],
 ];
+// Ustoz/admin (docs/ustoz-admin). ":class" — audit boshida yaratilgan sinf id'si bilan almashtiriladi.
+const TEACHER = [
+  ["teacher-home", "/teacher"],
+  ["teacher-lessons", "/teacher/lessons"],
+  ["teacher-classes", "/teacher/classes"],
+  ["teacher-class", "/teacher/classes/:class"],
+  ["teacher-questions", "/teacher/questions"],
+  ["teacher-library", "/teacher/library"],
+  ["teacher-grammar", "/teacher/grammar"],
+  ["staff-grammar", "/grammar"],
+];
+const ADMIN = [
+  ["admin-home", "/admin"],
+  ["admin-incomes", "/admin/incomes"],
+  ["admin-catalog", "/admin/catalog"],
+  ["admin-cosmetics", "/admin/cosmetics"],
+  ["admin-achievements", "/admin/achievements"],
+  ["admin-grammar", "/admin/grammar"],
+];
 
 const tag = `aud${Date.now().toString(36)}`;
 const PASS = `Au${randomBytes(9).toString("base64url")}9a`;
-let userId = null;
+const userIds = [];
+
+/** Vaqtinchalik foydalanuvchi + sessiya cookie'si. */
+async function tempUser(role, suffix = "") {
+  const username = `${tag}${suffix}`;
+  const u = await prisma.user.create({
+    data: { username, email: `${username}@test.invalid`, firstName: "Audit", lastName: "Test", birthYear: 1995, role, emailVerifiedAt: new Date(), passwordHash: await hashPassword(PASS) },
+  });
+  userIds.push(u.id);
+  const res = await fetch(`${BASE}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: username, password: PASS }) });
+  if (res.status !== 200) throw new Error(`login ${res.status}`);
+  const [name, value] = (res.headers.get("set-cookie") ?? "").split(";")[0].split("=");
+  const api = (p, body) =>
+    fetch(`${BASE}/api${p}`, {
+      method: body ? "POST" : "GET",
+      headers: { cookie: `${name}=${value}`, ...(body ? { "content-type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    }).then((r) => r.json());
+  return { cookie: { name, value }, api };
+}
 
 /** Sahifa ichida: kichik bosiladigan elementlar va toshish. Matn ichidagi (inline) havolalar WCAG 2.5.8 istisnosi — sanalmaydi. */
 function inspect() {
@@ -181,19 +221,8 @@ function summarize(rows) {
 
 async function main() {
   mkdirSync(REPORT_DIR, { recursive: true });
-  const u = await prisma.user.create({
-    data: { username: tag, email: `${tag}@test.invalid`, firstName: "Audit", lastName: "Test", birthYear: 2004, role: "STUDENT", emailVerifiedAt: new Date(), passwordHash: await hashPassword(PASS) },
-  });
-  userId = u.id;
-  const res = await fetch(`${BASE}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: tag, password: PASS }) });
-  if (res.status !== 200) throw new Error(`login ${res.status}`);
-  const [name, value] = (res.headers.get("set-cookie") ?? "").split(";")[0].split("=");
-  const api = (p, body) =>
-    fetch(`${BASE}/api${p}`, {
-      method: body ? "POST" : "GET",
-      headers: { cookie: `${name}=${value}`, ...(body ? { "content-type": "application/json" } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-    }).then((r) => r.json());
+  if (ROLE === "staff") return mainStaff();
+  const { cookie: { name, value }, api } = await tempUser("STUDENT");
   const dir = (await api("/learning/catalog")).find((d) => d.active);
   if (dir) {
     await api("/learning/directions", { directionIds: [dir.id] });
@@ -217,12 +246,35 @@ async function main() {
   console.log(`\n${rows.length} o'lchov → ${path.relative(process.cwd(), REPORT_DIR)}/${base}.md`);
 }
 
+async function mainStaff() {
+  const teacher = await tempUser("TEACHER", "t");
+  const admin = await tempUser("ADMIN", "a");
+  const cls = await teacher.api("/staff/classes", { name: "Audit 7-B", room: "101" });
+  const teacherPages = TEACHER.map(([n, u]) => [n, u.replace(":class", cls.id ?? cls.classroom?.id ?? "x")]);
+  const rows = [];
+  const browser = await chromium.launch({ executablePath: findChrome() });
+  try {
+    for (const theme of THEMES)
+      for (const locale of LOCALES)
+        for (const w of WIDTHS) {
+          await audit(browser, teacher.cookie, teacherPages, locale, w, rows, theme);
+          await audit(browser, admin.cookie, ADMIN, locale, w, rows, theme);
+        }
+  } finally {
+    await browser.close();
+  }
+  const base = `audit-${THEMES.join("-")}`;
+  writeFileSync(path.join(REPORT_DIR, `${base}.json`), JSON.stringify(rows, null, 1));
+  writeFileSync(path.join(REPORT_DIR, `${base}.md`), summarize(rows).replace("# Qism 10 — reliz auditi", "# Ustoz/admin auditi"));
+  console.log(`\n${rows.length} o'lchov → ${path.relative(process.cwd(), REPORT_DIR)}/${base}.md`);
+}
+
 main()
   .catch((e) => {
     console.error(e);
     process.exitCode = 1;
   })
   .finally(async () => {
-    if (userId) await prisma.user.delete({ where: { id: userId } }).catch((e) => console.error("foydalanuvchini o'chirib bo'lmadi:", e.message));
+    for (const id of userIds) await prisma.user.delete({ where: { id } }).catch((e) => console.error("foydalanuvchini o'chirib bo'lmadi:", e.message));
     await prisma.$disconnect();
   });

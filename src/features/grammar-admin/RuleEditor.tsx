@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { RuleSections } from "@/features/grammar/components/RuleSections";
-import { Field, inputCls, primaryBtn, smallBtn } from "@/features/notebook/ui";
+import { Field, chipCls, inputCls, primaryBtn, smallBtn } from "@/features/staff/kit";
 import type { PublicTranslation } from "@/lib/grammar/public-data";
 import { cn } from "@/lib/cn";
 import { fromContent, toContent, type BlockF, type FormState } from "./content-form";
@@ -19,11 +19,11 @@ type Props = {
 };
 
 const STATUS_STYLE: Record<RevisionView["status"], string> = {
-  DRAFT: "bg-white",
-  IN_REVIEW: "bg-acid",
-  CHANGES_REQUESTED: "bg-tomato",
-  REJECTED: "bg-ink text-paper",
-  APPROVED: "bg-cobalt text-paper",
+  DRAFT: "bg-surface-2 text-fg-muted",
+  IN_REVIEW: "bg-tint-sky text-ink-sky",
+  CHANGES_REQUESTED: "bg-tint-rose text-ink-rose",
+  REJECTED: "bg-fg text-fg-inverse",
+  APPROVED: "bg-tint-mint text-ink-mint",
 };
 
 function toPreview(f: FormState, revisionNo: number): PublicTranslation {
@@ -52,8 +52,8 @@ function toPreview(f: FormState, revisionNo: number): PublicTranslation {
 
 function Group({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <fieldset className="border-[3px] border-ink bg-white p-4">
-      <legend className="label bg-paper px-2">{title}</legend>
+    <fieldset className="rounded-card bg-surface p-4 ring-1 ring-inset ring-line/70 shadow-card max:border-[3px] max:border-fg max:ring-0">
+      <legend className="float-left mb-3 w-full text-h2">{title}</legend>
       <div className="space-y-4">{children}</div>
       {action ? <div className="mt-4">{action}</div> : null}
     </fieldset>
@@ -62,11 +62,11 @@ function Group({ title, children, action }: { title: string; children: ReactNode
 
 function ListRow({ children, onRemove, label }: { children: ReactNode; onRemove: () => void; label: string }) {
   return (
-    <div className="relative border-[3px] border-ink/30 p-3">
-      <button type="button" onClick={onRemove} aria-label={`${label}ni o'chirish`} className={cn(smallBtn, "absolute right-2 top-2")}>
+    <div className="relative rounded-[14px] p-3 ring-1 ring-inset ring-line max:rounded-none max:border-2 max:border-fg max:ring-0">
+      <button type="button" onClick={onRemove} aria-label={`${label}ni o'chirish`} className={cn(smallBtn, "absolute right-2 top-2 size-11 px-0")}>
         ×
       </button>
-      <div className="grid gap-3 pr-10 md:grid-cols-2">{children}</div>
+      <div className="grid gap-3 pr-12 md:grid-cols-2">{children}</div>
     </div>
   );
 }
@@ -171,30 +171,30 @@ export function RuleEditor({ rule, revision, lang, role, base }: Props) {
   return (
     <div data-testid="rule-editor">
       <div className="flex flex-wrap items-center gap-3">
-        <span className={cn("label border-[3px] border-ink px-2.5 py-1.5", STATUS_STYLE[revision.status])} data-testid="rev-status">
+        <span className={cn(chipCls, STATUS_STYLE[revision.status])} data-testid="rev-status">
           {STATUS_LABEL[revision.status]}
         </span>
-        <span className="label">{rule.id} · {rule.lang} · v{revision.revisionNo}</span>
-        {revision.selfApproved && <span className="label border-[3px] border-ink bg-tomato px-2 py-1">o&apos;zi tasdiqlagan</span>}
-        {rule.hidden && <span className="label border-[3px] border-ink bg-ink px-2 py-1 text-paper">yashirilgan</span>}
-        {rule.state === "RETIRED" && <span className="label border-[3px] border-ink bg-ink px-2 py-1 text-paper">nafaqada</span>}
-        {dirty && <span className="label text-tomato">saqlanmagan o&apos;zgarishlar</span>}
+        <span className="text-small text-fg-muted">{rule.id} · {rule.lang} · v{revision.revisionNo}</span>
+        {revision.selfApproved && <span className={cn(chipCls, "bg-tint-rose text-ink-rose")}>o&apos;zi tasdiqlagan</span>}
+        {rule.hidden && <span className={cn(chipCls, "bg-fg text-fg-inverse")}>yashirilgan</span>}
+        {rule.state === "RETIRED" && <span className={cn(chipCls, "bg-fg text-fg-inverse")}>nafaqada</span>}
+        {dirty && <span className={cn(chipCls, "bg-tint-sun text-ink-sun")}>saqlanmagan o&apos;zgarishlar</span>}
       </div>
 
       {revision.status === "CHANGES_REQUESTED" && revision.reviewNote && (
-        <div role="note" className="mt-4 border-[3px] border-ink bg-tomato/30 p-4" data-testid="feedback">
-          <p className="label">Admin izohi — tuzatish kerak</p>
-          <p className="mt-1 whitespace-pre-wrap text-lg">{revision.reviewNote}</p>
+        <div role="note" className="mt-4 rounded-[14px] bg-danger/10 p-4 text-danger-700 max:rounded-none max:border-2 max:border-fg" data-testid="feedback">
+          <p className="text-small font-semibold">Admin izohi — tuzatish kerak</p>
+          <p className="mt-1 whitespace-pre-wrap text-body text-fg">{revision.reviewNote}</p>
         </div>
       )}
       {revision.status === "REJECTED" && revision.reviewNote && (
-        <div role="note" className="mt-4 border-[3px] border-ink bg-white p-4">
-          <p className="label">Rad etildi</p>
-          <p className="mt-1 whitespace-pre-wrap text-lg">{revision.reviewNote}</p>
+        <div role="note" className="mt-4 rounded-card bg-surface p-4 ring-1 ring-inset ring-line/70 shadow-card max:border-[3px] max:border-fg max:ring-0">
+          <p className="text-small font-semibold">Rad etildi</p>
+          <p className="mt-1 whitespace-pre-wrap text-body text-fg">{revision.reviewNote}</p>
         </div>
       )}
       {!editable && (
-        <p className="mt-4 border-[3px] border-dashed border-ink bg-white p-3 text-base" data-testid="readonly-note">
+        <p className="mt-4 rounded-[14px] bg-surface-2 p-3 text-small max:rounded-none max:border-2 max:border-dashed max:border-fg max:bg-surface" data-testid="readonly-note">
           {revision.status === "APPROVED"
             ? "Tasdiqlangan versiya o'zgarmas. O'zgartirish uchun Admin yangi revision ochadi."
             : revision.status === "IN_REVIEW"
@@ -205,7 +205,7 @@ export function RuleEditor({ rule, revision, lang, role, base }: Props) {
 
       <div role="tablist" aria-label="Ko'rinish" className="mt-6 flex gap-2 lg:hidden">
         {(["edit", "preview"] as const).map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn(smallBtn, tab === t && "bg-ink! text-paper!")}>
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn(smallBtn, "flex-1")}>
             {t === "edit" ? "Tahrir" : "Ko'rinish"}
           </button>
         ))}
@@ -339,8 +339,8 @@ export function RuleEditor({ rule, revision, lang, role, base }: Props) {
                   <Field label="Muallif">{input(s.author, (v) => set({ author: v }))}</Field>
                   <Field label="Litsenziya" hint="original, CC0, CC BY 4.0, CC BY-SA 4.0 …">{input(s.license, (v) => set({ license: v }))}</Field>
                   <Field label="Attribution matni">{input(s.attribution, (v) => set({ attribution: v }))}</Field>
-                  <label className="flex items-center gap-2 text-base font-bold">
-                    <input type="checkbox" checked={s.shareAlike} disabled={!editable} onChange={(e) => set({ shareAlike: e.target.checked })} className="size-5 accent-ink" />
+                  <label className="flex min-h-11 items-center gap-2 text-small font-semibold">
+                    <input type="checkbox" checked={s.shareAlike} disabled={!editable} onChange={(e) => set({ shareAlike: e.target.checked })} className="size-5 accent-[var(--color-brand-600)]" />
                     ShareAlike talabi bor
                   </label>
                   {role === "ADMIN" && (
@@ -364,15 +364,15 @@ export function RuleEditor({ rule, revision, lang, role, base }: Props) {
           </Group>
 
           {issues.length > 0 && (
-            <div role="alert" className="border-[3px] border-ink bg-tomato/30 p-4" data-testid="issues">
-              <p className="label">Tekshiruv natijasi ({issues.length})</p>
+            <div role="alert" className="rounded-[14px] bg-danger/10 p-4 text-danger-700 max:rounded-none max:border-2 max:border-fg" data-testid="issues">
+              <p className="text-small font-semibold">Tekshiruv natijasi ({issues.length})</p>
               <ul className="mt-2 list-disc pl-5">
                 {issues.map((i, k) => <li key={k}><code className="font-mono text-sm">{i.path}</code> — {i.message}</li>)}
               </ul>
             </div>
           )}
           {msg && (
-            <p role={msg.tone === "err" ? "alert" : "status"} className={cn("border-[3px] border-ink p-3 font-bold", msg.tone === "ok" ? "bg-acid" : "bg-tomato/30")} data-testid="msg">
+            <p role={msg.tone === "err" ? "alert" : "status"} className={cn("rounded-[14px] p-3 text-small font-semibold max:rounded-none max:border-2 max:border-fg", msg.tone === "ok" ? "bg-tint-mint text-ink-mint" : "bg-danger/10 text-danger-700")} data-testid="msg">
               {msg.text}
             </p>
           )}
@@ -385,9 +385,9 @@ export function RuleEditor({ rule, revision, lang, role, base }: Props) {
           </div>
         </form>
 
-        <section aria-label="Oldindan ko'rish" className={cn("min-w-0 border-[3px] border-ink bg-paper p-4", tab === "edit" && "hidden lg:block")} data-testid="preview">
-          <p className="label mb-4">Oldindan ko&apos;rish (o&apos;quvchi ko&apos;rinishi)</p>
-          <h2 className="display-cond text-[clamp(28px,4vw,44px)]" lang="uz">{preview?.title}</h2>
+        <section aria-label="Oldindan ko'rish" className={cn("min-w-0 rounded-card bg-surface p-4 ring-1 ring-inset ring-line/70 shadow-card max:border-[3px] max:border-fg max:ring-0 lg:sticky lg:top-6 lg:self-start", tab === "edit" && "hidden lg:block")} data-testid="preview">
+          <p className="mb-4 text-small font-semibold text-fg-muted">Oldindan ko&apos;rish (o&apos;quvchi ko&apos;rinishi)</p>
+          <h2 className="text-display" lang="uz">{preview?.title}</h2>
           {preview && <RuleSections t={preview} lang={lang.code} />}
         </section>
       </div>

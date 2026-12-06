@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { StaffLoading } from "@/features/staff/ui";
 import { TeacherInbox } from "@/features/classroom/TeacherInbox";
 import type { QuestionGroup, TeacherClassRow, TeacherQuestion } from "@/features/classroom/types";
 import { apiGet } from "@/server/api";
@@ -25,7 +26,7 @@ async function Content({ searchParams }: { searchParams: Search }) {
 
 export default function Page({ searchParams }: { searchParams: Search }) {
   return (
-    <Suspense fallback={<div className="label grid min-h-[50vh] place-items-center">Yuklanmoqda...</div>}>
+    <Suspense fallback={<StaffLoading />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );

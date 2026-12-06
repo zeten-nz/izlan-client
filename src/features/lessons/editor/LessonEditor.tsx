@@ -345,7 +345,7 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-68px)] flex-col">
+    <div className="flex min-h-dvh flex-col">
       {/* Yuqori panel */}
       <div className="flex flex-wrap items-center gap-3 border-b-[3px] border-ink bg-white px-4 py-2.5">
         <BackToLessons className="font-bold underline decoration-[3px] underline-offset-4 hover:bg-acid">
@@ -452,7 +452,7 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
       ) : (
         <div className={cn("flex-1", isLg ? "grid grid-cols-[230px_minmax(0,1fr)_330px]" : "flex flex-col")}>
           {/* Chap: elementlar + sahifalar */}
-          <aside className={cn("border-ink bg-paper-2 p-3", isLg ? "h-[calc(100dvh-68px-64px)] overflow-y-auto border-r-[3px]" : "border-b-[3px]")}>
+          <aside className={cn("border-ink bg-paper-2 p-3", isLg ? "h-[calc(100dvh-64px)] overflow-y-auto border-r-[3px]" : "border-b-[3px]")}>
             <p className="label mb-2">Elementlar</p>
             <div className={cn("grid gap-2", isLg ? "grid-cols-2" : "grid-cols-4 sm:grid-cols-8")}>
               {PALETTE.map((p) => (
@@ -485,7 +485,7 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
           </aside>
 
           {/* Markaz: kanvas */}
-          <section className={cn("min-w-0 p-4", isLg && "h-[calc(100dvh-68px-64px)] overflow-y-auto")}>
+          <section className={cn("min-w-0 p-4", isLg && "h-[calc(100dvh-64px)] overflow-y-auto")}>
             <p className="label mb-2">
               {doc.pages.findIndex((p) => p.id === page.id) + 1}-sahifa
               {page.gate !== "free" ? " · o'tish sharti bor 🔒" : ""}
@@ -506,7 +506,7 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
           </section>
 
           {/* O'ng: sozlamalar */}
-          <aside className={cn("border-ink bg-paper p-4", isLg ? "h-[calc(100dvh-68px-64px)] overflow-y-auto border-l-[3px]" : "border-t-[3px]")}>
+          <aside className={cn("border-ink bg-paper p-4", isLg ? "h-[calc(100dvh-64px)] overflow-y-auto border-l-[3px]" : "border-t-[3px]")}>
             <Inspector
               page={page}
               block={block}

@@ -871,5 +871,31 @@
     "home": "To the home page",
     "fit": "Is it for me?",
     "test": "Level test"
+  },
+  "staff": {
+    "aria": "Sections",
+    "ariaMain": "Main sections",
+    "homeAria": "Izlan, dashboard home",
+    "more": "More",
+    "unread": "{n} unanswered",
+    "role": {
+      "TEACHER": "Teacher",
+      "ADMIN": "Admin"
+    },
+    "nav": {
+      "home": "Home",
+      "lessons": "My lessons",
+      "classes": "My classes",
+      "questions": "Questions",
+      "library": "Library",
+      "grammarRules": "My grammar rules",
+      "teachers": "Add a teacher",
+      "incomes": "Incomes",
+      "catalog": "Course structure",
+      "cosmetics": "Cosmetics",
+      "achievements": "Achievements",
+      "grammarAdmin": "Grammar management",
+      "grammar": "Grammar"
+    }
   }
 }

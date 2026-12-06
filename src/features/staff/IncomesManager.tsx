@@ -511,7 +511,7 @@ export function IncomesManager() {
       {overview ? (
         <Box title="Oxirgi kirimlar">
           {overview.recent.length ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Oxirgi kirimlar jadvali">
               <table className="w-full min-w-[560px] border-[3px] border-ink text-left">
                 <thead className="bg-ink text-paper">
                   <tr>

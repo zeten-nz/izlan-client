@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
-import { buttonClasses } from "@/components/ui/Button";
-import { Pagination } from "@/components/ui/Pagination";
+import { toast } from "sonner";
+import { Icon } from "@/components/icons/Icon";
+import { Badge, Button, Dialog, EmptyState } from "@/components/ui-v2";
+import { Field, FormAlert } from "@/features/auth/components/fields";
+import { ActionMenu, ChipGroup, PageHeader, Pager, SearchInput, SelectField, StaffPage, useConfirm } from "@/features/staff/ui";
 import { apiPost, apiSend } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { LESSON_TEMPLATES } from "./editor/templates";
@@ -21,9 +24,6 @@ export type LessonRow = {
   /** Dastur tartibi: [yo'nalish, daraja, mavzu, dars] */
   order: number[];
 };
-
-const sel = "w-full border-[3px] border-ink bg-white px-3 py-2 font-medium outline-none focus:bg-acid/40";
-const small = "border-[3px] border-ink bg-white px-3 py-1.5 text-sm font-bold hover:bg-acid disabled:opacity-40";
 
 const PAGE_SIZE = 10;
 type Status = "all" | "published" | "draft";
@@ -95,6 +95,9 @@ const byOrder = (a: LessonRow, b: LessonRow) => {
   return a.title.localeCompare(b.title);
 };
 
+const presentHref = (l: LessonRow) => `/teacher/lessons/${l.id}/present${l.published ? "" : "?source=draft"}`;
+
+/** Ustoz: Darslarim (U3.1) — bitta asosiy amal "Yangi dars", qidiruv + holat chiplari, qatorda 2 amal + "⋯". */
 export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: LessonRow[]; directions: CatalogDirection[]; canCatalog: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -105,6 +108,9 @@ export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: L
     setFilters(next);
     writeFilters(next);
   };
+  const [moreFilters, setMoreFilters] = useState(() => Boolean(filters.dir || filters.sort !== "course"));
+  const [createOpen, setCreateOpen] = useState(false);
+  const [ask, confirmDialog] = useConfirm();
 
   const fLevels = useMemo(() => directions.find((d) => d.id === filters.dir)?.levels ?? [], [directions, filters.dir]);
   const fTopics = useMemo(() => fLevels.find((l) => l.id === filters.level)?.topics ?? [], [fLevels, filters.level]);
@@ -125,7 +131,217 @@ export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: L
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = Math.min(filters.page, pages);
   const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const extraCount = [filters.dir, filters.level, filters.topic].filter(Boolean).length + (filters.sort !== "course" ? 1 : 0);
   const hasFilter = Boolean(filters.q || filters.dir || filters.status !== "all");
+  const counts = useMemo(() => ({ published: lessons.filter((l) => l.published).length, draft: lessons.filter((l) => !l.published).length }), [lessons]);
+
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const act = async (l: LessonRow, what: "duplicate" | "unpublish" | "delete") => {
+    if (what === "delete") {
+      const ok = await ask({ title: "Dars o'chirilsinmi?", text: `"${l.title}" butunlay o'chiriladi. Buni qaytarib bo'lmaydi.`, confirm: "O'chirish", danger: true });
+      if (!ok) return;
+    }
+    if (what === "unpublish") {
+      const ok = await ask({ title: "Nashrdan olinsinmi?", text: "O'quvchilar bu darsni ko'rmay qoladi. Qoralama saqlanadi, keyin qayta nashr qilishingiz mumkin.", confirm: "Nashrdan olish" });
+      if (!ok) return;
+    }
+    setBusy(l.id);
+    const r = what === "delete" ? await apiSend("DELETE", `/staff/lessons/${l.id}`) : await apiPost(`/staff/lessons/${l.id}/${what}`, {});
+    setBusy(null);
+    if (!r.ok) toast.error(r.message);
+    else {
+      toast.success(what === "delete" ? "Dars o'chirildi" : what === "duplicate" ? "Nusxa yaratildi" : "Dars nashrdan olindi");
+      router.refresh();
+    }
+  };
+
+  return (
+    <StaffPage>
+      <PageHeader
+        title="Darslarim"
+        description="Dars yarating, tahrirlang va sinfda doskada ko'rsating."
+        actions={
+          <>
+            <Button variant="secondary" asChild>
+              <Link href="/teacher/library">
+                <Icon name="library" size={20} />
+                Kutubxona
+              </Link>
+            </Button>
+            <Button iconLeft="plus" onClick={() => setCreateOpen(true)} data-testid="new-lesson">
+              Yangi dars
+            </Button>
+          </>
+        }
+      />
+
+      <CreateLessonDialog open={createOpen} onOpenChange={setCreateOpen} directions={directions} canCatalog={canCatalog} />
+      {confirmDialog}
+
+      {lessons.length === 0 ? (
+        <EmptyState
+          icon="lesson"
+          title="Hali dars yo'q"
+          text="Birinchi darsingizni shablondan yarating yoki kutubxonadagi tayyor darsdan nusxa oling."
+          action={
+            <Button iconLeft="plus" onClick={() => setCreateOpen(true)}>
+              Yangi dars
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          <section aria-label="Qidiruv va filtr" className="space-y-3">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center">
+              <SearchInput label="Darslar ichidan qidirish" placeholder="Dars yoki mavzu nomi…" value={filters.q} onChange={(e) => update({ q: e.target.value })} className="md:max-w-sm md:flex-1" />
+              <div className="flex min-w-0 items-center gap-2">
+                <ChipGroup
+                  label="Holati"
+                  value={filters.status}
+                  onChange={(status) => update({ status })}
+                  options={[
+                    { value: "all", label: `Hammasi · ${lessons.length}` },
+                    { value: "published", label: `Nashr · ${counts.published}` },
+                    { value: "draft", label: `Qoralama · ${counts.draft}` },
+                  ]}
+                  className="min-w-0"
+                />
+                <button
+                  type="button"
+                  aria-expanded={moreFilters}
+                  aria-controls="lesson-more-filters"
+                  onClick={() => setMoreFilters((v) => !v)}
+                  className={cn(
+                    "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-small font-semibold ring-1 ring-inset ring-line hover:bg-surface-2 max:rounded-none max:border-2 max:border-fg max:ring-0",
+                    moreFilters && "bg-surface-2",
+                  )}
+                >
+                  <Icon name="filter" size={18} />
+                  Filtr
+                  {extraCount ? <span className="inline-grid size-5 place-items-center rounded-full bg-fg text-caption text-fg-inverse max:rounded-none">{extraCount}</span> : null}
+                </button>
+              </div>
+            </div>
+            {moreFilters && (
+              <div id="lesson-more-filters" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <SelectField compact label="Yo'nalish" value={filters.dir} onChange={(e) => update({ dir: e.target.value, level: "", topic: "" })}>
+                  <option value="">Hammasi</option>
+                  {directions.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.title}
+                    </option>
+                  ))}
+                </SelectField>
+                <SelectField compact label="Daraja" value={filters.level} disabled={!filters.dir} onChange={(e) => update({ level: e.target.value, topic: "" })}>
+                  <option value="">Hammasi</option>
+                  {fLevels.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.code} · {l.title}
+                    </option>
+                  ))}
+                </SelectField>
+                <SelectField compact label="Mavzu" value={filters.topic} disabled={!filters.level} onChange={(e) => update({ topic: e.target.value })}>
+                  <option value="">Hammasi</option>
+                  {fTopics.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.ord}. {t.title}
+                    </option>
+                  ))}
+                </SelectField>
+                <SelectField compact label="Tartib" value={filters.sort} onChange={(e) => update({ sort: e.target.value as Sort })}>
+                  <option value="course">Dastur bo&apos;yicha</option>
+                  <option value="recent">Oxirgi o&apos;zgarish</option>
+                </SelectField>
+              </div>
+            )}
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+              <p className="text-small text-fg-muted" aria-live="polite">
+                {filtered.length === lessons.length ? `${lessons.length} ta dars` : `${lessons.length} tadan ${filtered.length} tasi topildi`}
+              </p>
+              {hasFilter ? (
+                <Button variant="ghost" size="sm" className="h-11" onClick={() => update({ q: "", dir: "", level: "", topic: "", status: "all" })}>
+                  Filtrni tozalash
+                </Button>
+              ) : null}
+            </div>
+          </section>
+
+          {filtered.length === 0 ? (
+            <EmptyState icon="search" title="Hech narsa topilmadi" text="Qidiruv so'zini yoki filtrni o'zgartiring." className="mt-4" />
+          ) : (
+            <ul className="mt-2 space-y-3">
+              {visible.map((l) => (
+                <li
+                  key={l.id}
+                  className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card ring-1 ring-inset ring-line/70 sm:flex-row sm:items-center max:border-[3px] max:border-fg max:ring-0"
+                  data-testid="lesson-row"
+                >
+                  <div className="min-w-0 flex-1">
+                    <h2 className="break-words text-h2">
+                      <Link href={`/teacher/lessons/${l.id}`} className="hover:underline">
+                        {l.title}
+                      </Link>
+                    </h2>
+                    <p className="mt-1 text-small text-fg-muted">
+                      {l.topic.directionTitle} · {l.topic.levelCode} · {l.topic.title}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <Badge tone={l.published ? "success" : "neutral"}>{l.published ? "Nashr qilingan" : "Qoralama"}</Badge>
+                      {canCatalog ? <Badge tone={l.scope === "CATALOG" ? "accent" : "neutral"}>{l.scope === "CATALOG" ? "Izlan dasturi" : "Sinf darsi"}</Badge> : null}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button asChild variant="secondary" size="sm" className="h-11 flex-1 px-4 sm:flex-none">
+                      <Link href={`/teacher/lessons/${l.id}`}>
+                        <Icon name="edit" size={16} />
+                        Tahrirlash
+                      </Link>
+                    </Button>
+                    <Button asChild variant="ghost" size="sm" className="h-11 flex-1 px-4 sm:flex-none">
+                      <Link href={presentHref(l)}>
+                        <Icon name="present" size={16} />
+                        Sinfda ko&apos;rsatish
+                      </Link>
+                    </Button>
+                    <ActionMenu
+                      label={`"${l.title}" — boshqa amallar`}
+                      items={[
+                        { label: "Mavzu testi", icon: "test", href: `/teacher/quiz/${l.topic.id}` },
+                        { label: "Nusxa olish", icon: "copy", onSelect: () => void act(l, "duplicate"), disabled: busy === l.id },
+                        ...(l.published ? [{ label: "Nashrdan olish", icon: "unpublish" as const, onSelect: () => void act(l, "unpublish"), disabled: busy === l.id }] : []),
+                        "separator",
+                        { label: "O'chirish", icon: "trash", danger: true, onSelect: () => void act(l, "delete"), disabled: busy === l.id },
+                      ]}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <Pager page={page} pages={pages} onPage={(p) => update({ ...filters, page: p })} />
+        </>
+      )}
+    </StaffPage>
+  );
+}
+
+const TPL_ICON = ["lesson", "grammar", "test", "practice"] as const;
+
+/** "Yangi dars" oynasi: yo'nalish → daraja → mavzu → shablon → nom. */
+function CreateLessonDialog({
+  open,
+  onOpenChange,
+  directions,
+  canCatalog,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  directions: CatalogDirection[];
+  canCatalog: boolean;
+}) {
+  const router = useRouter();
   const [dirId, setDirId] = useState(directions[0]?.id ?? "");
   const levels = useMemo(() => directions.find((d) => d.id === dirId)?.levels ?? [], [directions, dirId]);
   const [levelId, setLevelId] = useState(levels[0]?.id ?? "");
@@ -134,254 +350,115 @@ export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: L
   const [title, setTitle] = useState("");
   const [template, setTemplate] = useState("new-topic");
   const [scope, setScope] = useState<"CLASS" | "CATALOG">("CLASS");
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const create = async () => {
-    setBusy("create");
+    setBusy(true);
     setError(null);
     const doc = LESSON_TEMPLATES.find((t) => t.id === template)?.build() ?? null;
     const r = await apiPost<{ id: string }>("/staff/lessons", { topicId, title, ...(doc ? { doc } : {}), ...(canCatalog ? { scope } : {}) });
     if (r.ok) router.push(`/teacher/lessons/${r.data.id}`);
     else {
       setError(r.fieldErrors.title ?? r.fieldErrors.topicId ?? r.message);
-      setBusy(null);
+      setBusy(false);
     }
   };
 
-  const act = async (id: string, what: "duplicate" | "unpublish" | "delete") => {
-    if (what === "delete" && !window.confirm("Dars butunlay o'chirilsinmi?")) return;
-    setBusy(id);
-    setError(null);
-    const r = what === "delete" ? await apiSend("DELETE", `/staff/lessons/${id}`) : await apiPost(`/staff/lessons/${id}/${what}`, {});
-    setBusy(null);
-    if (!r.ok) setError(r.message);
-    else router.refresh();
-  };
-
   return (
-    <div className="mx-auto max-w-[1100px] px-4 py-8 sm:px-8 sm:py-12">
-      <p className="label">Ustoz paneli</p>
-      <h1 className="display mt-2 text-[clamp(32px,6vw,72px)]">
-        Darslarim<span className="text-tomato">.</span>
-      </h1>
-
-      <Link
-        href="/teacher/library"
-        className="mt-6 flex flex-wrap items-center justify-between gap-2 border-[3px] border-ink bg-sky px-4 py-3 font-bold shadow-[4px_4px_0_0_var(--color-ink)] hover:-translate-y-0.5"
+    <Dialog open={open} onOpenChange={onOpenChange} title="Yangi dars" description="Mavzuni va shablonni tanlang — keyin muharrirda to'ldirasiz." className="max-h-[92dvh] max-w-xl overflow-y-auto">
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void create();
+        }}
       >
-        <span>Izlan kutubxonasi: tayyor darsdan nusxa olib, o&apos;zingizga moslang</span>
-        <span aria-hidden>→</span>
-      </Link>
-
-      <section className="mt-8 border-[3px] border-ink bg-acid p-4 shadow-[8px_8px_0_0_var(--color-ink)] sm:p-5">
-        <p className="display-cond text-2xl">Yangi dars</p>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
-          <label>
-            <span className="label mb-1 block">Yo&apos;nalish</span>
-            <select
-              className={sel}
-              value={dirId}
-              onChange={(e) => {
-                const d = directions.find((x) => x.id === e.target.value);
-                setDirId(e.target.value);
-                setLevelId(d?.levels[0]?.id ?? "");
-                setTopicId(d?.levels[0]?.topics[0]?.id ?? "");
-              }}
-            >
-              {directions.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="label mb-1 block">Daraja</span>
-            <select
-              className={sel}
-              value={levelId}
-              onChange={(e) => {
-                setLevelId(e.target.value);
-                setTopicId(levels.find((l) => l.id === e.target.value)?.topics[0]?.id ?? "");
-              }}
-            >
-              {levels.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.code} · {l.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="label mb-1 block">Mavzu</span>
-            <select className={sel} value={topicId} onChange={(e) => setTopicId(e.target.value)}>
-              {topics.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.ord}. {t.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <fieldset className="mt-4">
-          <legend className="label mb-1">Shablon</legend>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {LESSON_TEMPLATES.map((t) => (
-              <label key={t.id} className={cn("cursor-pointer border-[3px] border-ink p-2.5", template === t.id ? "bg-white shadow-[3px_3px_0_0_var(--color-ink)]" : "bg-acid hover:bg-white/60")}>
-                <input type="radio" name="lesson-template" className="sr-only" checked={template === t.id} onChange={() => setTemplate(t.id)} />
-                <span className="block font-bold">{template === t.id ? "● " : ""}{t.label}</span>
-                <span className="mt-0.5 block text-xs leading-snug">{t.hint}</span>
-              </label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <SelectField
+            label="Yo'nalish"
+            value={dirId}
+            onChange={(e) => {
+              const d = directions.find((x) => x.id === e.target.value);
+              setDirId(e.target.value);
+              setLevelId(d?.levels[0]?.id ?? "");
+              setTopicId(d?.levels[0]?.topics[0]?.id ?? "");
+            }}
+          >
+            {directions.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.title}
+              </option>
             ))}
+          </SelectField>
+          <SelectField
+            label="Daraja"
+            value={levelId}
+            onChange={(e) => {
+              setLevelId(e.target.value);
+              setTopicId(levels.find((l) => l.id === e.target.value)?.topics[0]?.id ?? "");
+            }}
+          >
+            {levels.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.code} · {l.title}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label="Mavzu" value={topicId} onChange={(e) => setTopicId(e.target.value)}>
+            {topics.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.ord}. {t.title}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+
+        <fieldset>
+          <legend className="mb-1.5 text-small font-semibold">Shablon</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {LESSON_TEMPLATES.map((t, i) => {
+              const on = template === t.id;
+              return (
+                <label
+                  key={t.id}
+                  className={cn(
+                    "flex min-h-11 cursor-pointer gap-3 rounded-[14px] p-3 ring-1 ring-inset transition-colors max:rounded-none max:border-2 max:border-fg max:ring-0",
+                    on ? "bg-brand-50 ring-2 ring-brand-500 max:bg-brand-300 max:shadow-[3px_3px_0_0_var(--color-fg)]" : "ring-line hover:bg-surface-2",
+                  )}
+                >
+                  <input type="radio" name="lesson-template" className="sr-only" checked={on} onChange={() => setTemplate(t.id)} />
+                  <Icon name={TPL_ICON[i % TPL_ICON.length]} size={20} className={on ? "text-brand-700 max:text-fg" : "text-fg-muted"} />
+                  <span className="min-w-0">
+                    <span className="block text-small font-semibold">{t.label}</span>
+                    <span className="mt-0.5 block text-caption leading-snug text-fg-muted">{t.hint}</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </fieldset>
+
         {canCatalog ? (
-          <label className="mt-3 block">
-            <span className="label mb-1 block">Kimga</span>
-            <select className={sel} value={scope} onChange={(e) => setScope(e.target.value as "CLASS" | "CATALOG")}>
-              <option value="CLASS">Faqat sinflarim (o&apos;quvchilarim)</option>
-              <option value="CATALOG">Izlan dasturi (hamma o&apos;quvchilar)</option>
-            </select>
-          </label>
+          <SelectField label="Kimga" value={scope} onChange={(e) => setScope(e.target.value as "CLASS" | "CATALOG")}>
+            <option value="CLASS">Faqat sinflarim (o&apos;quvchilarim)</option>
+            <option value="CATALOG">Izlan dasturi (hamma o&apos;quvchilar)</option>
+          </SelectField>
         ) : null}
-        <div className="mt-3 flex flex-wrap gap-3">
-          <input className={cn(sel, "min-w-0 flex-1 basis-60")} placeholder="Dars nomi" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} aria-label="Dars nomi" />
-          <button type="button" className={cn(buttonClasses("ink"), "disabled:opacity-50")} disabled={!topicId || !title.trim() || busy === "create"} onClick={create}>
-            {busy === "create" ? "…" : "Yaratish →"}
-          </button>
+
+        <Field label="Dars nomi" placeholder="Masalan: Present Simple — kundalik ishlar" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} required />
+
+        <FormAlert>{error}</FormAlert>
+
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            Bekor qilish
+          </Button>
+          <Button type="submit" iconRight="arrow-right" loading={busy} disabled={!topicId || !title.trim()}>
+            Yaratish
+          </Button>
         </div>
-      </section>
-
-      {error ? (
-        <p role="alert" className="mt-4 border-[3px] border-ink bg-tomato p-3 font-semibold">
-          {error}
-        </p>
-      ) : null}
-
-      {lessons.length > 0 ? (
-        <section className="mt-8 border-[3px] border-ink bg-white p-4" aria-label="Qidiruv va filtr">
-          <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
-            <label>
-              <span className="label mb-1 block">Qidiruv</span>
-              <input
-                type="search"
-                className={sel}
-                placeholder="Dars yoki mavzu nomi…"
-                value={filters.q}
-                onChange={(e) => update({ q: e.target.value })}
-              />
-            </label>
-            <label>
-              <span className="label mb-1 block">Holati</span>
-              <select className={sel} value={filters.status} onChange={(e) => update({ status: e.target.value as Status })}>
-                <option value="all">Hammasi</option>
-                <option value="published">Nashr qilingan</option>
-                <option value="draft">Qoralama</option>
-              </select>
-            </label>
-            <label>
-              <span className="label mb-1 block">Tartib</span>
-              <select className={sel} value={filters.sort} onChange={(e) => update({ sort: e.target.value as Sort })}>
-                <option value="course">Dastur bo&apos;yicha</option>
-                <option value="recent">Oxirgi o&apos;zgarish</option>
-              </select>
-            </label>
-          </div>
-          <div className="mt-3 grid gap-3 md:grid-cols-3">
-            <label>
-              <span className="label mb-1 block">Yo&apos;nalish</span>
-              <select className={sel} value={filters.dir} onChange={(e) => update({ dir: e.target.value, level: "", topic: "" })}>
-                <option value="">Hammasi</option>
-                {directions.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="label mb-1 block">Daraja</span>
-              <select className={sel} value={filters.level} disabled={!filters.dir} onChange={(e) => update({ level: e.target.value, topic: "" })}>
-                <option value="">Hammasi</option>
-                {fLevels.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.code} · {l.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="label mb-1 block">Mavzu</span>
-              <select className={sel} value={filters.topic} disabled={!filters.level} onChange={(e) => update({ topic: e.target.value })}>
-                <option value="">Hammasi</option>
-                {fTopics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.ord}. {t.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="label" aria-live="polite">
-              {filtered.length === lessons.length ? `${lessons.length} ta dars` : `${lessons.length} tadan ${filtered.length} tasi topildi`}
-            </p>
-            {hasFilter ? (
-              <button type="button" className={small} onClick={() => update({ q: "", dir: "", level: "", topic: "", status: "all" })}>
-                Filtrni tozalash
-              </button>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
-
-      {lessons.length === 0 ? (
-        <p className="mt-8 border-[3px] border-dashed border-ink bg-white p-6 text-lg">Hali dars yo&apos;q. Yuqorida mavzuni tanlab, birinchi darsni yarating.</p>
-      ) : filtered.length === 0 ? (
-        <p className="mt-6 border-[3px] border-dashed border-ink bg-white p-6 text-lg">Hech narsa topilmadi. Qidiruv so&apos;zini yoki filtrni o&apos;zgartiring.</p>
-      ) : (
-        <ul className="mt-6 space-y-4">
-          {visible.map((l) => (
-            <li key={l.id} className="flex flex-wrap items-center justify-between gap-3 border-[3px] border-ink bg-white p-4">
-              <div className="min-w-0">
-                <Link href={`/teacher/lessons/${l.id}`} className="display-cond block truncate text-2xl hover:underline">
-                  {l.title}
-                </Link>
-                <p className="label mt-1">
-                  {l.topic.directionTitle} · {l.topic.levelCode} · {l.topic.title}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={cn("label border-[3px] border-ink px-2.5 py-1.5", l.published ? "bg-acid" : "bg-paper")}>{l.published ? "Nashr qilingan" : "Qoralama"}</span>
-                {canCatalog ? <span className={cn("label border-[3px] border-ink px-2.5 py-1.5", l.scope === "CATALOG" ? "bg-sky" : "bg-white")}>{l.scope === "CATALOG" ? "Izlan dasturi" : "Sinf darsi"}</span> : null}
-                <Link href={`/teacher/lessons/${l.id}`} className={small}>
-                  Tahrirlash
-                </Link>
-                <Link href={`/teacher/lessons/${l.id}/present${l.published ? "" : "?source=draft"}`} className={small}>
-                  Sinfda ko&apos;rsatish
-                </Link>
-                <Link href={`/teacher/quiz/${l.topic.id}`} className={small}>
-                  Mavzu testi
-                </Link>
-                <button type="button" className={small} disabled={busy === l.id} onClick={() => act(l.id, "duplicate")}>
-                  Nusxa
-                </button>
-                {l.published ? (
-                  <button type="button" className={small} disabled={busy === l.id} onClick={() => act(l.id, "unpublish")}>
-                    Nashrdan olish
-                  </button>
-                ) : null}
-                <button type="button" className={cn(small, "hover:bg-tomato")} disabled={busy === l.id} onClick={() => act(l.id, "delete")}>
-                  O&apos;chirish
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <Pagination page={page} pages={pages} onPage={(p) => update({ ...filters, page: p })} />
-    </div>
+      </form>
+    </Dialog>
   );
 }

@@ -4,7 +4,6 @@ import { Arrow, ButtonLink } from "@/components/ui/Button";
 import { categoryTitles, type LanguageCfg, type RuleRow } from "@/features/grammar-admin/gapi";
 import { GrammarLoading } from "@/features/grammar-admin/RulePage";
 import { RuleList } from "@/features/grammar-admin/RuleList";
-import { AdminNav } from "@/features/staff/AdminNav";
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
@@ -35,7 +34,6 @@ async function Dashboard() {
   ];
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-8 sm:px-8 sm:py-10">
-      <AdminNav active="grammar" />
       <span className="label inline-block -rotate-2 border-[3px] border-ink bg-acid px-3 py-1.5 shadow-[3px_3px_0_0_var(--color-ink)]">Admin</span>
       <h1 className="display-cond mt-4 text-[clamp(34px,6vw,60px)]">Grammatika</h1>
       <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-testid="grammar-stats">

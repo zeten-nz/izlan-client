@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ReleasePanel, type Activation, type ReleaseRow, type Status } from "@/features/grammar-admin/ReleasePanel";
 import { GrammarLoading } from "@/features/grammar-admin/RulePage";
-import { AdminNav } from "@/features/staff/AdminNav";
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
@@ -18,7 +17,6 @@ async function Releases() {
   ]);
   return (
     <div className="mx-auto max-w-[1000px] px-4 py-8 sm:px-8 sm:py-10">
-      <AdminNav active="grammar" />
       <Link href="/admin/grammar" className="label underline underline-offset-4">
         ← Qoidalar
       </Link>

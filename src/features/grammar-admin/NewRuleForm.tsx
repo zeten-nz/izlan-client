@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Field, inputCls, primaryBtn } from "@/features/notebook/ui";
+import { Field, inputCls, primaryBtn } from "@/features/staff/kit";
 import { slugify, SLUG_OK } from "./content-form";
 import { gcall, type Issue, type LanguageCfg } from "./gapi";
 
@@ -48,10 +48,10 @@ export function NewRuleForm({ languages, base }: { languages: LanguageCfg[]; bas
     }
   }
 
-  if (!enabled.length) return <p className="border-[3px] border-ink bg-white p-4">Yoqilgan til yo&apos;q.</p>;
+  if (!enabled.length) return <p className="rounded-card bg-surface p-4 ring-1 ring-inset ring-line/70 shadow-card max:border-[3px] max:border-fg max:ring-0">Yoqilgan til yo&apos;q.</p>;
 
   return (
-    <form onSubmit={submit} className="max-w-xl space-y-5" aria-label="Yangi qoida">
+    <form onSubmit={submit} className="max-w-xl space-y-5 rounded-card bg-surface p-4 ring-1 ring-inset ring-line/70 shadow-card max:border-[3px] max:border-fg max:ring-0 sm:p-6" aria-label="Yangi qoida">
       <Field label="Til">
         <select className={inputCls} value={lang} onChange={(e) => { setLang(e.target.value); setCategory(""); setLevel(""); }}>
           {enabled.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
@@ -83,7 +83,7 @@ export function NewRuleForm({ languages, base }: { languages: LanguageCfg[]; bas
           <option value="MIXED">Aralash</option>
         </select>
       </Field>
-      {error && <p role="alert" className="border-[3px] border-ink bg-tomato/30 p-3 font-bold">{error}</p>}
+      {error && <p role="alert" className="rounded-[14px] bg-danger/10 p-4 text-danger-700 max:rounded-none max:border-2 max:border-fg text-small font-semibold">{error}</p>}
       {issues.length > 0 && <ul className="list-disc pl-5">{issues.map((i, k) => <li key={k}>{i.path}: {i.message}</li>)}</ul>}
       <button type="submit" className={primaryBtn} disabled={busy || !!slugErr || !title.trim()}>{busy ? "Yaratilmoqda…" : "Yaratish va tahrirlash"}</button>
     </form>

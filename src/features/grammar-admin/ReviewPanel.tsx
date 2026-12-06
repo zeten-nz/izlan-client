@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { smallBtn, inputCls } from "@/features/notebook/ui";
+import { smallBtn, inputCls } from "@/features/staff/kit";
 import { cn } from "@/lib/cn";
 import { fmtDateTime } from "./fmt";
 import { gcall, STATUS_LABEL, type RevisionView, type RuleView } from "./gapi";
