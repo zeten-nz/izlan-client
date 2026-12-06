@@ -72,7 +72,8 @@ function run(name, url, cookie) {
     `--throttling-method=${THROTTLING}`,
   ];
   // Preloader faqat sessiyadagi birinchi tashrifda; Lighthouse har safar toza profil — haqiqiy birinchi tashrif o'lchanadi
-  const headers = { Cookie: ["izlan_locale=uz", cookie].filter(Boolean).join("; ") };
+  // UI_THEME=max — Maksimalizm terisi (M8.2)
+  const headers = { Cookie: ["izlan_locale=uz", process.env.UI_THEME && `izlan_ui=${process.env.UI_THEME}`, cookie].filter(Boolean).join("; ") };
   args.push(`--extra-headers=${JSON.stringify(headers)}`);
   // Shell'siz (Windows'da shell argumentlardagi JSON/bo'shliqlarni buzadi)
   execFileSync(process.execPath, args, { stdio: "inherit", env: { ...process.env, CHROME_PATH: findChrome() } });
@@ -120,7 +121,7 @@ async function main() {
     "",
   ].join("\n");
   // To'liq ishga tushirishgina asosiy hisobotni yangilaydi
-  if (!ONLY && THROTTLING === "simulate") writeFileSync(path.join(OUT, "lighthouse.md"), md);
+  if (!ONLY && THROTTLING === "simulate") writeFileSync(path.join(OUT, process.env.UI_THEME ? `lighthouse-${process.env.UI_THEME}.md` : "lighthouse.md"), md);
   console.log(md);
 }
 
