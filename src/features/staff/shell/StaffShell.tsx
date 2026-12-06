@@ -56,14 +56,14 @@ function SideItem({ item, pathname, count }: { item: StaffNavItem; pathname: str
         href={item.href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex h-11 items-center gap-3 rounded-[12px] px-3 text-body font-medium transition-colors",
+          "flex min-h-11 items-center gap-3 rounded-[12px] px-3 py-1.5 text-body font-medium leading-tight transition-colors",
           active
             ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-inset ring-brand-200 max:bg-brand-300 max:font-bold max:text-fg max:shadow-[inset_6px_0_0_var(--color-fg)] max:ring-0"
             : "text-fg-muted hover:bg-surface-2 hover:text-fg max:text-fg max:hover:bg-brand-100",
         )}
       >
         <Icon name={item.icon} size={22} filled={active} className={active ? "text-brand-700 max:text-fg" : undefined} />
-        <span className="min-w-0 truncate">{t(item.id)}</span>
+        <span className="min-w-0 break-words">{t(item.id)}</span>
         <Count n={count} />
       </Link>
     </li>

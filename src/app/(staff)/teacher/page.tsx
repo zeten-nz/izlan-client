@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { StaffLoading } from "@/features/staff/ui";
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
@@ -49,7 +50,7 @@ async function Teacher() {
 
 export default function TeacherPage() {
   return (
-    <Suspense fallback={<div className="label grid min-h-[50vh] place-items-center">Yuklanmoqda...</div>}>
+    <Suspense fallback={<StaffLoading />}>
       <Teacher />
     </Suspense>
   );

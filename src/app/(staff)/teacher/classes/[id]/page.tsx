@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { StaffLoading } from "@/features/staff/ui";
 import { TeacherClassDetailView } from "@/features/classroom/TeacherClassDetail";
 import type { TeacherClassDetail } from "@/features/classroom/types";
 import { apiGet } from "@/server/api";
@@ -22,7 +23,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
 
 export default function Page({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<div className="label grid min-h-[50vh] place-items-center">Yuklanmoqda...</div>}>
+    <Suspense fallback={<StaffLoading />}>
       <Content params={params} />
     </Suspense>
   );
