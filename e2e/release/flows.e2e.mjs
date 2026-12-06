@@ -58,6 +58,8 @@ const incomeIds = [];
 
 async function localeSwitch(browser) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "uz-UZ" });
+  // Maksimalizm M8.3: UI_THEME=max — shu oqim Maksimalizm terisida (izlan_ui cookie → <html data-theme>)
+  if (process.env.UI_THEME) await ctx.addCookies([{ name: "izlan_ui", value: process.env.UI_THEME, url: BASE }]);
   const page = await ctx.newPage();
   try {
     await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
@@ -90,6 +92,8 @@ async function main() {
     });
     userId = u.id;
     const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, locale: "uz-UZ" });
+    // Maksimalizm M8.3: UI_THEME=max — shu oqim Maksimalizm terisida (izlan_ui cookie → <html data-theme>)
+    if (process.env.UI_THEME) await ctx.addCookies([{ name: "izlan_ui", value: process.env.UI_THEME, url: BASE }]);
     await ctx.addCookies([{ name: "izlan_locale", value: "uz", url: BASE }]);
     await ctx.addInitScript(() => {
       try {

@@ -45,6 +45,8 @@ let userId = null;
 async function main() {
   const browser = await chromium.launch({ executablePath: findChrome() });
   const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, locale: "uz-UZ" });
+  // Maksimalizm M8.3: UI_THEME=max — shu oqim Maksimalizm terisida (izlan_ui cookie → <html data-theme>)
+  if (process.env.UI_THEME) await ctx.addCookies([{ name: "izlan_ui", value: process.env.UI_THEME, url: BASE }]);
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
