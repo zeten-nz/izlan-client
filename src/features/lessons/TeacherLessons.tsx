@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -99,6 +100,8 @@ const presentHref = (l: LessonRow) => `/teacher/lessons/${l.id}/present${l.publi
 
 /** Ustoz: Darslarim (U3.1) — bitta asosiy amal "Yangi dars", qidiruv + holat chiplari, qatorda 2 amal + "⋯". */
 export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: LessonRow[]; directions: CatalogDirection[]; canCatalog: boolean }) {
+  const t = useTranslations("staff.lessons");
+  const tc = useTranslations("staff.common");
   const router = useRouter();
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState<Filters>(() => readFilters(new URLSearchParams(searchParams.toString())));
@@ -140,11 +143,11 @@ export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: L
 
   const act = async (l: LessonRow, what: "duplicate" | "unpublish" | "delete") => {
     if (what === "delete") {
-      const ok = await ask({ title: "Dars o'chirilsinmi?", text: `"${l.title}" butunlay o'chiriladi. Buni qaytarib bo'lmaydi.`, confirm: "O'chirish", danger: true });
+      const ok = await ask({ title: t("deleteAsk"), text: t("deleteText", { title: l.title }), confirm: t("delete"), danger: true });
       if (!ok) return;
     }
     if (what === "unpublish") {
-      const ok = await ask({ title: "Nashrdan olinsinmi?", text: "O'quvchilar bu darsni ko'rmay qoladi. Qoralama saqlanadi, keyin qayta nashr qilishingiz mumkin.", confirm: "Nashrdan olish" });
+      const ok = await ask({ title: t("unpubAsk"), text: t("unpubText"), confirm: t("unpub") });
       if (!ok) return;
     }
     setBusy(l.id);
@@ -152,7 +155,7 @@ export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: L
     setBusy(null);
     if (!r.ok) toast.error(r.message);
     else {
-      toast.success(what === "delete" ? "Dars o'chirildi" : what === "duplicate" ? "Nusxa yaratildi" : "Dars nashrdan olindi");
+      toast.success(what === "delete" ? t("deleted") : what === "duplicate" ? t("duplicated") : t("unpublished"));
       router.refresh();
     }
   };
@@ -160,18 +163,18 @@ export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: L
   return (
     <StaffPage>
       <PageHeader
-        title="Darslarim"
-        description="Dars yarating, tahrirlang va sinfda doskada ko'rsating."
+        title={t("title")}
+        description={t("description")}
         actions={
           <>
             <Button variant="secondary" asChild>
               <Link href="/teacher/library">
                 <Icon name="library" size={20} />
-                Kutubxona
+                {t("library")}
               </Link>
             </Button>
             <Button iconLeft="plus" onClick={() => setCreateOpen(true)} data-testid="new-lesson">
-              Yangi dars
+              {t("newLesson")}
             </Button>
           </>
         }
@@ -183,28 +186,28 @@ export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: L
       {lessons.length === 0 ? (
         <EmptyState
           icon="lesson"
-          title="Hali dars yo'q"
-          text="Birinchi darsingizni shablondan yarating yoki kutubxonadagi tayyor darsdan nusxa oling."
+          title={t("emptyTitle")}
+          text={t("emptyText")}
           action={
             <Button iconLeft="plus" onClick={() => setCreateOpen(true)}>
-              Yangi dars
+              {t("newLesson")}
             </Button>
           }
         />
       ) : (
         <>
-          <section aria-label="Qidiruv va filtr" className="space-y-3">
+          <section aria-label={t("filterAria")} className="space-y-3">
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
-              <SearchInput label="Darslar ichidan qidirish" placeholder="Dars yoki mavzu nomi…" value={filters.q} onChange={(e) => update({ q: e.target.value })} className="md:max-w-sm md:flex-1" />
+              <SearchInput label={t("searchLabel")} placeholder={t("searchPh")} value={filters.q} onChange={(e) => update({ q: e.target.value })} className="md:max-w-sm md:flex-1" />
               <div className="flex min-w-0 items-center gap-2">
                 <ChipGroup
-                  label="Holati"
+                  label={t("status")}
                   value={filters.status}
                   onChange={(status) => update({ status })}
                   options={[
-                    { value: "all", label: `Hammasi · ${lessons.length}` },
-                    { value: "published", label: `Nashr · ${counts.published}` },
-                    { value: "draft", label: `Qoralama · ${counts.draft}` },
+                    { value: "all", label: t("allN", { n: lessons.length }) },
+                    { value: "published", label: t("pubN", { n: counts.published }) },
+                    { value: "draft", label: t("draftN", { n: counts.draft }) },
                   ]}
                   className="min-w-0"
                 />
@@ -219,57 +222,57 @@ export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: L
                   )}
                 >
                   <Icon name="filter" size={18} />
-                  Filtr
+                  {t("filter")}
                   {extraCount ? <span className="inline-grid size-5 place-items-center rounded-full bg-fg text-caption text-fg-inverse max:rounded-none">{extraCount}</span> : null}
                 </button>
               </div>
             </div>
             {moreFilters && (
               <div id="lesson-more-filters" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <SelectField compact label="Yo'nalish" value={filters.dir} onChange={(e) => update({ dir: e.target.value, level: "", topic: "" })}>
-                  <option value="">Hammasi</option>
+                <SelectField compact label={t("direction")} value={filters.dir} onChange={(e) => update({ dir: e.target.value, level: "", topic: "" })}>
+                  <option value="">{tc("all")}</option>
                   {directions.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.title}
                     </option>
                   ))}
                 </SelectField>
-                <SelectField compact label="Daraja" value={filters.level} disabled={!filters.dir} onChange={(e) => update({ level: e.target.value, topic: "" })}>
-                  <option value="">Hammasi</option>
+                <SelectField compact label={t("level")} value={filters.level} disabled={!filters.dir} onChange={(e) => update({ level: e.target.value, topic: "" })}>
+                  <option value="">{tc("all")}</option>
                   {fLevels.map((l) => (
                     <option key={l.id} value={l.id}>
                       {l.code} · {l.title}
                     </option>
                   ))}
                 </SelectField>
-                <SelectField compact label="Mavzu" value={filters.topic} disabled={!filters.level} onChange={(e) => update({ topic: e.target.value })}>
-                  <option value="">Hammasi</option>
-                  {fTopics.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.ord}. {t.title}
+                <SelectField compact label={t("topic")} value={filters.topic} disabled={!filters.level} onChange={(e) => update({ topic: e.target.value })}>
+                  <option value="">{tc("all")}</option>
+                  {fTopics.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.ord}. {x.title}
                     </option>
                   ))}
                 </SelectField>
-                <SelectField compact label="Tartib" value={filters.sort} onChange={(e) => update({ sort: e.target.value as Sort })}>
-                  <option value="course">Dastur bo&apos;yicha</option>
-                  <option value="recent">Oxirgi o&apos;zgarish</option>
+                <SelectField compact label={t("sort")} value={filters.sort} onChange={(e) => update({ sort: e.target.value as Sort })}>
+                  <option value="course">{t("sortCourse")}</option>
+                  <option value="recent">{t("sortRecent")}</option>
                 </SelectField>
               </div>
             )}
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
               <p className="text-small text-fg-muted" aria-live="polite">
-                {filtered.length === lessons.length ? `${lessons.length} ta dars` : `${lessons.length} tadan ${filtered.length} tasi topildi`}
+                {filtered.length === lessons.length ? t("count", { n: lessons.length }) : t("found", { total: lessons.length, n: filtered.length })}
               </p>
               {hasFilter ? (
                 <Button variant="ghost" size="sm" className="h-11" onClick={() => update({ q: "", dir: "", level: "", topic: "", status: "all" })}>
-                  Filtrni tozalash
+                  {t("clear")}
                 </Button>
               ) : null}
             </div>
           </section>
 
           {filtered.length === 0 ? (
-            <EmptyState icon="search" title="Hech narsa topilmadi" text="Qidiruv so'zini yoki filtrni o'zgartiring." className="mt-4" />
+            <EmptyState icon="search" title={t("notFound")} text={t("notFoundText")} className="mt-4" />
           ) : (
             <ul className="mt-2 space-y-3">
               {visible.map((l) => (
@@ -288,31 +291,31 @@ export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: L
                       {l.topic.directionTitle} · {l.topic.levelCode} · {l.topic.title}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      <Badge tone={l.published ? "success" : "neutral"}>{l.published ? "Nashr qilingan" : "Qoralama"}</Badge>
-                      {canCatalog ? <Badge tone={l.scope === "CATALOG" ? "accent" : "neutral"}>{l.scope === "CATALOG" ? "Izlan dasturi" : "Sinf darsi"}</Badge> : null}
+                      <Badge tone={l.published ? "success" : "neutral"}>{l.published ? t("published") : t("draft")}</Badge>
+                      {canCatalog ? <Badge tone={l.scope === "CATALOG" ? "accent" : "neutral"}>{l.scope === "CATALOG" ? t("catalog") : t("classLesson")}</Badge> : null}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Button asChild variant="secondary" size="sm" className="h-11 flex-1 px-4 sm:flex-none">
                       <Link href={`/teacher/lessons/${l.id}`}>
                         <Icon name="edit" size={16} />
-                        Tahrirlash
+                        {t("edit")}
                       </Link>
                     </Button>
                     <Button asChild variant="ghost" size="sm" className="h-11 flex-1 px-4 sm:flex-none">
                       <Link href={presentHref(l)}>
                         <Icon name="present" size={16} />
-                        Sinfda ko&apos;rsatish
+                        {t("present")}
                       </Link>
                     </Button>
                     <ActionMenu
-                      label={`"${l.title}" — boshqa amallar`}
+                      label={t("more", { title: l.title })}
                       items={[
-                        { label: "Mavzu testi", icon: "test", href: `/teacher/quiz/${l.topic.id}` },
-                        { label: "Nusxa olish", icon: "copy", onSelect: () => void act(l, "duplicate"), disabled: busy === l.id },
-                        ...(l.published ? [{ label: "Nashrdan olish", icon: "unpublish" as const, onSelect: () => void act(l, "unpublish"), disabled: busy === l.id }] : []),
+                        { label: t("quiz"), icon: "test", href: `/teacher/quiz/${l.topic.id}` },
+                        { label: t("duplicate"), icon: "copy", onSelect: () => void act(l, "duplicate"), disabled: busy === l.id },
+                        ...(l.published ? [{ label: t("unpub"), icon: "unpublish" as const, onSelect: () => void act(l, "unpublish"), disabled: busy === l.id }] : []),
                         "separator",
-                        { label: "O'chirish", icon: "trash", danger: true, onSelect: () => void act(l, "delete"), disabled: busy === l.id },
+                        { label: t("delete"), icon: "trash", danger: true, onSelect: () => void act(l, "delete"), disabled: busy === l.id },
                       ]}
                     />
                   </div>
@@ -342,6 +345,8 @@ function CreateLessonDialog({
   directions: CatalogDirection[];
   canCatalog: boolean;
 }) {
+  const t = useTranslations("staff.lessons");
+  const tc = useTranslations("staff.common");
   const router = useRouter();
   const [dirId, setDirId] = useState(directions[0]?.id ?? "");
   const levels = useMemo(() => directions.find((d) => d.id === dirId)?.levels ?? [], [directions, dirId]);
@@ -357,7 +362,7 @@ function CreateLessonDialog({
   const create = async () => {
     setBusy(true);
     setError(null);
-    const doc = LESSON_TEMPLATES.find((t) => t.id === template)?.build() ?? null;
+    const doc = LESSON_TEMPLATES.find((x) => x.id === template)?.build() ?? null;
     const r = await apiPost<{ id: string }>("/staff/lessons", { topicId, title, ...(doc ? { doc } : {}), ...(canCatalog ? { scope } : {}) });
     if (r.ok) router.push(`/teacher/lessons/${r.data.id}`);
     else {
@@ -367,7 +372,7 @@ function CreateLessonDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Yangi dars" description="Mavzuni va shablonni tanlang — keyin muharrirda to'ldirasiz." className="max-h-[92dvh] max-w-xl overflow-y-auto">
+    <Dialog open={open} onOpenChange={onOpenChange} title={t("newLesson")} description={t("newDesc")} className="max-h-[92dvh] max-w-xl overflow-y-auto">
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -377,7 +382,7 @@ function CreateLessonDialog({
       >
         <div className="grid gap-3 sm:grid-cols-3">
           <SelectField
-            label="Yo'nalish"
+            label={t("direction")}
             value={dirId}
             onChange={(e) => {
               const d = directions.find((x) => x.id === e.target.value);
@@ -393,7 +398,7 @@ function CreateLessonDialog({
             ))}
           </SelectField>
           <SelectField
-            label="Daraja"
+            label={t("level")}
             value={levelId}
             onChange={(e) => {
               setLevelId(e.target.value);
@@ -406,33 +411,33 @@ function CreateLessonDialog({
               </option>
             ))}
           </SelectField>
-          <SelectField label="Mavzu" value={topicId} onChange={(e) => setTopicId(e.target.value)}>
-            {topics.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.ord}. {t.title}
+          <SelectField label={t("topic")} value={topicId} onChange={(e) => setTopicId(e.target.value)}>
+            {topics.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.ord}. {x.title}
               </option>
             ))}
           </SelectField>
         </div>
 
         <fieldset>
-          <legend className="mb-1.5 text-small font-semibold">Shablon</legend>
+          <legend className="mb-1.5 text-small font-semibold">{t("template")}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
-            {LESSON_TEMPLATES.map((t, i) => {
-              const on = template === t.id;
+            {LESSON_TEMPLATES.map((x, i) => {
+              const on = template === x.id;
               return (
                 <label
-                  key={t.id}
+                  key={x.id}
                   className={cn(
                     "flex min-h-11 cursor-pointer gap-3 rounded-[14px] p-3 ring-1 ring-inset transition-colors max:rounded-none max:border-2 max:border-fg max:ring-0",
                     on ? "bg-brand-50 ring-2 ring-brand-500 max:bg-brand-300 max:shadow-[3px_3px_0_0_var(--color-fg)]" : "ring-line hover:bg-surface-2",
                   )}
                 >
-                  <input type="radio" name="lesson-template" className="sr-only" checked={on} onChange={() => setTemplate(t.id)} />
+                  <input type="radio" name="lesson-template" className="sr-only" checked={on} onChange={() => setTemplate(x.id)} />
                   <Icon name={TPL_ICON[i % TPL_ICON.length]} size={20} className={on ? "text-brand-700 max:text-fg" : "text-fg-muted"} />
                   <span className="min-w-0">
-                    <span className="block text-small font-semibold">{t.label}</span>
-                    <span className="mt-0.5 block text-caption leading-snug text-fg-muted">{t.hint}</span>
+                    <span className="block text-small font-semibold">{t(`tpl.${x.id}.label`)}</span>
+                    <span className="mt-0.5 block text-caption leading-snug text-fg-muted">{t(`tpl.${x.id}.hint`)}</span>
                   </span>
                 </label>
               );
@@ -441,22 +446,22 @@ function CreateLessonDialog({
         </fieldset>
 
         {canCatalog ? (
-          <SelectField label="Kimga" value={scope} onChange={(e) => setScope(e.target.value as "CLASS" | "CATALOG")}>
-            <option value="CLASS">Faqat sinflarim (o&apos;quvchilarim)</option>
-            <option value="CATALOG">Izlan dasturi (hamma o&apos;quvchilar)</option>
+          <SelectField label={t("whom")} value={scope} onChange={(e) => setScope(e.target.value as "CLASS" | "CATALOG")}>
+            <option value="CLASS">{t("whomClass")}</option>
+            <option value="CATALOG">{t("whomCatalog")}</option>
           </SelectField>
         ) : null}
 
-        <Field label="Dars nomi" placeholder="Masalan: Present Simple — kundalik ishlar" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} required />
+        <Field label={t("name")} placeholder={t("namePh")} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} required />
 
         <FormAlert>{error}</FormAlert>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tc("cancel")}
           </Button>
           <Button type="submit" iconRight="arrow-right" loading={busy} disabled={!topicId || !title.trim()}>
-            Yaratish
+            {t("create")}
           </Button>
         </div>
       </form>

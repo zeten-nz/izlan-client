@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/icons/Icon";
@@ -35,6 +36,7 @@ const iconBtn =
  * amallar paneli. Saqlash/nashr serverda tekshiriladi (vakolat, tuzilma). Natija hisobi o'quvchi tomonda emas.
  */
 export function QuizEditor({ data }: { data: EditorData }) {
+  const t = useTranslations("staff.quiz");
   const [title, setTitle] = useState(data.quiz?.title ?? `${data.topic.title}: test`);
   const [qs, setQs] = useState<Q[]>(data.quiz?.draft?.questions?.length ? data.quiz.draft.questions : [blank(), blank(), blank()]);
   const [rev, setRev] = useState<number | undefined>(data.quiz?.draft?.rev);
@@ -55,7 +57,7 @@ export function QuizEditor({ data }: { data: EditorData }) {
     if (r.ok) {
       setRev(r.data.rev);
       setDirty(false);
-      if (!quiet) toast.success("Qoralama saqlandi");
+      if (!quiet) toast.success(t("saved"));
       return true;
     }
     toast.error(r.message);
@@ -69,19 +71,19 @@ export function QuizEditor({ data }: { data: EditorData }) {
     setBusy(null);
     if (r.ok) {
       setPublished({ publishedAt: new Date().toISOString(), count: r.data.count });
-      toast.success(`Nashr qilindi (${r.data.count} ta savol)`);
+      toast.success(t("published", { n: r.data.count }));
     } else toast.error(r.message);
   }
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2" aria-live="polite">
-        {published ? <Badge tone="success" icon="check">Nashrda: {published.count} ta savol</Badge> : <Badge>Hali nashr qilinmagan</Badge>}
-        {dirty ? <Badge tone="warning">Saqlanmagan o&apos;zgarishlar</Badge> : rev !== undefined ? <Badge>Qoralama saqlangan</Badge> : null}
+        {published ? <Badge tone="success" icon="check">{t("inPub", { n: published.count })}</Badge> : <Badge>{t("notPub")}</Badge>}
+        {dirty ? <Badge tone="warning">{t("dirty")}</Badge> : rev !== undefined ? <Badge>{t("draftSaved")}</Badge> : null}
       </div>
 
       <Field
-        label="Test nomi"
+        label={t("name")}
         value={title}
         maxLength={120}
         onChange={(e) => {
@@ -94,15 +96,15 @@ export function QuizEditor({ data }: { data: EditorData }) {
         {qs.map((q, i) => (
           <li key={q.id} className="rounded-card bg-surface p-4 shadow-card ring-1 ring-inset ring-line/70 sm:p-5 max:border-[3px] max:border-fg max:ring-0">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-h2">{i + 1}-savol</span>
-              <button type="button" className={iconBtn} aria-label={`${i + 1}-savolni o'chirish`} onClick={() => edit((a) => a.filter((_, k) => k !== i))} disabled={qs.length <= 1}>
+              <span className="text-h2">{t("qN", { n: i + 1 })}</span>
+              <button type="button" className={iconBtn} aria-label={t("delQ", { n: i + 1 })} onClick={() => edit((a) => a.filter((_, k) => k !== i))} disabled={qs.length <= 1}>
                 <Icon name="trash" size={18} />
               </button>
             </div>
             <div className="mt-3 space-y-4">
-              <Field label="Savol matni" value={q.text} maxLength={500} onChange={(e) => patch(i, { text: e.target.value })} />
+              <Field label={t("qText")} value={q.text} maxLength={500} onChange={(e) => patch(i, { text: e.target.value })} />
               <fieldset>
-                <legend className="mb-1.5 text-small font-semibold">Variantlar — to&apos;g&apos;risini belgilang</legend>
+                <legend className="mb-1.5 text-small font-semibold">{t("options")}</legend>
                 <div className="space-y-2">
                   {q.options.map((o, k) => {
                     const right = q.correctId === o.id;
@@ -117,7 +119,7 @@ export function QuizEditor({ data }: { data: EditorData }) {
                           <input
                             type="radio"
                             name={`correct-${q.id}`}
-                            aria-label={`${k + 1}-variant to'g'ri`}
+                            aria-label={t("optCorrect", { n: k + 1 })}
                             className="sr-only"
                             checked={right}
                             onChange={() => patch(i, { correctId: o.id })}
@@ -128,15 +130,15 @@ export function QuizEditor({ data }: { data: EditorData }) {
                           className={cn(V2_FIELD.input, "h-11 min-w-0 rounded-[12px]", right && "ring-2 ring-success max:shadow-[4px_4px_0_0_var(--color-success)]")}
                           value={o.text}
                           maxLength={200}
-                          aria-label={`${k + 1}-variant`}
-                          placeholder={`${k + 1}-variant`}
+                          aria-label={t("opt", { n: k + 1 })}
+                          placeholder={t("opt", { n: k + 1 })}
                           onChange={(e) => patch(i, { options: q.options.map((x, j) => (j === k ? { ...x, text: e.target.value } : x)) })}
                         />
                         <button
                           type="button"
                           className={iconBtn}
                           disabled={q.options.length <= 2}
-                          aria-label={`${k + 1}-variantni o'chirish`}
+                          aria-label={t("delOpt", { n: k + 1 })}
                           onClick={() => {
                             const options = q.options.filter((_, j) => j !== k);
                             patch(i, { options, correctId: options.some((x) => x.id === q.correctId) ? q.correctId : options[0].id });
@@ -156,7 +158,7 @@ export function QuizEditor({ data }: { data: EditorData }) {
                     iconLeft="plus"
                     onClick={() => patch(i, { options: [...q.options, { id: `o${Math.random().toString(36).slice(2, 7)}`, text: "" }] })}
                   >
-                    Variant qo&apos;shish
+                    {t("addOpt")}
                   </Button>
                 )}
               </fieldset>
@@ -166,16 +168,16 @@ export function QuizEditor({ data }: { data: EditorData }) {
       </ol>
 
       <Button variant="secondary" block iconLeft="plus" disabled={qs.length >= 30} onClick={() => edit((a) => [...a, blank()])}>
-        Savol qo&apos;shish
+        {t("addQ")}
       </Button>
-      <p className="text-small text-fg-muted">Nashr uchun kamida 3 ta savol kerak (ko&apos;pi bilan 30).</p>
+      <p className="text-small text-fg-muted">{t("limits")}</p>
 
       <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 -mx-4 flex gap-2 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur lg:bottom-4 lg:mx-0 lg:rounded-card lg:border lg:px-4 max:border-t-[3px] max:border-fg max:bg-canvas lg:max:border-[3px]">
         <Button variant="secondary" className="flex-1 sm:flex-none" loading={busy === "save"} disabled={busy !== null} onClick={() => void save()}>
-          Saqlash
+          {t("save")}
         </Button>
         <Button className="flex-1 sm:ml-auto sm:flex-none" loading={busy === "publish"} disabled={busy !== null} onClick={() => void publish()}>
-          Nashr qilish
+          {t("publish")}
         </Button>
       </div>
     </div>

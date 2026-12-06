@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui-v2";
@@ -9,17 +10,11 @@ import { Panel } from "@/features/staff/ui";
 import { cn } from "@/lib/cn";
 import { fmtDateTime } from "./fmt";
 import { ResultMsg } from "./ReleasePanel";
-import { gcall, STATUS_LABEL, STATUS_TONE, type RevisionView, type RuleView } from "./gapi";
+import { gcall, STATUS_TONE, type RevisionView, type RuleView } from "./gapi";
 
 type Event = { id: string; action: string; fromStatus: string | null; toStatus: string | null; note: string | null; actorId: string | null; createdAt: string };
 
-const CHECKS = [
-  ["grammar", "Grammatik tushuntirish to'g'ri"],
-  ["examples", "Misollar to'g'ri va tabiiy"],
-  ["translations", "Tarjimalar to'g'ri"],
-  ["level", "Daraja mos"],
-  ["license", "Manba va litsenziya tekshirildi"],
-] as const;
+const CHECKS = ["grammar", "examples", "translations", "level", "license"] as const;
 
 const FIELDS = ["title", "summary", "body", "formulas", "examples", "exceptions", "commonMistakes", "blocks", "keywords", "sources", "related"] as const;
 
@@ -34,6 +29,8 @@ function diffFields(prev: Record<string, unknown> | null, cur: Record<string, un
 
 /** Admin: ko'rib chiqish (diff, checklist, tasdiqlash/tuzatish/rad), yashirish, nafaqa, yangi revision, tarix, foydalanish. */
 export function ReviewPanel({ rule, revision }: { rule: RuleView; revision: RevisionView }) {
+  const t = useTranslations("staff.grammar.review");
+  const tg = useTranslations("staff.grammar");
   const router = useRouter();
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState("");
@@ -44,7 +41,7 @@ export function ReviewPanel({ rule, revision }: { rule: RuleView; revision: Revi
 
   const prevApproved = rule.revisions.filter((r) => r.status === "APPROVED" && r.id !== revision.id).sort((a, b) => b.revisionNo - a.revisionNo)[0] ?? null;
   const diff = diffFields(prevApproved?.content ?? null, revision.content);
-  const allChecked = CHECKS.every(([k]) => checks[k]);
+  const allChecked = CHECKS.every((k) => checks[k]);
   const open = rule.revisions.some((r) => ["DRAFT", "IN_REVIEW", "CHANGES_REQUESTED"].includes(r.status));
 
   useEffect(() => {
@@ -58,7 +55,7 @@ export function ReviewPanel({ rule, revision }: { rule: RuleView; revision: Revi
     const res = await gcall<{ selfApproved?: boolean }>(method, path, body);
     setBusy(null);
     if (res.ok) {
-      setMsg({ tone: "ok", text: "Bajarildi" + (res.data?.selfApproved ? " (o'zi tasdiqlagan deb belgilandi)" : "") });
+      setMsg({ tone: "ok", text: res.data?.selfApproved ? t("doneSelf") : t("done") });
       if (after === "refresh") router.refresh();
     } else setMsg({ tone: "err", text: res.message + (res.issues.length ? `: ${res.issues.map((i) => i.message).join("; ")}` : "") });
   }
@@ -69,13 +66,13 @@ export function ReviewPanel({ rule, revision }: { rule: RuleView; revision: Revi
   };
 
   return (
-    <aside className="space-y-5" aria-label="Ko'rib chiqish" data-testid="review-panel">
+    <aside className="space-y-5" aria-label={t("aria")} data-testid="review-panel">
       {revision.status === "IN_REVIEW" && (
-        <Panel title="Ko'rib chiqish" tone="brand">
-          <p className="text-small text-fg-muted max:text-fg">Tasdiqlash faqat shu revisionni TASDIQLANGAN qiladi. O&apos;quvchiga ko&apos;rinishi uchun alohida release kerak.</p>
+        <Panel title={t("title")} tone="brand">
+          <p className="text-small text-fg-muted max:text-fg">{t("intro")}</p>
 
-          <h3 className="mt-4 text-small font-semibold">Farq {prevApproved ? `(v${prevApproved.revisionNo} → v${revision.revisionNo})` : "(yangi qoida)"}</h3>
-          {diff.length === 0 ? <p className="mt-1 text-small text-fg-muted">O&apos;zgarish yo&apos;q</p> : (
+          <h3 className="mt-4 text-small font-semibold">{prevApproved ? t("diff", { from: prevApproved.revisionNo, to: revision.revisionNo }) : t("diffNew")}</h3>
+          {diff.length === 0 ? <p className="mt-1 text-small text-fg-muted">{t("noDiff")}</p> : (
             <ul className="mt-2 space-y-2">
               {diff.map((d) => (
                 <li key={d.field}>
@@ -90,38 +87,38 @@ export function ReviewPanel({ rule, revision }: { rule: RuleView; revision: Revi
           )}
 
           <fieldset className="mt-4">
-            <legend className="text-small font-semibold">Tekshiruv ro&apos;yxati</legend>
-            {CHECKS.map(([k, label]) => (
+            <legend className="text-small font-semibold">{t("checklist")}</legend>
+            {CHECKS.map((k) => (
               <div key={k} className="mt-1">
-                <Checkbox label={label} checked={!!checks[k]} onChange={(e) => setChecks({ ...checks, [k]: e.target.checked })} />
+                <Checkbox label={t(`check.${k}`)} checked={!!checks[k]} onChange={(e) => setChecks({ ...checks, [k]: e.target.checked })} />
               </div>
             ))}
           </fieldset>
           <label className="mt-4 block">
-            <span className="text-small font-semibold">Izoh (tuzatish/rad uchun majburiy)</span>
+            <span className="text-small font-semibold">{t("note")}</span>
             <textarea className={cn(inputCls, "mt-1")} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
           <div className="mt-4 flex flex-wrap gap-2">
             <button className={primaryBtn} disabled={!allChecked || busy !== null} data-testid="approve"
               onClick={() => void run("approve", "POST", `/admin/grammar/revisions/${revision.id}/approve`, { contentHash: revision.contentHash, checks, note: note || undefined })}>
-              Tasdiqlash
+              {t("approve")}
             </button>
             <button className={smallBtn} disabled={!note.trim() || busy !== null} data-testid="request-changes"
               onClick={() => void run("rc", "POST", `/admin/grammar/revisions/${revision.id}/request-changes`, { note })}>
-              Tuzatish so&apos;rash
+              {t("requestChanges")}
             </button>
             <button className={smallBtn} disabled={!note.trim() || busy !== null} data-testid="reject"
               onClick={() => void run("rj", "POST", `/admin/grammar/revisions/${revision.id}/reject`, { note })}>
-              Rad etish
+              {t("reject")}
             </button>
           </div>
           {revision.authorId && (
-            <p className="mt-3 text-small text-fg-muted max:text-fg">Muallif: {revision.authorLabel ?? revision.authorId}. Admin o&apos;zi yozganini tasdiqlasa, bu &laquo;o&apos;zi tasdiqlagan&raquo; deb belgilanadi va auditga yoziladi.</p>
+            <p className="mt-3 text-small text-fg-muted max:text-fg">{t("authorNote", { author: revision.authorLabel ?? revision.authorId })}</p>
           )}
         </Panel>
       )}
 
-      <Panel title="Boshqaruv">
+      <Panel title={t("manage")}>
         <div className="flex flex-wrap gap-2">
           {revision.status === "APPROVED" && !open && rule.state === "OPEN" && (
             <button className={smallBtn} disabled={busy !== null} data-testid="new-revision"
@@ -132,41 +129,41 @@ export function ReviewPanel({ rule, revision }: { rule: RuleView; revision: Revi
                 if (res.ok) router.refresh();
                 else setMsg({ tone: "err", text: res.message });
               })()}>
-              Yangi revision ochish
+              {t("newRevision")}
             </button>
           )}
           {rule.state === "OPEN" && (
             rule.hidden ? (
-              <button className={smallBtn} disabled={busy !== null} onClick={() => { const r = reason("Qayta ko'rsatish sababi:"); if (r) void run("unhide", "POST", `/admin/grammar/rules/${rule.id}/unhide`, { reason: r }); }}>Qayta ko&apos;rsatish</button>
+              <button className={smallBtn} disabled={busy !== null} onClick={() => { const r = reason(t("unhideAsk")); if (r) void run("unhide", "POST", `/admin/grammar/rules/${rule.id}/unhide`, { reason: r }); }}>{t("unhide")}</button>
             ) : (
-              <button className={dangerBtn} disabled={busy !== null} data-testid="hide" onClick={() => { const r = reason("Yashirish sababi (darhol o'quvchilardan olinadi):"); if (r) void run("hide", "POST", `/admin/grammar/rules/${rule.id}/hide`, { reason: r }); }}>Yashirish (kill-switch)</button>
+              <button className={dangerBtn} disabled={busy !== null} data-testid="hide" onClick={() => { const r = reason(t("hideAsk")); if (r) void run("hide", "POST", `/admin/grammar/rules/${rule.id}/hide`, { reason: r }); }}>{t("hide")}</button>
             )
           )}
           {rule.state === "OPEN" && (
             <button className={smallBtn} disabled={busy !== null} data-testid="retire" onClick={() => {
-              const r = reason("Nafaqaga chiqarish sababi (qaytarib bo'lmaydi):");
+              const r = reason(t("retireAsk"));
               if (!r) return;
-              const rep = window.prompt("Almashtiruvchi qoida ID (bo'sh qoldirish mumkin):")?.trim() || null;
+              const rep = window.prompt(t("replacedAsk"))?.trim() || null;
               void (async () => {
                 setBusy("retire");
                 const res = await gcall("POST", `/admin/grammar/rules/${rule.id}/retire`, { reason: r, replacedById: rep });
-                if (!res.ok && res.status === 409 && res.body?.usedBy && window.confirm(`Qoida ${(res.body.usedBy as unknown[]).length} ta darsda ishlatilmoqda. Baribir nafaqaga chiqarilsinmi?`)) {
+                if (!res.ok && res.status === 409 && res.body?.usedBy && window.confirm(t("usedConfirm", { n: (res.body.usedBy as unknown[]).length }))) {
                   const again = await gcall("POST", `/admin/grammar/rules/${rule.id}/retire`, { reason: r, replacedById: rep, acknowledgeUsage: true });
                   setBusy(null);
-                  setMsg(again.ok ? { tone: "ok", text: "Nafaqaga chiqarildi (keyingi release'da kuchga kiradi)" } : { tone: "err", text: again.message });
+                  setMsg(again.ok ? { tone: "ok", text: t("retired") } : { tone: "err", text: again.message });
                 } else {
                   setBusy(null);
-                  setMsg(res.ok ? { tone: "ok", text: "Nafaqaga chiqarildi (keyingi release'da kuchga kiradi)" } : { tone: "err", text: res.message });
+                  setMsg(res.ok ? { tone: "ok", text: t("retired") } : { tone: "err", text: res.message });
                 }
                 router.refresh();
               })();
-            }}>Nafaqaga chiqarish</button>
+            }}>{t("retire")}</button>
           )}
         </div>
         {msg && <ResultMsg msg={msg} testId="review-msg" />}
       </Panel>
 
-      <Panel title="Versiyalar">
+      <Panel title={t("versions")}>
         <ul className="space-y-1">
           {rule.revisions.map((r) => (
             <li key={r.id}>
@@ -179,19 +176,19 @@ export function ReviewPanel({ rule, revision }: { rule: RuleView; revision: Revi
                 href={`?rev=${r.id}`}
               >
                 <span className="tabular-nums">v{r.revisionNo}</span>
-                <Badge tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</Badge>
-                {r.selfApproved && <span className="text-caption text-fg-muted">o&apos;zi tasdiqlagan</span>}
+                <Badge tone={STATUS_TONE[r.status]}>{tg(`status.${r.status}`)}</Badge>
+                {r.selfApproved && <span className="text-caption text-fg-muted">{t("selfApproved")}</span>}
               </a>
             </li>
           ))}
         </ul>
       </Panel>
 
-      <Panel title="Foydalanish">
+      <Panel title={t("usage")}>
         {usage === null ? (
-          <p className="text-small text-fg-muted">Yuklanmoqda…</p>
+          <p className="text-small text-fg-muted">{t("loading")}</p>
         ) : usage.length === 0 ? (
-          <p className="text-small text-fg-muted">Nashr qilingan darslarda ishlatilmaydi.</p>
+          <p className="text-small text-fg-muted">{t("unused")}</p>
         ) : (
           <ul className="list-disc pl-5 text-small">
             {usage.map((u) => (
@@ -201,7 +198,7 @@ export function ReviewPanel({ rule, revision }: { rule: RuleView; revision: Revi
         )}
       </Panel>
 
-      <Panel title="Hodisalar">
+      <Panel title={t("events")}>
         <ul className="max-h-72 space-y-2 overflow-auto text-small">
           {events.map((e) => (
             <li key={e.id} className="[overflow-wrap:anywhere]">
@@ -210,7 +207,7 @@ export function ReviewPanel({ rule, revision }: { rule: RuleView; revision: Revi
               {e.note ? <span className="block text-fg-muted">{e.note}</span> : null}
             </li>
           ))}
-          {events.length === 0 && <li className="text-fg-muted">Hali hodisa yo&apos;q.</li>}
+          {events.length === 0 && <li className="text-fg-muted">{t("noEvents")}</li>}
         </ul>
       </Panel>
     </aside>

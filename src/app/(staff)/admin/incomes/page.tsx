@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { IncomesManager } from "@/features/staff/IncomesManager";
 import { PageHeader, StaffLoading, StaffPage } from "@/features/staff/ui";
 import { requireRole } from "@/server/session";
 
-export const metadata: Metadata = { title: "Admin: kirimlar", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("staff.admin.incomes");
+  return { title: t("metaTitle"), robots: { index: false } };
+}
 
 async function Incomes() {
   await requireRole("ADMIN");
+  const t = await getTranslations("staff.admin.incomes");
   return (
     <StaffPage>
       <PageHeader
-        title="Kirimlar"
-        description="Kartaga tushgan pullarni kiriting — summa o'quvchining so'roviga mos kelsa, balansi darhol to'ldiriladi."
+        title={t("title")}
+        description={t("description")}
       />
       <IncomesManager />
     </StaffPage>

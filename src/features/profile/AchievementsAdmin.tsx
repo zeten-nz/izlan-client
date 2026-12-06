@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui-v2";
@@ -18,18 +19,14 @@ type Row = {
   rule: { metric: string; target: number; requirement: string } | null;
 };
 
-const METRIC: Record<string, string> = {
-  completedLessons: "Yakunlangan darslar",
-  completedTopics: "Yakunlangan mavzular",
-  quiz90Topics: "90%+ test natijali mavzular",
-  activeDays: "Faol kunlar (Asia/Tashkent)",
-};
+const METRICS = new Set(["completedLessons", "completedTopics", "quiz90Topics", "activeDays"]);
 
 /**
  * Admin: yutuqlar (docs/ustoz-admin U5.5) — kartalar to'ri: nishon, nom, shart (faqat ko'rish), egalari, faollik.
  * Qoidani admin tahrirlay olmaydi.
  */
 export function AchievementsAdmin() {
+  const t = useTranslations("staff.admin.achievements");
   const [rows, setRows] = useState<Row[]>([]);
   const [version, setVersion] = useState("");
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -58,7 +55,7 @@ export function AchievementsAdmin() {
     const res = await apiSend("PATCH", `/admin/achievements/${r.id}`, { active: !r.active });
     setBusy(null);
     if (res.ok) {
-      toast.success(r.active ? `«${r.name}» to'xtatildi` : `«${r.name}» yoqildi`);
+      toast.success(r.active ? t("stopped", { name: r.name }) : t("enabled", { name: r.name }));
       await load();
     } else toast.error(res.message);
   }
@@ -76,9 +73,9 @@ export function AchievementsAdmin() {
       {status === "ready" && (
         <>
           <p className="flex flex-wrap items-center gap-2 text-small text-fg-muted">
-            <Badge>Qoidalar versiyasi: {version}</Badge>
+            <Badge>{t("version", { v: version })}</Badge>
             <span>
-              {rows.filter((r) => r.active).length} / {rows.length} faol
+              {t("activeOf", { a: rows.filter((r) => r.active).length, n: rows.length })}
             </span>
           </p>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="achievements-grid">
@@ -95,34 +92,34 @@ export function AchievementsAdmin() {
                   <div className="min-w-0 flex-1">
                     <p className="text-body font-semibold [overflow-wrap:anywhere]">{r.name}</p>
                     <Badge tone={r.active ? "success" : "neutral"} className="mt-1">
-                      {r.active ? "Faol" : "To'xtatilgan"}
+                      {r.active ? t("active") : t("inactive")}
                     </Badge>
                   </div>
                 </div>
                 <p className="mt-3 text-small text-fg-muted [overflow-wrap:anywhere]">{r.description}</p>
                 <p className="mt-2 text-small [overflow-wrap:anywhere]">
-                  <span className="font-semibold">Shart:</span>{" "}
+                  <span className="font-semibold">{t("rule")}</span>{" "}
                   {r.rule ? (
                     <>
-                      {r.rule.requirement} · {METRIC[r.rule.metric] ?? r.rule.metric} ≥ <span className="tabular-nums">{r.rule.target}</span>
+                      {r.rule.requirement} · {METRICS.has(r.rule.metric) ? t(`metric.${r.rule.metric}`) : r.rule.metric} ≥ <span className="tabular-nums">{r.rule.target}</span>
                     </>
                   ) : (
-                    "qoida yo'q"
+                    t("noRule")
                   )}
                 </p>
                 <p className="mt-1 text-small text-fg-muted">
-                  Egalari: <span className="font-semibold tabular-nums text-fg">{r.holders}</span>
+                  {t("holders")} <span className="font-semibold tabular-nums text-fg">{r.holders}</span>
                 </p>
                 <div className="mt-auto pt-3">
                   <button type="button" className={smallBtn} disabled={busy === r.id} onClick={() => toggle(r)}>
-                    {r.active ? "To'xtatish" : "Yoqish"}
+                    {r.active ? t("stop") : t("enable")}
                   </button>
                 </div>
               </li>
             ))}
           </ul>
           <p className="mt-4 text-small text-fg-muted">
-            Shartlar serverda boshqariladi va bu yerda tahrirlanmaydi. To&apos;xtatilsa, yangi nishon berilmaydi; olinganlari qoladi.
+            {t("note")}
           </p>
         </>
       )}

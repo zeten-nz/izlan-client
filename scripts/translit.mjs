@@ -92,6 +92,8 @@ export function toCyrillic(text) {
     const rest = m.slice(core.length);
     const prevCh = all[offset - 1];
     if (prevCh && /[A-Za-z0-9]/.test(prevCh)) return m;
+    // next-intl rich-text teglari (<b>…</b>) — teg nomi lotinda qoladi, aks holda t.rich buziladi
+    if ((prevCh === "<" || (prevCh === "/" && all[offset - 2] === "<")) && all[offset + m.length] === ">") return m;
     return word(core) + rest;
   });
 }

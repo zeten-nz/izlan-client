@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { CosmeticsManager } from "@/features/profile/CosmeticsManager";
 import { PageHeader, StaffLoading, StaffPage } from "@/features/staff/ui";
 import { requireRole } from "@/server/session";
 
-export const metadata: Metadata = { title: "Admin: bezaklar", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("staff.admin.cosmetics");
+  return { title: t("metaTitle"), robots: { index: false } };
+}
 
 async function Cosmetics() {
   await requireRole("ADMIN");
+  const t = await getTranslations("staff.admin.cosmetics");
   return (
     <StaffPage>
-      <PageHeader title="Bezaklar katalogi" description="Ramka, banner, effekt va unvonlar. Bezak o'chirilmaydi: to'xtatilsa ham egalarida qoladi." />
+      <PageHeader title={t("title")} description={t("description")} />
       <CosmeticsManager />
     </StaffPage>
   );

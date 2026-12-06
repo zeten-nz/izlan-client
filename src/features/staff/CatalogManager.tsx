@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/icons/Icon";
@@ -43,8 +44,6 @@ type Direction = {
   levels: Level[];
 };
 type Tree = { maxLevels: number; directions: Direction[] };
-
-const KIND = { LANGUAGE: "Til", SUBJECT: "Fan" } as const;
 
 /** Sokin izoh (tartiblash bloklangan, faollashtirish sharti…). */
 function Callout({ children }: { children: React.ReactNode }) {
@@ -132,6 +131,8 @@ function Row({
   /** Tartib server qoidasi bilan qulflangan */
   lockedOrder?: boolean;
 }) {
+  const t = useTranslations("staff.admin.catalog");
+  const tc = useTranslations("staff.common");
   const mv = "inline-grid size-11 place-items-center rounded-[10px] text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg disabled:pointer-events-none disabled:opacity-30 max:rounded-none max:text-fg";
   const body = (
     <>
@@ -162,15 +163,15 @@ function Row({
       {/* Tartiblash butunlay taqiqlangan bo'lsa (o'quvchi izi) — strelkalar yo'q, sababi ustun tepasidagi izohda */}
       {count > 1 && !lockedOrder ? (
         <span className="flex shrink-0" title={moveBlocked ?? undefined}>
-          <button type="button" className={mv} disabled={!!moveBlocked || index === 0} onClick={() => onMove(-1)} aria-label={`${title}: yuqoriga`}>
+          <button type="button" className={mv} disabled={!!moveBlocked || index === 0} onClick={() => onMove(-1)} aria-label={t("up", { name: title })}>
             <Icon name="arrow-up" size={18} />
           </button>
-          <button type="button" className={mv} disabled={!!moveBlocked || index === count - 1} onClick={() => onMove(1)} aria-label={`${title}: pastga`}>
+          <button type="button" className={mv} disabled={!!moveBlocked || index === count - 1} onClick={() => onMove(1)} aria-label={t("down", { name: title })}>
             <Icon name="arrow-down" size={18} />
           </button>
         </span>
       ) : null}
-      <ActionMenu label={`${title}: amallar`} items={menu} />
+      <ActionMenu label={tc("actions", { name: title })} items={menu} />
     </li>
   );
 }
@@ -180,6 +181,7 @@ const Empty = ({ children }: { children: React.ReactNode }) => <p className="px-
 // ───────────── Formalar ─────────────
 
 function FormActions({ busy, disabled, submitLabel, onCancel }: { busy: boolean; disabled: boolean; submitLabel: string; onCancel: () => void }) {
+  const tc = useTranslations("staff.common");
   return (
     <div className="flex flex-wrap gap-2 pt-1">
       <button type="submit" className={primaryBtn} disabled={busy || disabled}>
@@ -187,7 +189,7 @@ function FormActions({ busy, disabled, submitLabel, onCancel }: { busy: boolean;
         {submitLabel}
       </button>
       <button type="button" className={smallBtn} onClick={onCancel}>
-        Bekor qilish
+        {tc("cancel")}
       </button>
     </div>
   );
@@ -204,6 +206,8 @@ function DirectionForm({
   onCancel: () => void;
   busy: boolean;
 }) {
+  const t = useTranslations("staff.admin.catalog");
+  const tc = useTranslations("staff.common");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [price, setPrice] = useState(initial?.monthlyPriceUzs ? String(initial.monthlyPriceUzs) : "");
   const [kind, setKind] = useState<"LANGUAGE" | "SUBJECT">(initial?.kind ?? "SUBJECT");
@@ -217,25 +221,25 @@ function DirectionForm({
         onSubmit({ title, kind, description, monthlyPriceUzs: price.trim() && Number.isFinite(n) && n > 0 ? Math.round(n) : null });
       }}
     >
-      <Field label="Yo'nalish nomi *">
-        <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} autoFocus required placeholder="Masalan: Tarix" />
+      <Field label={t("dir.fName")}>
+        <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} autoFocus required placeholder={t("dir.fNamePh")} />
       </Field>
       {!initial ? (
-        <SelectField label="Turi" value={kind} onChange={(e) => setKind(e.target.value as "LANGUAGE" | "SUBJECT")}>
-          <option value="SUBJECT">Fan</option>
-          <option value="LANGUAGE">Til</option>
+        <SelectField label={t("dir.fKind")} value={kind} onChange={(e) => setKind(e.target.value as "LANGUAGE" | "SUBJECT")}>
+          <option value="SUBJECT">{t("kind.SUBJECT")}</option>
+          <option value="LANGUAGE">{t("kind.LANGUAGE")}</option>
         </SelectField>
       ) : null}
-      <Field label="Qisqa tavsif">
+      <Field label={t("dir.fDesc")}>
         <input className={inputCls} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} />
       </Field>
       {initial ? (
-        <Field label="Oylik narx (so'm)" hint="Bo'sh yoki 0 — kurs bepul. Narx qo'yilsa har darajaning 1-mavzusidan keyingilari faqat sotib olganlarga ochiladi.">
-          <input className={cn(inputCls, "tabular-nums")} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d\s]/g, ""))} placeholder="Masalan: 29000" />
+        <Field label={t("dir.fPrice")} hint={t("dir.fPriceHint")}>
+          <input className={cn(inputCls, "tabular-nums")} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d\s]/g, ""))} placeholder={t("dir.fPricePh")} />
         </Field>
       ) : null}
-      {!initial ? <Callout>Yangi yo&apos;nalish «Tez orada» holatida yaratiladi. Daraja va mavzu qo&apos;shgach faollashtirasiz.</Callout> : null}
-      <FormActions busy={busy} disabled={!title.trim()} submitLabel={initial ? "Saqlash" : "Yo'nalish yaratish"} onCancel={onCancel} />
+      {!initial ? <Callout>{t("dir.fNewNote")}</Callout> : null}
+      <FormActions busy={busy} disabled={!title.trim()} submitLabel={initial ? tc("save") : t("dir.fCreate")} onCancel={onCancel} />
     </form>
   );
 }
@@ -251,6 +255,8 @@ function LevelForm({
   onCancel: () => void;
   busy: boolean;
 }) {
+  const t = useTranslations("staff.admin.catalog.level");
+  const tc = useTranslations("staff.common");
   const [code, setCode] = useState(initial?.code ?? "");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [summary, setSummary] = useState(initial?.summary ?? "");
@@ -265,23 +271,23 @@ function LevelForm({
       }}
     >
       <div className="grid gap-3 sm:grid-cols-[120px_1fr]">
-        <Field label="Kod *" hint="A1, 5-sinf…">
+        <Field label={t("fCode")} hint={t("fCodeHint")}>
           <input className={inputCls} value={code} onChange={(e) => setCode(e.target.value)} maxLength={12} autoFocus required />
         </Field>
-        <Field label="Daraja nomi *">
+        <Field label={t("fName")}>
           <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} required />
         </Field>
       </div>
-      <Field label="Qisqa tavsif">
+      <Field label={t("fSummary")}>
         <textarea className={inputCls} rows={2} value={summary} onChange={(e) => setSummary(e.target.value)} maxLength={300} />
       </Field>
-      <Field label="Bu darajada nimalarni qila oladi (har qatorda bittadan)">
+      <Field label={t("fCanDo")}>
         <textarea className={inputCls} rows={3} value={canDo} onChange={(e) => setCanDo(e.target.value)} />
       </Field>
-      <Field label="Lug'at / atamalar izohi">
+      <Field label={t("fVocab")}>
         <input className={inputCls} value={vocabHint} onChange={(e) => setVocabHint(e.target.value)} maxLength={200} />
       </Field>
-      <FormActions busy={busy} disabled={!code.trim() || !title.trim()} submitLabel={initial ? "Saqlash" : "Daraja qo'shish"} onCancel={onCancel} />
+      <FormActions busy={busy} disabled={!code.trim() || !title.trim()} submitLabel={initial ? tc("save") : t("fCreate")} onCancel={onCancel} />
     </form>
   );
 }
@@ -308,14 +314,6 @@ function TitleForm({ initial, label, onSubmit, onCancel, busy, submitLabel }: { 
 
 type Editing = { kind: "dir-new" } | { kind: "dir-edit" } | { kind: "level-new" } | { kind: "level-edit" } | { kind: "topic-new" } | { kind: "topic-edit"; id: string } | null;
 
-const SHEET_TITLE: Record<NonNullable<Editing>["kind"], string> = {
-  "dir-new": "Yangi yo'nalish",
-  "dir-edit": "Yo'nalishni tahrirlash",
-  "level-new": "Yangi daraja",
-  "level-edit": "Darajani tahrirlash",
-  "topic-new": "Yangi mavzu",
-  "topic-edit": "Mavzuni tahrirlash",
-};
 
 /**
  * Ta'lim tuzilmasi (docs/ustoz-admin U5.4): desktopda 3 ustunli master–detail (Yo'nalish → Daraja → Mavzu), mobilda
@@ -323,6 +321,8 @@ const SHEET_TITLE: Record<NonNullable<Editing>["kind"], string> = {
  * Biznes qoidalari server tomonda: o'quvchi izi bor elementni o'chirib/tartibini o'zgartirib bo'lmaydi.
  */
 export function CatalogManager() {
+  const t = useTranslations("staff.admin.catalog");
+  const tc = useTranslations("staff.common");
   const [tree, setTree] = useState<Tree | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = useState("");
@@ -367,7 +367,7 @@ export function CatalogManager() {
     const r = await fn();
     setBusy(false);
     if (!r.ok) {
-      setError(r.message ?? "Amalni bajarib bo'lmadi");
+      setError(r.message ?? t("actionFailed"));
       return false;
     }
     toast.success(success);
@@ -383,7 +383,7 @@ export function CatalogManager() {
     return (
       <LoadState
         status={status === "ready" ? "error" : status}
-        error={loadError || "Ma'lumotni yuklab bo'lmadi"}
+        error={loadError || t("loadFail")}
         onRetry={() => {
           setStatus("loading");
           load();
@@ -399,16 +399,16 @@ export function CatalogManager() {
   };
 
   /** O'chirish: to'siq bo'lsa — sababi ko'rsatiladi; bo'lmasa — tasdiq oynasi. */
-  const askDelete = async (blockers: string[], what: string, title: string, doDelete: () => void) => {
+  const askDelete = async (blockers: string[], blockedTitle: string, title: string, doDelete: () => void) => {
     if (blockers.length) {
       setError("");
-      setBlockedFor([`${what} hozir o'chirib bo'lmaydi:`, ...blockers]);
+      setBlockedFor([blockedTitle, ...blockers]);
       return;
     }
-    if (await ask({ title, text: "Bu amalni ortga qaytarib bo'lmaydi.", confirm: "O'chirish", danger: true })) doDelete();
+    if (await ask({ title, text: tc("irreversible"), confirm: t("delete"), danger: true })) doDelete();
   };
 
-  const busyMsg = busy ? "Kuting…" : null;
+  const busyMsg = busy ? tc("wait") : null;
   const sheetOpen = !!editing;
 
   return (
@@ -418,7 +418,7 @@ export function CatalogManager() {
         {error ? (
           <div role="alert" className="flex items-start gap-2 rounded-[14px] bg-tint-rose p-3 text-small font-semibold text-ink-rose max:rounded-none max:border-2 max:border-fg">
             <span className="min-w-0 flex-1">{error}</span>
-            <button type="button" className="-m-2 inline-grid size-11 shrink-0 place-items-center" aria-label="Yopish" onClick={() => setError("")}>
+            <button type="button" className="-m-2 inline-grid size-11 shrink-0 place-items-center" aria-label={tc("close")} onClick={() => setError("")}>
               <Icon name="close" size={18} />
             </button>
           </div>
@@ -433,20 +433,20 @@ export function CatalogManager() {
                 ))}
               </ul>
             </div>
-            <button type="button" className="-m-2 inline-grid size-11 shrink-0 place-items-center" aria-label="Yopish" onClick={() => setBlockedFor(null)}>
+            <button type="button" className="-m-2 inline-grid size-11 shrink-0 place-items-center" aria-label={tc("close")} onClick={() => setBlockedFor(null)}>
               <Icon name="close" size={18} />
             </button>
           </div>
         ) : null}
       </div>
 
-      <Sheet open={sheetOpen} onOpenChange={(o) => !o && setEditing(null)} title={editing ? SHEET_TITLE[editing.kind] : ""}>
+      <Sheet open={sheetOpen} onOpenChange={(o) => !o && setEditing(null)} title={editing ? t(`sheet.${editing.kind}`) : ""}>
         {editing?.kind === "dir-new" ? (
           <DirectionForm
             busy={busy}
             onCancel={() => setEditing(null)}
             onSubmit={(v) =>
-              run(() => apiPost<{ id: string }>(`${C}/directions`, { title: v.title, kind: v.kind, description: v.description }), "Yo'nalish yaratildi", (d) => {
+              run(() => apiPost<{ id: string }>(`${C}/directions`, { title: v.title, kind: v.kind, description: v.description }), t("dir.created"), (d) => {
                 setDirId((d as { id: string }).id);
                 setLevelId("");
                 setStep(1);
@@ -460,7 +460,7 @@ export function CatalogManager() {
             busy={busy}
             onCancel={() => setEditing(null)}
             onSubmit={(v) =>
-              run(() => apiSend("PATCH", `${C}/directions/${dir.id}`, { title: v.title, description: v.description, monthlyPriceUzs: v.monthlyPriceUzs }), "O'zgarishlar saqlandi")
+              run(() => apiSend("PATCH", `${C}/directions/${dir.id}`, { title: v.title, description: v.description, monthlyPriceUzs: v.monthlyPriceUzs }), t("changesSaved"))
             }
           />
         ) : null}
@@ -469,7 +469,7 @@ export function CatalogManager() {
             busy={busy}
             onCancel={() => setEditing(null)}
             onSubmit={(v) =>
-              run(() => apiPost<{ id: string }>(`${C}/directions/${dir.id}/levels`, v), "Daraja qo'shildi (oxiriga)", (d) => {
+              run(() => apiPost<{ id: string }>(`${C}/directions/${dir.id}/levels`, v), t("level.created"), (d) => {
                 setLevelId((d as { id: string }).id);
                 setStep(2);
               })
@@ -477,28 +477,28 @@ export function CatalogManager() {
           />
         ) : null}
         {editing?.kind === "level-edit" && level ? (
-          <LevelForm initial={level} busy={busy} onCancel={() => setEditing(null)} onSubmit={(v) => run(() => apiSend("PATCH", `${C}/levels/${level.id}`, v), "O'zgarishlar saqlandi")} />
+          <LevelForm initial={level} busy={busy} onCancel={() => setEditing(null)} onSubmit={(v) => run(() => apiSend("PATCH", `${C}/levels/${level.id}`, v), t("changesSaved"))} />
         ) : null}
         {editing?.kind === "topic-new" && level ? (
           <TitleForm
-            label="Mavzu nomi *"
-            submitLabel="Mavzu qo'shish"
+            label={t("topic.fName")}
+            submitLabel={t("topic.fCreate")}
             busy={busy}
             onCancel={() => setEditing(null)}
-            onSubmit={(t) => run(() => apiPost(`${C}/levels/${level.id}/topics`, { title: t }), "Mavzu qo'shildi (oxiriga)")}
+            onSubmit={(title) => run(() => apiPost(`${C}/levels/${level.id}/topics`, { title }), t("topic.created"))}
           />
         ) : null}
         {editing?.kind === "topic-edit" && level
           ? (() => {
-              const t = level.topics.find((x) => x.id === editing.id);
-              return t ? (
+              const tp = level.topics.find((x) => x.id === editing.id);
+              return tp ? (
                 <TitleForm
-                  initial={t.title}
-                  label="Mavzu nomi *"
-                  submitLabel="Saqlash"
+                  initial={tp.title}
+                  label={t("topic.fName")}
+                  submitLabel={tc("save")}
                   busy={busy}
                   onCancel={() => setEditing(null)}
-                  onSubmit={(title) => run(() => apiSend("PATCH", `${C}/topics/${t.id}`, { title }), "O'zgarishlar saqlandi")}
+                  onSubmit={(title) => run(() => apiSend("PATCH", `${C}/topics/${tp.id}`, { title }), t("changesSaved"))}
                 />
               ) : null;
             })()
@@ -508,27 +508,27 @@ export function CatalogManager() {
       <div className="grid items-start gap-4 lg:grid-cols-3">
         {/* ───── Yo'nalishlar ───── */}
         <Column
-          title="Yo'nalishlar"
-          meta={`${tree.directions.length} ta · fan yoki til`}
+          title={t("dir.column")}
+          meta={t("dir.meta", { n: tree.directions.length })}
           visible={step === 0}
           action={
             <Button size="sm" variant="secondary" iconLeft="plus" onClick={() => setEditing({ kind: "dir-new" })} data-testid="dir-add">
-              Yo&apos;nalish
+              {t("dir.add")}
             </Button>
           }
         >
-          {tree.directions.length === 0 ? <Empty>Hozircha yo&apos;nalish yo&apos;q.</Empty> : null}
+          {tree.directions.length === 0 ? <Empty>{t("dir.empty")}</Empty> : null}
           <ul className="space-y-1.5">
             {tree.directions.map((d, i) => (
               <Row
                 key={d.id}
                 title={d.title}
                 sub={
-                  <>
-                    {KIND[d.kind]} · {d.levels.length} daraja{d.learners ? ` · ${d.learners} o'quvchi` : ""}
-                  </>
+                  d.learners
+                    ? t("dir.subLearners", { kind: t(`kind.${d.kind}`), levels: d.levels.length, learners: d.learners })
+                    : t("dir.sub", { kind: t(`kind.${d.kind}`), levels: d.levels.length })
                 }
-                lead={<span className={cn("size-2.5 shrink-0 rounded-full max:rounded-none", d.active ? "bg-success" : "bg-line-strong")} aria-label={d.active ? "Faol" : "Tez orada"} />}
+                lead={<span className={cn("size-2.5 shrink-0 rounded-full max:rounded-none", d.active ? "bg-success" : "bg-line-strong")} aria-label={d.active ? t("active") : t("soon")} />}
                 selected={d.id === dir?.id}
                 onSelect={() => {
                   setDirId(d.id);
@@ -539,10 +539,10 @@ export function CatalogManager() {
                 index={i}
                 count={tree.directions.length}
                 moveBlocked={busyMsg}
-                onMove={(m) => run(() => apiPost(`${C}/directions/reorder`, { ids: moveIds(tree.directions.map((x) => x.id), i, m) }), "Tartib saqlandi")}
+                onMove={(m) => run(() => apiPost(`${C}/directions/reorder`, { ids: moveIds(tree.directions.map((x) => x.id), i, m) }), t("dir.reordered"))}
                 menu={[
                   {
-                    label: "Tahrirlash",
+                    label: tc("edit"),
                     icon: "edit",
                     onSelect: () => {
                       setDirId(d.id);
@@ -550,21 +550,21 @@ export function CatalogManager() {
                     },
                   },
                   {
-                    label: d.active ? "Faolsizlantirish" : "Faollashtirish",
+                    label: d.active ? t("deactivate") : t("activate"),
                     icon: d.active ? "unpublish" : "check",
                     disabled: busy || (!d.active && !d.canActivate),
                     testId: "dir-toggle",
                     onSelect: () =>
-                      void run(() => apiSend("PATCH", `${C}/directions/${d.id}`, { active: !d.active }), d.active ? "Yo'nalish «Tez orada» holatiga o'tdi" : "Yo'nalish faollashtirildi"),
+                      void run(() => apiSend("PATCH", `${C}/directions/${d.id}`, { active: !d.active }), d.active ? t("dir.deactivated") : t("dir.activated")),
                   },
                   "separator",
                   {
-                    label: "O'chirish",
+                    label: t("delete"),
                     icon: "trash",
                     danger: true,
                     onSelect: () =>
-                      void askDelete(d.deleteBlockers, `«${d.title}» yo'nalishini`, `«${d.title}» yo'nalishi o'chirilsinmi?`, () =>
-                        void run(() => apiSend("DELETE", `${C}/directions/${d.id}`), "Yo'nalish o'chirildi", () => {
+                      void askDelete(d.deleteBlockers, t("dir.blocked", { name: d.title }), t("dir.confirmDelete", { name: d.title }), () =>
+                        void run(() => apiSend("DELETE", `${C}/directions/${d.id}`), t("dir.deleted"), () => {
                           setDirId("");
                           setLevelId("");
                         }),
@@ -578,16 +578,16 @@ export function CatalogManager() {
             <div className="space-y-2 border-t border-line px-1 pt-3 max:border-t-2 max:border-fg" data-testid="dir-detail">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-body font-semibold">{dir.title}</p>
-                <Badge tone={dir.active ? "success" : "neutral"}>{dir.active ? "Faol" : "Tez orada"}</Badge>
+                <Badge tone={dir.active ? "success" : "neutral"}>{dir.active ? t("active") : t("soon")}</Badge>
               </div>
               {dir.description ? <p className="text-small text-fg-muted">{dir.description}</p> : null}
               <p className="text-small text-fg-muted">
-                Narx:{" "}
-                <span className="font-semibold text-fg tabular-nums">{dir.monthlyPriceUzs ? `${dir.monthlyPriceUzs.toLocaleString("ru-RU")} so'm / 30 kun` : "bepul"}</span>
+                {t("dir.price")}{" "}
+                <span className="font-semibold text-fg tabular-nums">{dir.monthlyPriceUzs ? t("dir.priceValue", { sum: dir.monthlyPriceUzs.toLocaleString("ru-RU") }) : t("dir.free")}</span>
               </p>
-              {!dir.canActivate && !dir.active ? <Callout>Faollashtirish uchun avval kamida bitta daraja qo&apos;shing.</Callout> : null}
+              {!dir.canActivate && !dir.active ? <Callout>{t("dir.needLevel")}</Callout> : null}
               {dir.active && !dir.placementReady ? (
-                <Callout>Bu yo&apos;nalishda daraja aniqlash testi savollari yo&apos;q: o&apos;quvchilar faqat «0 dan boshlash» ni tanlay oladi.</Callout>
+                <Callout>{t("dir.noPlacement")}</Callout>
               ) : null}
             </div>
           ) : null}
@@ -595,10 +595,10 @@ export function CatalogManager() {
 
         {/* ───── Darajalar ───── */}
         <Column
-          title="Darajalar"
-          meta={dir ? `${dir.title} · ${dir.levels.length} / ${tree.maxLevels}` : "Yo'nalish tanlang"}
+          title={t("level.column")}
+          meta={dir ? t("level.meta", { dir: dir.title, n: dir.levels.length, max: tree.maxLevels }) : t("level.pickDir")}
           visible={step === 1}
-          back={{ label: "Yo'nalishlar", onClick: () => setStep(0) }}
+          back={{ label: t("dir.column"), onClick: () => setStep(0) }}
           action={
             dir ? (
               <Button
@@ -606,28 +606,24 @@ export function CatalogManager() {
                 variant="secondary"
                 iconLeft="plus"
                 disabled={dir.levels.length >= tree.maxLevels}
-                title={dir.levels.length >= tree.maxLevels ? `Hozircha ${tree.maxLevels} tadan ortiq daraja bo'lmaydi` : undefined}
+                title={dir.levels.length >= tree.maxLevels ? t("level.max", { max: tree.maxLevels }) : undefined}
                 onClick={() => setEditing({ kind: "level-new" })}
                 data-testid="level-add"
               >
-                Daraja
+                {t("level.add")}
               </Button>
             ) : null
           }
         >
-          {!dir ? <Empty>Avval yo&apos;nalishni tanlang yoki yarating.</Empty> : null}
-          {dir && dir.levels.length === 0 ? <Empty>Bu yo&apos;nalishda daraja yo&apos;q. «Daraja» tugmasi bilan qo&apos;shing.</Empty> : null}
-          {dir && dir.levelsReorderBlocker && dir.levels.length > 1 ? <Callout>Tartiblash o&apos;chirilgan: {dir.levelsReorderBlocker}</Callout> : null}
+          {!dir ? <Empty>{t("level.noDir")}</Empty> : null}
+          {dir && dir.levels.length === 0 ? <Empty>{t("level.empty")}</Empty> : null}
+          {dir && dir.levelsReorderBlocker && dir.levels.length > 1 ? <Callout>{t("reorderLocked", { reason: dir.levelsReorderBlocker })}</Callout> : null}
           <ul className="space-y-1.5">
             {dir?.levels.map((l, i) => (
               <Row
                 key={l.id}
                 title={`${l.code} · ${l.title}`}
-                sub={
-                  <>
-                    {l.topics.length} mavzu · {l.lessons} dars
-                  </>
-                }
+                sub={t("level.sub", { topics: l.topics.length, lessons: l.lessons })}
                 lead={
                   <span className="inline-grid size-8 shrink-0 place-items-center rounded-[8px] bg-surface text-caption font-bold tabular-nums ring-1 ring-inset ring-line max:rounded-none max:ring-2 max:ring-fg">
                     {l.ord}
@@ -643,10 +639,10 @@ export function CatalogManager() {
                 count={dir.levels.length}
                 moveBlocked={busyMsg ?? dir.levelsReorderBlocker}
                 lockedOrder={!!dir.levelsReorderBlocker}
-                onMove={(m) => run(() => apiPost(`${C}/directions/${dir.id}/levels/reorder`, { ids: moveIds(dir.levels.map((x) => x.id), i, m) }), "Darajalar tartibi saqlandi")}
+                onMove={(m) => run(() => apiPost(`${C}/directions/${dir.id}/levels/reorder`, { ids: moveIds(dir.levels.map((x) => x.id), i, m) }), t("level.reordered"))}
                 menu={[
                   {
-                    label: "Tahrirlash",
+                    label: tc("edit"),
                     icon: "edit",
                     onSelect: () => {
                       setLevelId(l.id);
@@ -655,12 +651,12 @@ export function CatalogManager() {
                   },
                   "separator",
                   {
-                    label: "O'chirish",
+                    label: t("delete"),
                     icon: "trash",
                     danger: true,
                     onSelect: () =>
-                      void askDelete(l.deleteBlockers, `«${l.code}» darajasini`, `«${l.code}» darajasi o'chirilsinmi?`, () =>
-                        void run(() => apiSend("DELETE", `${C}/levels/${l.id}`), "Daraja o'chirildi", () => setLevelId("")),
+                      void askDelete(l.deleteBlockers, t("level.blocked", { name: l.code }), t("level.confirmDelete", { name: l.code }), () =>
+                        void run(() => apiSend("DELETE", `${C}/levels/${l.id}`), t("level.deleted"), () => setLevelId("")),
                       ),
                   },
                 ]}
@@ -672,52 +668,50 @@ export function CatalogManager() {
 
         {/* ───── Mavzular ───── */}
         <Column
-          title="Mavzular"
-          meta={level ? `${level.code} · ${level.title} · ${level.topics.length} ta` : "Daraja tanlang"}
+          title={t("topic.column")}
+          meta={level ? t("topic.meta", { code: level.code, title: level.title, n: level.topics.length }) : t("topic.pickLevel")}
           visible={step === 2}
-          back={{ label: dir ? `${dir.title}: darajalar` : "Darajalar", onClick: () => setStep(1) }}
+          back={{ label: dir ? t("topic.back", { dir: dir.title }) : t("level.column"), onClick: () => setStep(1) }}
           action={
             level ? (
               <Button size="sm" variant="secondary" iconLeft="plus" onClick={() => setEditing({ kind: "topic-new" })} data-testid="topic-add">
-                Mavzu
+                {t("topic.add")}
               </Button>
             ) : null
           }
         >
-          {!level ? <Empty>Avval darajani tanlang yoki qo&apos;shing.</Empty> : null}
-          {level && level.topics.length === 0 ? <Empty>Bu darajada mavzu yo&apos;q.</Empty> : null}
-          {level && level.topicsReorderBlocker && level.topics.length > 1 ? <Callout>Tartiblash o&apos;chirilgan: {level.topicsReorderBlocker}</Callout> : null}
+          {!level ? <Empty>{t("topic.noLevel")}</Empty> : null}
+          {level && level.topics.length === 0 ? <Empty>{t("topic.empty")}</Empty> : null}
+          {level && level.topicsReorderBlocker && level.topics.length > 1 ? <Callout>{t("reorderLocked", { reason: level.topicsReorderBlocker })}</Callout> : null}
           <ol className="space-y-1.5">
-            {level?.topics.map((t, i) => (
+            {level?.topics.map((x, i) => (
               <Row
-                key={t.id}
-                title={t.title}
+                key={x.id}
+                title={x.title}
                 sub={
-                  <>
-                    {t.lessons} dars{t.publishedLessons !== t.lessons ? ` (${t.publishedLessons} nashr)` : ""}
-                    {t.questions ? ` · ${t.questions} savol` : ""}
-                  </>
+                  (x.publishedLessons !== x.lessons ? t("topic.lessonsPublished", { n: x.lessons, p: x.publishedLessons }) : t("topic.lessons", { n: x.lessons })) +
+                  (x.questions ? t("topic.questions", { n: x.questions }) : "")
                 }
                 lead={
                   <span className="inline-grid size-8 shrink-0 place-items-center rounded-[8px] bg-surface text-caption font-bold tabular-nums ring-1 ring-inset ring-line max:rounded-none max:ring-2 max:ring-fg">
-                    {t.ord}
+                    {x.ord}
                   </span>
                 }
                 index={i}
                 count={level.topics.length}
                 moveBlocked={busyMsg ?? level.topicsReorderBlocker}
                 lockedOrder={!!level.topicsReorderBlocker}
-                onMove={(m) => run(() => apiPost(`${C}/levels/${level.id}/topics/reorder`, { ids: moveIds(level.topics.map((x) => x.id), i, m) }), "Mavzular tartibi saqlandi")}
+                onMove={(m) => run(() => apiPost(`${C}/levels/${level.id}/topics/reorder`, { ids: moveIds(level.topics.map((x) => x.id), i, m) }), t("topic.reordered"))}
                 menu={[
-                  { label: "Tahrirlash", icon: "edit", onSelect: () => setEditing({ kind: "topic-edit", id: t.id }) },
+                  { label: tc("edit"), icon: "edit", onSelect: () => setEditing({ kind: "topic-edit", id: x.id }) },
                   "separator",
                   {
-                    label: "O'chirish",
+                    label: t("delete"),
                     icon: "trash",
                     danger: true,
                     onSelect: () =>
-                      void askDelete(t.deleteBlockers, `«${t.title}» mavzusini`, `«${t.title}» mavzusi o'chirilsinmi?`, () =>
-                        void run(() => apiSend("DELETE", `${C}/topics/${t.id}`), "Mavzu o'chirildi"),
+                      void askDelete(x.deleteBlockers, t("topic.blocked", { name: x.title }), t("topic.confirmDelete", { name: x.title }), () =>
+                        void run(() => apiSend("DELETE", `${C}/topics/${x.id}`), t("topic.deleted")),
                       ),
                   },
                 ]}

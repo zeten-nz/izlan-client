@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui-v2";
@@ -26,6 +27,7 @@ export type PresentData = {
  * doska yozuvlari har sahifa uchun serverga saqlanadi (keyingi safar shu darsni ochganda turadi).
  */
 export function PresentRunner({ data }: { data: PresentData }) {
+  const t = useTranslations("staff.editor.presentMode");
   const router = useRouter();
   const { initial, adapter } = useMemo(() => {
     const attempts: Record<string, AttemptView> = {};
@@ -58,10 +60,10 @@ export function PresentRunner({ data }: { data: PresentData }) {
   const badge = (
     <span className="flex flex-wrap items-center gap-2">
       <Badge tone="brand" icon="present">
-        Sinfda ko&apos;rsatish
+        {t("badge")}
       </Badge>
       <Badge tone={data.source === "published" && !data.draftAhead ? "success" : "warning"}>
-        {data.source === "published" ? (data.draftAhead ? "Nashr versiyasi · qoralamada yangi o'zgarish bor" : "Nashr versiyasi") : "Qoralama (hali nashr qilinmagan)"}
+        {data.source === "published" ? (data.draftAhead ? t("pubAhead") : t("pub")) : t("draft")}
       </Badge>
     </span>
   );
@@ -73,7 +75,7 @@ export function PresentRunner({ data }: { data: PresentData }) {
       backHref={`/teacher/lessons/${data.id}`}
       onBack={() => router.push(`/teacher/lessons/${data.id}`)}
       preview
-      presenter={{ notes: data.notes, board: data.board, onSaveBoard, badge, backLabel: "Muharrirga qaytish" }}
+      presenter={{ notes: data.notes, board: data.board, onSaveBoard, badge, backLabel: t("back") }}
     />
   );
 }

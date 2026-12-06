@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type SyntheticEvent } from "react";
 import { Icon } from "@/components/icons/Icon";
@@ -13,6 +14,7 @@ import type { TeacherClassRow } from "./types";
 
 /** Ustoz: Sinflarim (U3.3) — sinf kartalari; "Sinf yaratish" — asosiy amal (oyna). */
 export function TeacherClasses({ classes }: { classes: TeacherClassRow[] }) {
+  const t = useTranslations("staff.classes");
   const searchParams = useSearchParams();
   // Bosh sahifadan "Sinf yaratish" (?new=1) — oyna darhol ochiladi
   const [open, setOpen] = useState(() => searchParams.get("new") === "1");
@@ -22,11 +24,11 @@ export function TeacherClasses({ classes }: { classes: TeacherClassRow[] }) {
   return (
     <StaffPage>
       <PageHeader
-        title="Sinflarim"
-        description="Sinf yarating va o'quvchilarga kodni bering. Ular darslaringizni o'zi o'tadi, tushunmagan sahifasidan sizga savol yuboradi."
+        title={t("title")}
+        description={t("description")}
         actions={
           <Button iconLeft="plus" onClick={() => setOpen(true)} data-testid="new-class">
-            Sinf yaratish
+            {t("create")}
           </Button>
         }
       />
@@ -35,11 +37,11 @@ export function TeacherClasses({ classes }: { classes: TeacherClassRow[] }) {
       {classes.length === 0 ? (
         <EmptyState
           icon="classes"
-          title="Hali sinf yo'q"
-          text="Birinchi sinfingizni yarating — o'quvchilar kod bilan qo'shiladi."
+          title={t("emptyTitle")}
+          text={t("emptyText")}
           action={
             <Button iconLeft="plus" onClick={() => setOpen(true)}>
-              Sinf yaratish
+              {t("create")}
             </Button>
           }
         />
@@ -52,13 +54,13 @@ export function TeacherClasses({ classes }: { classes: TeacherClassRow[] }) {
               ))}
             </ul>
           ) : (
-            <p className="text-body text-fg-muted">Faol sinf yo&apos;q — hammasi arxivda.</p>
+            <p className="text-body text-fg-muted">{t("allArchived")}</p>
           )}
           {archived.length ? (
             <details className="group mt-8">
               <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-[12px] px-2 text-small font-semibold text-fg-muted hover:bg-surface-2 hover:text-fg max:rounded-none [&::-webkit-details-marker]:hidden">
                 <Icon name="chevron-right" size={18} className="transition-transform group-open:rotate-90" />
-                Arxiv ({archived.length})
+                {t("archive", { n: archived.length })}
               </summary>
               <ul className="mt-3 grid gap-3 md:grid-cols-2">
                 {archived.map((c) => (
@@ -74,6 +76,7 @@ export function TeacherClasses({ classes }: { classes: TeacherClassRow[] }) {
 }
 
 function ClassCard({ c }: { c: TeacherClassRow }) {
+  const t = useTranslations("staff.classes");
   return (
     <li>
       <Link
@@ -88,25 +91,25 @@ function ClassCard({ c }: { c: TeacherClassRow }) {
             <h2 className="break-words text-h2">{c.name}</h2>
             {c.room ? <p className="mt-0.5 text-small text-fg-muted">{c.room}</p> : null}
           </div>
-          <span className="shrink-0 rounded-[10px] bg-surface-2 px-2.5 py-1 font-mono text-small font-bold tracking-widest max:rounded-none max:border-2 max:border-fg max:bg-surface" aria-label={`Kod ${c.joinCode}`}>
+          <span className="shrink-0 rounded-[10px] bg-surface-2 px-2.5 py-1 font-mono text-small font-bold tracking-widest max:rounded-none max:border-2 max:border-fg max:bg-surface" aria-label={t("codeAria", { code: c.joinCode })}>
             {c.joinCode}
           </span>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-small text-fg-muted">
           <span className="inline-flex items-center gap-1.5">
             <Icon name="classes" size={16} />
-            {c.members} o&apos;quvchi
+            {t("students", { n: c.members })}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Icon name="lesson" size={16} />
-            {c.lessons} dars
+            {t("lessons", { n: c.lessons })}
           </span>
           {c.openQuestions ? (
             <Badge tone="danger" icon="questions">
-              {c.openQuestions} ta javobsiz
+              {t("unanswered", { n: c.openQuestions })}
             </Badge>
           ) : null}
-          {c.archived ? <Badge>Arxivda</Badge> : null}
+          {c.archived ? <Badge>{t("archived")}</Badge> : null}
         </div>
       </Link>
     </li>
@@ -114,6 +117,8 @@ function ClassCard({ c }: { c: TeacherClassRow }) {
 }
 
 function CreateClassDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const t = useTranslations("staff.classes");
+  const tc = useTranslations("staff.common");
   const router = useRouter();
   const [name, setName] = useState("");
   const [room, setRoom] = useState("");
@@ -133,17 +138,17 @@ function CreateClassDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Yangi sinf" description="Yaratilgach, o'quvchilar uchun qo'shilish kodi beriladi.">
+    <Dialog open={open} onOpenChange={onOpenChange} title={t("newTitle")} description={t("newDesc")}>
       <form onSubmit={create} className="space-y-4">
-        <Field label="Sinf nomi" value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} placeholder="Masalan: 7-B ingliz tili" />
-        <Field label="Xona (ixtiyoriy)" value={room} maxLength={60} onChange={(e) => setRoom(e.target.value)} placeholder="109-xona" />
+        <Field label={t("name")} value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} placeholder={t("namePh")} />
+        <Field label={t("roomOpt")} value={room} maxLength={60} onChange={(e) => setRoom(e.target.value)} placeholder={t("roomPh")} />
         <FormAlert>{error}</FormAlert>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Bekor qilish
+            {tc("cancel")}
           </Button>
           <Button type="submit" loading={busy} disabled={!name.trim()} iconRight="arrow-right">
-            Yaratish
+            {t("createBtn")}
           </Button>
         </div>
       </form>

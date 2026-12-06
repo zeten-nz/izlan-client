@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
@@ -11,10 +12,14 @@ import { cn } from "@/lib/cn";
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
-export const metadata: Metadata = { title: "Admin: grammatika", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("staff.grammar");
+  return { title: t("admin.metaTitle"), robots: { index: false } };
+}
 
 async function Dashboard() {
   await requireRole("ADMIN");
+  const t = await getTranslations("staff.grammar");
   const [rules, languages] = await Promise.all([
     apiGet<RuleRow[]>("/staff/grammar/manage/rules"),
     apiGet<LanguageCfg[]>("/staff/grammar/languages"),
@@ -30,27 +35,27 @@ async function Dashboard() {
   }
   // Ranglar ro'yxatdagi holat nishonlari bilan bir xil (STATUS_TONE)
   const stats: [string, number, string][] = [
-    ["Jami", c.total, ""],
-    ["Tekshiruvda", c.inReview, "text-ink-sky"],
-    ["Qoralama", c.draft, ""],
-    ["Tuzatish kerak", c.changes, "text-ink-rose"],
-    ["Tasdiqlangan", c.approved, "text-ink-mint"],
-    ["Yashirin", c.hidden, ""],
+    [t("admin.total"), c.total, ""],
+    [t("status.IN_REVIEW"), c.inReview, "text-ink-sky"],
+    [t("status.DRAFT"), c.draft, ""],
+    [t("status.CHANGES_REQUESTED"), c.changes, "text-ink-rose"],
+    [t("status.APPROVED"), c.approved, "text-ink-mint"],
+    [t("admin.hidden"), c.hidden, ""],
   ];
   return (
     <StaffPage>
       <PageHeader
-        title="Grammatika boshqaruvi"
-        description="Qoidalarni tekshiring va tasdiqlang. Tasdiqlangan qoida o'quvchilarga faqat keyingi relizdan keyin ko'rinadi."
+        title={t("admin.title")}
+        description={t("admin.description")}
         actions={
           <>
             <Button asChild variant="secondary">
-              <Link href="/admin/grammar/releases">Relizlar</Link>
+              <Link href="/admin/grammar/releases">{t("releasesBtn")}</Link>
             </Button>
             <Button asChild>
               <Link href="/admin/grammar/new">
                 <Icon name="plus" size={20} />
-                Yangi qoida
+                {t("newRule")}
               </Link>
             </Button>
           </>

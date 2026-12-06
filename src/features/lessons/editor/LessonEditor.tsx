@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -28,24 +29,16 @@ export type EditorInitial = {
 type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 type Issue = { path: string; message: string };
 
-const PALETTE: { type: BlockType; label: string; icon: IconName }[] = [
-  { type: "heading", label: "Sarlavha", icon: "heading" },
-  { type: "text", label: "Matn", icon: "text" },
-  { type: "callout", label: "Muhim", icon: "callout" },
-  { type: "image", label: "Rasm", icon: "image" },
-  { type: "audio", label: "Audio", icon: "audio" },
-  { type: "choice", label: "Test", icon: "choice" },
-  { type: "fillblank", label: "Bo'sh joy", icon: "blank" },
-  { type: "grammarRef", label: "Grammatika", icon: "grammar" },
+const PALETTE: { type: BlockType; icon: IconName }[] = [
+  { type: "heading", icon: "heading" },
+  { type: "text", icon: "text" },
+  { type: "callout", icon: "callout" },
+  { type: "image", icon: "image" },
+  { type: "audio", icon: "audio" },
+  { type: "choice", icon: "choice" },
+  { type: "fillblank", icon: "blank" },
+  { type: "grammarRef", icon: "grammar" },
 ];
-
-const SAVE_LABEL: Record<SaveState, string> = {
-  saved: "Saqlandi",
-  dirty: "O'zgarishlar bor…",
-  saving: "Saqlanmoqda…",
-  error: "Saqlanmadi!",
-  conflict: "Boshqa joyda o'zgargan",
-};
 
 const isTyping = (t: EventTarget | null) => {
   const el = t as HTMLElement | null;
@@ -69,6 +62,7 @@ function useMinWidth(px: number) {
  * `grammarRegistryVersion` — shu client qurilgan reyestr versiyasi, nashr so'rovida server bilan solishtirish uchun yuboriladi.
  */
 export function LessonEditor({ initial, grammarRegistryVersion }: { initial: EditorInitial; grammarRegistryVersion?: string }) {
+  const t = useTranslations("staff.editor");
   const [grammar, setGrammar] = useState<GrammarRulesState>({ rules: null, serverVersion: null, error: null });
   useEffect(() => {
     let live = true;
@@ -80,16 +74,16 @@ export function LessonEditor({ initial, grammarRegistryVersion }: { initial: Edi
         rules: r.data.rules,
         serverVersion: r.data.registryVersion,
         error: !r.data.ok
-          ? "Grammatika reyestri serverda yaroqsiz: qoidalarni hozir tanlab bo'lmaydi."
+          ? t("grammarInvalid")
           : stale
-            ? "Grammatika reyestri versiyasi server bilan mos emas: sahifani yangilang."
+            ? t("grammarStale")
             : null,
       });
     });
     return () => {
       live = false;
     };
-  }, [grammarRegistryVersion]);
+  }, [grammarRegistryVersion, t]);
 
   return (
     <GrammarRulesContext.Provider value={grammar}>
@@ -99,6 +93,7 @@ export function LessonEditor({ initial, grammarRegistryVersion }: { initial: Edi
 }
 
 function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorInitial; grammarRegistryVersion?: string }) {
+  const t = useTranslations("staff.editor");
   const router = useRouter();
   // Q5 = A: muharrir 1024px dan (yotiq planshet, kompyuter); kichikroq ekranda — "kompyuterda oching"
   const wide = useMinWidth(1024);
@@ -156,9 +151,9 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
     setSelectedId(null);
   };
   const addTemplatePage = (templateId: string) => {
-    const t = PAGE_TEMPLATES.find((x) => x.id === templateId);
-    if (!t) return;
-    const p = t.build();
+    const tpl = PAGE_TEMPLATES.find((x) => x.id === templateId);
+    if (!tpl) return;
+    const p = tpl.build();
     const i = doc.pages.findIndex((x) => x.id === page.id);
     commit({ ...doc, pages: [...doc.pages.slice(0, i + 1), p, ...doc.pages.slice(i + 1)] });
     setPageId(p.id);
@@ -173,7 +168,7 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
   const delPage = (id: string) => {
     if (doc.pages.length <= 1) return;
     const p = doc.pages.find((x) => x.id === id);
-    if (p && p.blocks.length > 0 && !window.confirm(`Bu sahifada ${p.blocks.length} ta element bor. O'chirilsinmi? (Ctrl+Z bilan qaytarish mumkin)`)) return;
+    if (p && p.blocks.length > 0 && !window.confirm(t("delPageAsk", { n: p.blocks.length }))) return;
     const i = doc.pages.findIndex((x) => x.id === id);
     const next = doc.pages.filter((x) => x.id !== id);
     commit({ ...doc, pages: next });
@@ -204,15 +199,15 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
         continue;
       }
       const d = docRef.current;
-      const t = titleRef.current;
-      if (d === savedDoc.current && t === savedTitle.current) return true;
+      const tt = titleRef.current;
+      if (d === savedDoc.current && tt === savedTitle.current) return true;
       setSave("saving");
       const run = (async () => {
-        const r = await apiSend<{ rev: number }>("PUT", `/staff/lessons/${initial.id}/draft`, { rev: revRef.current, title: t.trim() || undefined, doc: d });
+        const r = await apiSend<{ rev: number }>("PUT", `/staff/lessons/${initial.id}/draft`, { rev: revRef.current, title: tt.trim() || undefined, doc: d });
         if (r.ok) {
           revRef.current = r.data.rev;
           savedDoc.current = d;
-          savedTitle.current = t;
+          savedTitle.current = tt;
           setSaveError(null);
         } else if (r.status === 409) {
           conflict.current = true;
@@ -273,12 +268,12 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
       if (res.ok) {
         setPublished({ rev: json?.rev ?? revRef.current, at: new Date().toISOString() });
         setDirtySincePublish(false);
-        toast.success("Dars nashr qilindi — o'quvchilar ko'ra oladi");
+        toast.success(t("published"));
       } else {
-        setIssues(json?.issues?.length ? json.issues : [{ path: "", message: json?.message ?? "Nashr qilib bo'lmadi" }]);
+        setIssues(json?.issues?.length ? json.issues : [{ path: "", message: json?.message ?? t("publishFail") }]);
       }
     } catch {
-      setIssues([{ path: "", message: "Server bilan aloqa yo'q" }]);
+      setIssues([{ path: "", message: t("noServer") }]);
     }
     setPublishing(false);
   };
@@ -364,10 +359,10 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
       {/* Yuqori panel — yagona (sayt qobig'i yo'q) */}
       <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 max:border-b-[3px] max:border-fg">
         <BackToLessons className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg hover:bg-surface-2 max:rounded-none">
-          <Icon name="arrow-left" size={22} label="Darslarim" />
+          <Icon name="arrow-left" size={22} label={t("myLessons")} />
         </BackToLessons>
         <input
-          aria-label="Dars nomi"
+          aria-label={t("lessonName")}
           value={title}
           maxLength={120}
           onChange={(e) => setTitle(e.target.value)}
@@ -375,22 +370,22 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
         />
         <SaveStatus save={save} />
         <div className="flex shrink-0 items-center border-x border-line px-1 max:border-x-2 max:border-fg">
-          <IconButton icon="undo" label="Qaytarish (Ctrl+Z)" disabled={!hist.past.length || mode !== "edit"} onClick={() => dispatch({ type: "undo" })} className="disabled:opacity-30" />
-          <IconButton icon="redo" label="Qayta bajarish (Ctrl+Shift+Z)" disabled={!hist.future.length || mode !== "edit"} onClick={() => dispatch({ type: "redo" })} className="disabled:opacity-30" />
+          <IconButton icon="undo" label={t("undo")} disabled={!hist.past.length || mode !== "edit"} onClick={() => dispatch({ type: "undo" })} className="disabled:opacity-30" />
+          <IconButton icon="redo" label={t("redo")} disabled={!hist.future.length || mode !== "edit"} onClick={() => dispatch({ type: "redo" })} className="disabled:opacity-30" />
         </div>
         <Button variant="ghost" iconLeft={mode === "edit" ? "eye" : "edit"} onClick={() => void togglePreview()} className="shrink-0 px-3.5">
-          {mode === "edit" ? "Ko'rib chiqish" : "Tahrirlash"}
+          {mode === "edit" ? t("preview") : t("edit")}
         </Button>
         <Button
           variant="secondary"
           iconLeft="present"
           data-testid="present-open"
-          title="Darsni sinfda ekranda ko'rsatish: doska, ustoz eslatmalari"
+          title={t("presentTitle")}
           onClick={() => void openPresent()}
           className="shrink-0 px-4"
         >
-          <span className="hidden xl:inline">Sinfda ko&apos;rsatish</span>
-          <span className="xl:hidden">Sinfda</span>
+          <span className="hidden xl:inline">{t("present")}</span>
+          <span className="xl:hidden">{t("presentShort")}</span>
         </Button>
         <Button
           variant={isPublishedClean ? "secondary" : "primary"}
@@ -401,15 +396,15 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
           data-testid="publish"
           className="shrink-0 px-4"
         >
-          {isPublishedClean ? "Nashr qilingan" : "Nashr qilish"}
+          {isPublishedClean ? t("isPublished") : t("publish")}
         </Button>
       </header>
 
       {save === "conflict" ? (
         <Alert>
-          Bu dars boshqa oynada o&apos;zgartirilgan. Yangi o&apos;zgarishlarni yo&apos;qotmaslik uchun saqlash to&apos;xtatildi.{" "}
+          {t("conflict")}{" "}
           <button type="button" className="font-semibold underline underline-offset-2" onClick={() => window.location.reload()}>
-            Sahifani yangilash
+            {t("reload")}
           </button>
         </Alert>
       ) : null}
@@ -417,13 +412,13 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
         <Alert>
           {saveError}{" "}
           <button type="button" className="font-semibold underline underline-offset-2" onClick={() => void flush()}>
-            Qayta urinish
+            {t("retry")}
           </button>
         </Alert>
       ) : null}
       {issues ? (
         <Alert onClose={() => setIssues(null)}>
-          <p className="font-semibold">Nashr qilishdan oldin tuzating:</p>
+          <p className="font-semibold">{t("fixFirst")}</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {issues.map((it, i) => (
               <li key={i}>
@@ -443,8 +438,8 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
       {preview ?? (
         <div className="grid min-h-0 flex-1 grid-cols-[212px_minmax(0,1fr)_300px] xl:grid-cols-[232px_minmax(0,1fr)_340px]">
           {/* Chap: elementlar + sahifalar */}
-          <aside aria-label="Elementlar va sahifalar" className="min-h-0 overflow-y-auto border-r border-line bg-surface p-3 max:border-r-[3px] max:border-fg">
-            <h2 className={sideTitle}>Elementlar</h2>
+          <aside aria-label={t("sideAria")} className="min-h-0 overflow-y-auto border-r border-line bg-surface p-3 max:border-r-[3px] max:border-fg">
+            <h2 className={sideTitle}>{t("elements")}</h2>
             <div className="grid grid-cols-2 gap-2">
               {PALETTE.map((p) => (
                 <button
@@ -454,11 +449,11 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
                   className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[12px] bg-surface-2 px-1 py-2 text-caption font-semibold text-fg transition-colors hover:bg-brand-50 active:scale-[0.97] max:rounded-none max:border-2 max:border-fg max:bg-surface max:hover:bg-brand-100"
                 >
                   <Icon name={p.icon} size={22} />
-                  {p.label}
+                  {t(`palette.${p.type}`)}
                 </button>
               ))}
             </div>
-            <h2 className={cn(sideTitle, "mt-6")}>Sahifalar · {doc.pages.length}</h2>
+            <h2 className={cn(sideTitle, "mt-6")}>{t("pagesN", { n: doc.pages.length })}</h2>
             <PageList
               pages={doc.pages}
               currentId={page.id}
@@ -476,13 +471,13 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
           </aside>
 
           {/* Markaz: kanvas */}
-          <section aria-label="Kanvas" className="min-h-0 min-w-0 overflow-y-auto bg-canvas p-5">
+          <section aria-label={t("canvas")} className="min-h-0 min-w-0 overflow-y-auto bg-canvas p-5">
             <p className="mb-3 flex items-center gap-2 text-small font-semibold text-fg-muted">
-              {pageIndex + 1}-sahifa
+              {t("pageN", { n: pageIndex + 1 })}
               {page.gate !== "free" ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-caption text-fg ring-1 ring-inset ring-line max:rounded-none max:border-2 max:border-fg max:ring-0">
                   <Icon name="lock" size={14} />
-                  o&apos;tish sharti bor
+                  {t("gated")}
                 </span>
               ) : null}
             </p>
@@ -497,12 +492,12 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
               }}
             />
             <p className="mt-4 text-caption text-fg-muted">
-              Torting — surish · burchakdan torting — o&apos;lcham · Alt — yopishishsiz · strelkalar — 1px (Shift: 10px) · Ctrl+Z — qaytarish
+              {t("hint")}
             </p>
           </section>
 
           {/* O'ng: sozlamalar */}
-          <aside aria-label="Sozlamalar" className="min-h-0 overflow-y-auto border-l border-line bg-surface p-4 max:border-l-[3px] max:border-fg">
+          <aside aria-label={t("settings")} className="min-h-0 overflow-y-auto border-l border-line bg-surface p-4 max:border-l-[3px] max:border-fg">
             <Inspector
               page={page}
               block={block}
@@ -523,6 +518,7 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
 const sideTitle = "mb-2 px-0.5 text-small font-semibold text-fg-muted max:font-bold max:text-fg";
 
 function SaveStatus({ save }: { save: SaveState }) {
+  const t = useTranslations("staff.editor");
   const bad = save === "error" || save === "conflict";
   return (
     <span
@@ -531,37 +527,40 @@ function SaveStatus({ save }: { save: SaveState }) {
       data-testid="save-status"
     >
       <Icon name={save === "saved" ? "saved" : save === "saving" ? "spinner" : bad ? "info" : "edit"} size={18} className={cn(save === "saving" && "animate-spin", save === "saved" && "text-success")} />
-      {SAVE_LABEL[save]}
+      {t(`save.${save}`)}
     </span>
   );
 }
 
 function Alert({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
+  const t = useTranslations("staff.editor");
   return (
     <div role="alert" className="flex shrink-0 items-start gap-3 border-b border-danger/30 bg-danger/10 px-4 py-2.5 text-small text-danger-700 max:border-b-[3px] max:border-fg max:bg-danger/20 max:text-fg">
       <Icon name="info" size={20} className="mt-0.5" />
       <div className="min-w-0 flex-1">{children}</div>
-      {onClose ? <IconButton icon="close" label="Yopish" onClick={onClose} className="-my-1.5 text-current" /> : null}
+      {onClose ? <IconButton icon="close" label={t("close")} onClick={onClose} className="-my-1.5 text-current" /> : null}
     </div>
   );
 }
 
 function EditorSkeleton() {
+  const t = useTranslations("staff.common");
   return (
     <div className="flex h-dvh flex-col" aria-busy>
       <div className="h-16 shrink-0 border-b border-line bg-surface max:border-b-[3px] max:border-fg" />
-      <div className="grid flex-1 place-items-center text-small text-fg-muted">Yuklanmoqda…</div>
+      <div className="grid flex-1 place-items-center text-small text-fg-muted">{t("loading")}</div>
     </div>
   );
 }
 
 /** Q5 = A: muharrir faqat keng ekranda; telefonda — ko'rib chiqish va sinfda ko'rsatish. */
 function DesktopOnly({ title, onPreview, onPresent }: { title: string; onPreview: () => void; onPresent: () => void }) {
+  const t = useTranslations("staff.editor");
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex h-14 items-center gap-2 border-b border-line bg-surface px-2 max:border-b-[3px] max:border-fg">
         <BackToLessons className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg hover:bg-surface-2 max:rounded-none">
-          <Icon name="arrow-left" size={22} label="Darslarim" />
+          <Icon name="arrow-left" size={22} label={t("myLessons")} />
         </BackToLessons>
         <p className="min-w-0 truncate text-body font-semibold">{title}</p>
       </header>
@@ -570,16 +569,16 @@ function DesktopOnly({ title, onPreview, onPresent }: { title: string; onPreview
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-50 text-brand-800 max:rounded-none max:border-[3px] max:border-fg max:bg-brand-300 max:text-fg">
             <Icon name="monitor" size={32} />
           </span>
-          <h1 className="mt-4 text-h2">Muharrir kompyuter uchun</h1>
+          <h1 className="mt-4 text-h2">{t("desktopTitle")}</h1>
           <p className="mt-2 text-body text-fg-muted">
-            Darsni tahrirlash keng ekranda qulay va aniq. Kompyuterdan yoki yotiq planshetdan oching. Bu yerda darsni ko&apos;rib chiqishingiz yoki sinfda ko&apos;rsatishingiz mumkin.
+            {t("desktopText")}
           </p>
           <div className="mt-6 grid gap-3">
             <Button iconLeft="present" onClick={onPresent} data-testid="present-open">
-              Sinfda ko&apos;rsatish
+              {t("present")}
             </Button>
             <Button variant="secondary" iconLeft="eye" onClick={onPreview}>
-              Ko&apos;rib chiqish
+              {t("preview")}
             </Button>
           </div>
         </div>

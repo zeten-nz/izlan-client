@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
@@ -6,14 +7,16 @@ import { Spot } from "@/components/illustrations/Spot";
 import { Badge, Button } from "@/components/ui-v2";
 import { CopyCode } from "@/features/classroom/CopyCode";
 import type { TeacherClassRow, TeacherQuestion } from "@/features/classroom/types";
-import { KIND_LABEL } from "@/features/classroom/types";
 import type { LessonRow } from "@/features/lessons/TeacherLessons";
 import { fmtDayTime } from "@/features/profile/format";
 import { PageHeader, Panel, StaffLoading, StaffPage } from "@/features/staff/ui";
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
-export const metadata: Metadata = { title: "Ustoz paneli", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("staff.teacher");
+  return { title: t("home.metaTitle"), robots: { index: false } };
+}
 
 const presentHref = (l: LessonRow) => `/teacher/lessons/${l.id}/present${l.published ? "" : "?source=draft"}`;
 
@@ -23,6 +26,8 @@ const presentHref = (l: LessonRow) => `/teacher/lessons/${l.id}/present${l.publi
  */
 async function TeacherHome() {
   const user = await requireRole("TEACHER");
+  const t = await getTranslations("staff.teacher.home");
+  const tq = await getTranslations("staff.questions");
   const [{ questions }, { classes }, { lessons }] = await Promise.all([
     apiGet<{ questions: TeacherQuestion[] }>("/staff/questions?status=open"),
     apiGet<{ classes: TeacherClassRow[] }>("/staff/classes"),
@@ -37,21 +42,21 @@ async function TeacherHome() {
   return (
     <StaffPage>
       <PageHeader
-        title={`Salom, ${user.firstName}!`}
-        description={isNew ? "Izlanga xush kelibsiz. Uch qadamda birinchi sinfingizni ishga tushiramiz." : "Bugun e'tibor talab qiladigan ishlar va sinflaringiz."}
+        title={t("hello", { name: user.firstName })}
+        description={isNew ? t("descNew") : t("desc")}
         actions={
           isNew ? undefined : (
             <>
               <Button asChild variant="secondary">
                 <Link href="/teacher/classes?new=1">
                   <Icon name="classes" size={20} />
-                  Sinf yaratish
+                  {t("createClass")}
                 </Link>
               </Button>
               <Button asChild>
                 <Link href="/teacher/lessons?new=1">
                   <Icon name="plus" size={20} />
-                  Yangi dars
+                  {t("newLesson")}
                 </Link>
               </Button>
             </>
@@ -60,31 +65,31 @@ async function TeacherHome() {
       />
 
       {isNew ? (
-        <Onboarding />
+        <Onboarding t={t} />
       ) : (
         <div className="space-y-6">
           {/* 1. Diqqat talab qiladi */}
           <section aria-labelledby="today" className="grid gap-3 md:grid-cols-2">
             <h2 id="today" className="sr-only">
-              Bugun
+              {t("today")}
             </h2>
             {questions.length > 0 ? (
               <div className="flex flex-col justify-between gap-4 rounded-card bg-tint-rose p-5 max:border-[3px] max:border-fg max:shadow-card" data-testid="home-questions">
                 <div>
                   <p className="flex items-center gap-2 text-small font-semibold text-ink-rose">
                     <Icon name="questions" size={18} />
-                    Javob kutmoqda
+                    {t("waiting")}
                   </p>
-                  <p className="mt-1 text-display tabular-nums">{questions.length} ta savol</p>
+                  <p className="mt-1 text-display tabular-nums">{t("questionsN", { n: questions.length })}</p>
                   {oldest ? (
                     <p className="mt-1 text-small">
-                      Eng eskisi: <b>{oldest.student.name}</b> — {KIND_LABEL[oldest.kind].toLowerCase()}, {oldest.classroom.name} · {oldest.lessonTitle} ({fmtDayTime(oldest.createdAt)})
+                      {t.rich("oldest", { b: (c) => <b>{c}</b>, name: oldest.student.name, kind: tq(`kind.${oldest.kind}`).toLowerCase(), klass: oldest.classroom.name, lesson: oldest.lessonTitle, time: fmtDayTime(oldest.createdAt) })}
                     </p>
                   ) : null}
                 </div>
                 <Button asChild className="self-start">
                   <Link href="/teacher/questions">
-                    Javob berish
+                    {t("answer")}
                     <Icon name="arrow-right" size={20} />
                   </Link>
                 </Button>
@@ -95,8 +100,8 @@ async function TeacherHome() {
                   <Icon name="check" size={24} />
                 </span>
                 <div>
-                  <p className="text-h2 text-ink-mint">Hammasiga javob berilgan</p>
-                  <p className="mt-0.5 text-small">Yangi savol kelsa shu yerda va menyudagi nishonda ko&apos;rasiz.</p>
+                  <p className="text-h2 text-ink-mint">{t("allAnswered")}</p>
+                  <p className="mt-0.5 text-small">{t("allAnsweredText")}</p>
                 </div>
               </div>
             )}
@@ -106,16 +111,16 @@ async function TeacherHome() {
                 <div>
                   <p className="flex items-center gap-2 text-small font-semibold text-ink-sun">
                     <Icon name="edit" size={18} />
-                    Tugallanmagan
+                    {t("unfinished")}
                   </p>
-                  <p className="mt-1 text-display tabular-nums">{drafts.length} ta qoralama</p>
+                  <p className="mt-1 text-display tabular-nums">{t("draftsN", { n: drafts.length })}</p>
                   <p className="mt-1 truncate text-small">
-                    Oxirgisi: <b>{drafts[0].title}</b> · {drafts[0].topic.levelCode} · {drafts[0].topic.title}
+                    {t.rich("lastDraft", { b: (c) => <b>{c}</b>, title: drafts[0].title, level: drafts[0].topic.levelCode, topic: drafts[0].topic.title })}
                   </p>
                 </div>
                 <Button asChild variant="secondary" className="self-start">
                   <Link href={`/teacher/lessons/${drafts[0].id}`}>
-                    Davom ettirish
+                    {t("continue")}
                     <Icon name="arrow-right" size={20} />
                   </Link>
                 </Button>
@@ -126,11 +131,11 @@ async function TeacherHome() {
                   <Icon name="library" size={24} />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-h2 text-ink-sky">Qoralama yo&apos;q</p>
+                  <p className="text-h2 text-ink-sky">{t("noDrafts")}</p>
                   <p className="mt-0.5 text-small">
-                    Yangi mavzu kerakmi?{" "}
+                    {t("needTopic")}{" "}
                     <Link href="/teacher/library" className="font-semibold underline">
-                      Kutubxonadan nusxa oling
+                      {t("copyFromLibrary")}
                     </Link>
                     .
                   </p>
@@ -142,21 +147,21 @@ async function TeacherHome() {
           <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
             {/* 2. Sinflarim */}
             <Panel
-              title="Sinflarim"
+              title={t("myClasses")}
               action={
                 <Link href="/teacher/classes" className="inline-flex min-h-11 items-center gap-1 text-small font-semibold text-accent hover:underline max:text-fg">
-                  Hammasi
+                  {t("all")}
                   <Icon name="chevron-right" size={16} />
                 </Link>
               }
             >
               {active.length === 0 ? (
                 <p className="text-small text-fg-muted">
-                  Faol sinf yo&apos;q.{" "}
+                  {t("noClasses")}{" "}
                   <Link href="/teacher/classes?new=1" className="font-semibold text-accent underline">
-                    Sinf yarating
+                    {t("createClassLink")}
                   </Link>{" "}
-                  va kodni o&apos;quvchilarga bering.
+                  {t("giveCode")}
                 </p>
               ) : (
                 <ul className="-mx-1 divide-y divide-line max:divide-y-2 max:divide-fg">
@@ -169,9 +174,9 @@ async function TeacherHome() {
                           </Link>
                         </h3>
                         <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-fg-muted">
-                          <span>{c.members} o&apos;quvchi</span>
-                          <span>{c.lessons} dars</span>
-                          {c.openQuestions ? <Badge tone="danger">{c.openQuestions} javobsiz</Badge> : null}
+                          <span>{t("students", { n: c.members })}</span>
+                          <span>{t("lessons", { n: c.lessons })}</span>
+                          {c.openQuestions ? <Badge tone="danger">{t("unanswered", { n: c.openQuestions })}</Badge> : null}
                         </p>
                       </div>
                       <CopyCode code={c.joinCode} />
@@ -183,19 +188,19 @@ async function TeacherHome() {
 
             {/* 3. Oxirgi darslar */}
             <Panel
-              title="Oxirgi darslar"
+              title={t("recent")}
               action={
                 <Link href="/teacher/lessons" className="inline-flex min-h-11 items-center gap-1 text-small font-semibold text-accent hover:underline max:text-fg">
-                  Hammasi
+                  {t("all")}
                   <Icon name="chevron-right" size={16} />
                 </Link>
               }
             >
               {recent.length === 0 ? (
                 <p className="text-small text-fg-muted">
-                  Hali dars yo&apos;q.{" "}
+                  {t("noLessons")}{" "}
                   <Link href="/teacher/lessons?new=1" className="font-semibold text-accent underline">
-                    Birinchi darsni yarating
+                    {t("firstLesson")}
                   </Link>
                   .
                 </p>
@@ -213,19 +218,19 @@ async function TeacherHome() {
                           <span className="truncate">
                             {l.topic.levelCode} · {l.topic.title}
                           </span>
-                          {!l.published ? <Badge>Qoralama</Badge> : null}
+                          {!l.published ? <Badge>{t("draft")}</Badge> : null}
                         </p>
                       </div>
                       <Link
                         href={presentHref(l)}
-                        aria-label={`"${l.title}" — sinfda ko'rsatish`}
+                        aria-label={t("presentAria", { title: l.title })}
                         className="inline-grid size-11 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg max:rounded-none max:border-2 max:border-fg max:text-fg"
                       >
                         <Icon name="present" size={20} />
                       </Link>
                       <Link
                         href={`/teacher/lessons/${l.id}`}
-                        aria-label={`"${l.title}" — tahrirlash`}
+                        aria-label={t("editAria", { title: l.title })}
                         className="inline-grid size-11 shrink-0 place-items-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg max:rounded-none max:border-2 max:border-fg max:text-fg"
                       >
                         <Icon name="edit" size={20} />
@@ -240,12 +245,12 @@ async function TeacherHome() {
           {/* 4. Tezkor amallar */}
           <section aria-labelledby="quick" className="pt-2">
             <h2 id="quick" className="mb-3 text-h2">
-              Tezkor
+              {t("quick")}
             </h2>
             <div className="grid gap-3 sm:grid-cols-3">
-              <Quick href="/teacher/library" icon="library" title="Kutubxona" text="Tayyor darsdan nusxa oling" />
-              <Quick href="/teacher/grammar" icon="grammar" title="Grammatika qoidalari" text="Qoida yozing yoki ko'ring" />
-              <Quick href="/teacher/questions?status=all" icon="questions" title="Barcha savollar" text="Javob berilganlar ham" />
+              <Quick href="/teacher/library" icon="library" title={t("qLibrary")} text={t("qLibraryText")} />
+              <Quick href="/teacher/grammar" icon="grammar" title={t("qGrammar")} text={t("qGrammarText")} />
+              <Quick href="/teacher/questions?status=all" icon="questions" title={t("qQuestions")} text={t("qQuestionsText")} />
             </div>
           </section>
         </div>
@@ -272,13 +277,13 @@ function Quick({ href, icon, title, text }: { href: string; icon: IconName; titl
   );
 }
 
-const STEPS: { n: number; title: string; text: string; href: string; cta: string; icon: IconName }[] = [
-  { n: 1, title: "Sinf yarating", text: "Nom va xona — bir daqiqa. O'quvchilar uchun kod beriladi.", href: "/teacher/classes?new=1", cta: "Sinf yaratish", icon: "classes" },
-  { n: 2, title: "Dars tayyorlang", text: "Kutubxonadan tayyor darsdan nusxa oling yoki shablondan o'zingiz yarating.", href: "/teacher/library", cta: "Kutubxonani ochish", icon: "library" },
-  { n: 3, title: "Kodni o'quvchilarga bering", text: "Darsni sinfga biriktiring va kodni doskaga yozing — o'quvchilar Izlan → Yana → Sinflarim orqali qo'shiladi.", href: "/teacher/classes", cta: "Sinflarim", icon: "send" },
+const STEPS: { n: 1 | 2 | 3; href: string; icon: IconName }[] = [
+  { n: 1, href: "/teacher/classes?new=1", icon: "classes" },
+  { n: 2, href: "/teacher/library", icon: "library" },
+  { n: 3, href: "/teacher/classes", icon: "send" },
 ];
 
-function Onboarding() {
+function Onboarding({ t }: { t: (key: `s${1 | 2 | 3}${"" | "Text" | "Cta"}`) => string }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_280px] lg:items-center">
       <ol className="space-y-3">
@@ -286,13 +291,13 @@ function Onboarding() {
           <li key={s.n} className="flex flex-col gap-3 rounded-card bg-surface p-4 shadow-card ring-1 ring-inset ring-line/70 sm:flex-row sm:items-center sm:p-5 max:border-[3px] max:border-fg max:ring-0">
             <span className="inline-grid size-11 shrink-0 place-items-center rounded-full bg-brand-300 text-h2 font-bold text-fg-on-brand max:rounded-none max:border-2 max:border-fg">{s.n}</span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-h2">{s.title}</h2>
-              <p className="mt-0.5 text-small text-fg-muted">{s.text}</p>
+              <h2 className="text-h2">{t(`s${s.n}`)}</h2>
+              <p className="mt-0.5 text-small text-fg-muted">{t(`s${s.n}Text`)}</p>
             </div>
             <Button asChild variant={s.n === 1 ? "primary" : "secondary"} className="shrink-0">
               <Link href={s.href}>
                 <Icon name={s.icon} size={20} />
-                {s.cta}
+                {t(`s${s.n}Cta`)}
               </Link>
             </Button>
           </li>

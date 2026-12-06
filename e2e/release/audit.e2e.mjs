@@ -174,6 +174,15 @@ async function audit(browser, cookie, list, locale, width, out, theme = "std") {
     errors = [];
     const resp = await page.goto(BASE + url, { waitUntil: "networkidle" }).catch(() => null);
     await page.waitForTimeout(600);
+    // TEXT_DUMP=<papka> — ko'rinadigan matn + aria-label/title/placeholder (tarjima qoldiqlarini qidirish uchun, U6)
+    if (process.env.TEXT_DUMP) {
+      const text = await page.evaluate(() => {
+        const attrs = [...document.querySelectorAll("[aria-label],[title],[placeholder]")].flatMap((el) => ["aria-label", "title", "placeholder"].map((a) => el.getAttribute(a)).filter(Boolean));
+        return `${document.title}\n${document.body.innerText}\n--- attrs ---\n${[...new Set(attrs)].join("\n")}`;
+      });
+      mkdirSync(process.env.TEXT_DUMP, { recursive: true });
+      writeFileSync(path.join(process.env.TEXT_DUMP, `${locale}-${name}.txt`), text);
+    }
     const info = await page.evaluate(inspect);
     await page.addScriptTag({ content: AXE });
     const axe = await page.evaluate(async () => {

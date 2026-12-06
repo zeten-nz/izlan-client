@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Icon } from "@/components/icons/Icon";
@@ -7,18 +8,19 @@ import { cn } from "@/lib/cn";
 
 /** Sinf kodi + nusxalash (44px). Bosh sahifa va ro'yxatlarda. */
 export function CopyCode({ code, className }: { code: string; className?: string }) {
+  const t = useTranslations("staff.teacher.copy");
   const [done, setDone] = useState(false);
   return (
     <button
       type="button"
-      aria-label={`Kod ${code} — nusxalash`}
+      aria-label={t("aria", { code })}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(code);
           setDone(true);
           setTimeout(() => setDone(false), 1500);
         } catch {
-          toast.error("Nusxalab bo'lmadi");
+          toast.error(t("fail"));
         }
       }}
       className={cn(

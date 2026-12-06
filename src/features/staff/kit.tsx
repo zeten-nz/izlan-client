@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { V2_FIELD } from "@/features/auth/components/field-classes";
 
@@ -41,10 +42,11 @@ export function Field({ label, error, hint, children }: { label: string; error?:
 
 /** Yuklanish / xato holati (eski notebook LoadState o'rinbosari). */
 export function LoadState({ status, error, onRetry }: { status: "loading" | "ready" | "error"; error: string; onRetry: () => void }) {
+  const t = useTranslations("staff.common");
   if (status === "loading") {
     return (
       <div role="status" aria-busy className="animate-pulse space-y-3">
-        <span className="sr-only">Yuklanmoqda…</span>
+        <span className="sr-only">{t("loading")}</span>
         <div className="h-16 rounded-card bg-surface-2" />
         <div className="h-16 rounded-card bg-surface-2" />
       </div>
@@ -53,9 +55,9 @@ export function LoadState({ status, error, onRetry }: { status: "loading" | "rea
   if (status === "error") {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3 rounded-card bg-tint-rose p-4 text-small font-semibold text-ink-rose max:rounded-none max:border-[3px] max:border-fg">
-        <span className="min-w-0 flex-1">{error || "Yuklab bo'lmadi."}</span>
+        <span className="min-w-0 flex-1">{error || t("loadFail")}</span>
         <button type="button" onClick={onRetry} className={smallBtn}>
-          Qayta urinish
+          {t("retry")}
         </button>
       </div>
     );

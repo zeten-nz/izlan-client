@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { apiGetJson, apiPost } from "@/lib/api";
 import { LessonPlayer, type PlayerAdapter } from "../player/LessonPlayer";
@@ -36,6 +37,7 @@ function buildView(lessonId: string, title: string, pages: PlayerPage[], attempt
 
 /** Ustoz uchun: o'quvchi ko'rinishi, hech narsa saqlanmaydi (javoblar faqat tekshiriladi). */
 export function PreviewRunner({ lessonId, title, onBack, version }: { lessonId: string; title: string; onBack: () => void; version: number }) {
+  const t = useTranslations("staff.common");
   const [pages, setPages] = useState<PlayerPage[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,7 +59,7 @@ export function PreviewRunner({ lessonId, title, onBack, version }: { lessonId: 
         {error}
       </p>
     );
-  if (!pages) return <div className="grid min-h-[40vh] place-items-center text-small text-fg-muted">Yuklanmoqda…</div>;
+  if (!pages) return <div className="grid min-h-[40vh] place-items-center text-small text-fg-muted">{t("loading")}</div>;
   return <PreviewInner key={version} lessonId={lessonId} title={title} pages={pages} onBack={onBack} />;
 }
 

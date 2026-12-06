@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge } from "@/components/ui-v2";
@@ -35,6 +36,7 @@ const dt = "text-small font-semibold text-fg-muted max:text-fg";
 
 /** Release nomzodlari. Admin nomzod yarata oladi; AKTIVLASHTIRISH production'da faqat deploy pipeline/CLI orqali (UI'da tugma yo'q). */
 export function ReleasePanel({ status, releases, activations }: { status: Status; releases: ReleaseRow[]; activations: Activation[] }) {
+  const t = useTranslations("staff.grammar.release");
   const router = useRouter();
   const [pv, setPv] = useState<Preview | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -55,7 +57,7 @@ export function ReleasePanel({ status, releases, activations }: { status: Status
     const r = await gcall<{ releaseId: string; seq: number }>("POST", "/admin/grammar/releases/candidate", { note: note || undefined });
     setBusy(null);
     if (r.ok) {
-      setMsg({ tone: "ok", text: `Nomzod yaratildi (#${r.data.seq}). Hali aktiv emas.` });
+      setMsg({ tone: "ok", text: t("created", { seq: r.data.seq }) });
       router.refresh();
     } else setMsg({ tone: "err", text: r.message });
   }
@@ -63,60 +65,60 @@ export function ReleasePanel({ status, releases, activations }: { status: Status
   return (
     <div className="space-y-5">
       <div data-testid="active-release">
-        <Panel title="Production holati" tone={status.active ? "default" : "danger"}>
+        <Panel title={t("prodState")} tone={status.active ? "default" : "danger"}>
           {status.active ? (
             <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[180px_1fr]">
-              <dt className={dt}>Aktiv release</dt>
+              <dt className={dt}>{t("active")}</dt>
               <dd className="[overflow-wrap:anywhere]">
                 <span className="font-semibold">#{status.active.seq}</span> <span className="font-mono text-caption text-fg-muted">{status.active.id}</span>
               </dd>
-              <dt className={dt}>Xesh</dt>
+              <dt className={dt}>{t("hash")}</dt>
               <dd className="font-mono text-caption [overflow-wrap:anywhere]">{status.active.snapshotHash}</dd>
-              <dt className={dt}>Aktivlashtirilgan</dt>
+              <dt className={dt}>{t("activatedAt")}</dt>
               <dd className="tabular-nums">{fmtDateTime(status.active.activatedAt)}</dd>
-              <dt className={dt}>Kim / sabab</dt>
+              <dt className={dt}>{t("whoWhy")}</dt>
               <dd className="[overflow-wrap:anywhere]">
                 {status.active.actor} — {status.active.reason}
               </dd>
-              <dt className={dt}>Overlay versiyasi</dt>
+              <dt className={dt}>{t("overlay")}</dt>
               <dd className="tabular-nums">{status.overlayVersion}</dd>
             </dl>
           ) : (
             <p role="status" className="text-small font-semibold text-ink-rose">
-              Aktiv release yo&apos;q: grammatika o&apos;quvchilarga ko&apos;rinmaydi (fail-closed).
+              {t("noActive")}
             </p>
           )}
           <div className="mt-4 rounded-[12px] bg-surface-2 p-3 text-small max:rounded-none max:border-2 max:border-dashed max:border-fg">
-            Aktivlashtirish va orqaga qaytarish faqat deploy pipeline / boshqariladigan CLI orqali bajariladi (UI orqali emas):
+            {t("cliNote")}
             <code className="mt-1 block break-all font-mono text-caption text-fg-muted">
-              node dist/grammar/cli.js activate --release &lt;id&gt; --expect-hash &lt;xesh&gt; --actor &lt;pipeline&gt; --reason &quot;…&quot; --backup-at &lt;ISO&gt;
+              node dist/grammar/cli.js activate --release &lt;id&gt; --expect-hash &lt;{t("hashPh")}&gt; --actor &lt;pipeline&gt; --reason &quot;…&quot; --backup-at &lt;ISO&gt;
             </code>
           </div>
         </Panel>
       </div>
 
-      <Panel title="Yangi release nomzodi">
-        <p className="text-small text-fg-muted">Barcha TASDIQLANGAN revisionlar darvozalardan o&apos;tkaziladi. Xato bo&apos;lsa nomzod yaratilmaydi.</p>
+      <Panel title={t("newCandidate")}>
+        <p className="text-small text-fg-muted">{t("candidateNote")}</p>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
           <button className={smallBtn} onClick={() => void preview()} disabled={busy !== null} data-testid="preview-release">
-            Oldindan ko&apos;rish
+            {t("preview")}
           </button>
-          <input aria-label="Izoh" className={cn(inputCls, "min-w-0 sm:flex-1")} placeholder="Izoh (ixtiyoriy)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <input aria-label={t("note")} className={cn(inputCls, "min-w-0 sm:flex-1")} placeholder={t("notePh")} value={note} onChange={(e) => setNote(e.target.value)} />
           <button
             className={primaryBtn}
             onClick={() => void create()}
             disabled={busy !== null || (pv !== null && (!pv.ok || pv.noChanges))}
             data-testid="create-candidate"
           >
-            Nomzod yaratish
+            {t("create")}
           </button>
         </div>
         {msg && <ResultMsg msg={msg} testId="release-msg" />}
         {pv && (
           <div className="mt-4 space-y-3 text-small" data-testid="preview-result">
             <p className="flex flex-wrap items-center gap-2 font-semibold">
-              <Badge tone={pv.ok ? (pv.noChanges ? "neutral" : "success") : "danger"}>{pv.ok ? (pv.noChanges ? "O'zgarish yo'q" : "Tayyor") : "Darvozadan o'tmadi"}</Badge>
-              {pv.ok ? (pv.noChanges ? "Aktiv release bilan bir xil" : `${pv.itemCount} ta element`) : null}
+              <Badge tone={pv.ok ? (pv.noChanges ? "neutral" : "success") : "danger"}>{pv.ok ? (pv.noChanges ? t("noChanges") : t("ready")) : t("gateFail")}</Badge>
+              {pv.ok ? (pv.noChanges ? t("sameAsActive") : t("items", { n: pv.itemCount })) : null}
             </p>
             {pv.errors.length > 0 && (
               <ul className="list-disc rounded-[12px] bg-tint-rose p-3 pl-8 text-ink-rose max:rounded-none max:border-2 max:border-fg">
@@ -137,18 +139,18 @@ export function ReleasePanel({ status, releases, activations }: { status: Status
               </ul>
             )}
             <p className="tabular-nums">
-              Qo&apos;shiladi: {pv.diff.added.length} · O&apos;zgaradi: {pv.diff.changed.length} · Olinadi: {pv.diff.removed.length}
+              {t("diff", { a: pv.diff.added.length, c: pv.diff.changed.length, r: pv.diff.removed.length })}
             </p>
             {pv.impact.map((x) => (
               <p key={x.ruleId} className="[overflow-wrap:anywhere]">
-                Ta&apos;sir: {x.ruleId} → {x.lessons.map((l) => l.title).join(", ")}
+                {t("impact", { rule: x.ruleId, lessons: x.lessons.map((l) => l.title).join(", ") })}
               </p>
             ))}
           </div>
         )}
       </Panel>
 
-      <Panel title="Release'lar">
+      <Panel title={t("list")}>
         <ul className="space-y-2" data-testid="release-list">
           {releases.map((r) => {
             const active = status.active?.id === r.id;
@@ -162,9 +164,9 @@ export function ReleasePanel({ status, releases, activations }: { status: Status
               >
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-body font-semibold tabular-nums">#{r.seq}</span>
-                  {active && <Badge tone="success">Aktiv</Badge>}
+                  {active && <Badge tone="success">{t("activeBadge")}</Badge>}
                   <span className="text-fg-muted tabular-nums">
-                    {r._count.items} element · {fmtDateTime(r.createdAt)}
+                    {t("itemsShort", { n: r._count.items })} · {fmtDateTime(r.createdAt)}
                   </span>
                 </span>
                 <span className="mt-1 block font-mono text-caption text-fg-muted [overflow-wrap:anywhere]">
@@ -174,11 +176,11 @@ export function ReleasePanel({ status, releases, activations }: { status: Status
               </li>
             );
           })}
-          {releases.length === 0 && <li className="text-small text-fg-muted">Hali release yo&apos;q.</li>}
+          {releases.length === 0 && <li className="text-small text-fg-muted">{t("none")}</li>}
         </ul>
       </Panel>
 
-      <Panel title="Aktivlashtirish tarixi">
+      <Panel title={t("history")}>
         <ul className="divide-y divide-line text-small max:divide-fg">
           {activations.map((a) => (
             <li key={a.seq} className="py-2 [overflow-wrap:anywhere]">
@@ -186,7 +188,7 @@ export function ReleasePanel({ status, releases, activations }: { status: Status
               <span className="text-fg-muted tabular-nums">{fmtDateTime(a.createdAt)}</span>
             </li>
           ))}
-          {activations.length === 0 && <li className="py-2 text-fg-muted">Bo&apos;sh.</li>}
+          {activations.length === 0 && <li className="py-2 text-fg-muted">{t("empty")}</li>}
         </ul>
       </Panel>
     </div>

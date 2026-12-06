@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Badge, Button, Sheet, type BadgeTone } from "@/components/ui-v2";
@@ -8,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { EmptyState, Field, LoadState, inputCls, primaryBtn, smallBtn } from "@/features/staff/kit";
 import { ChipGroup, SelectField } from "@/features/staff/ui";
 import { CosmeticThumb, DESIGNS, designsOfKind, type DesignKey } from "./designs";
-import { KINDS, KIND_LABEL, RARITIES, RARITY_LABEL, type Cosmetic, type CosmeticKind, type Rarity } from "./types";
+import { KINDS, RARITIES, type Cosmetic, type CosmeticKind, type Rarity } from "./types";
 
 type Row = Cosmetic & {
   status: "DRAFT" | "ACTIVE" | "DISABLED";
@@ -17,7 +18,6 @@ type Row = Cosmetic & {
   purchases?: number;
 };
 
-const STATUS_LABEL = { DRAFT: "Qoralama", ACTIVE: "Faol", DISABLED: "To'xtatilgan" } as const;
 const STATUS_TONE: Record<Row["status"], BadgeTone> = { DRAFT: "neutral", ACTIVE: "success", DISABLED: "warning" };
 const RARITY_TONE: Record<Rarity, BadgeTone> = { COMMON: "neutral", RARE: "accent", EPIC: "premium", LEGENDARY: "brand" };
 const EMPTY = { slug: "", name: "", description: "", kind: "FRAME" as CosmeticKind, rarity: "COMMON" as Rarity, previewKey: "" as DesignKey | "", season: "" };
@@ -36,6 +36,7 @@ const Alert = ({ children, tone = "danger" }: { children: React.ReactNode; tone?
 
 /** Tayyor dizayn tanlash + saqlashdan oldin preview. Faqat tasdiqlangan registrdan tanlanadi. */
 function DesignPicker({ kind, value, onChange, name, rarity }: { kind: CosmeticKind; value: DesignKey | ""; onChange: (k: DesignKey | "") => void; name: string; rarity: Rarity }) {
+  const t = useTranslations("staff.admin.cosmetics");
   const options = designsOfKind(kind);
   const pseudo: Cosmetic = {
     id: "preview",
@@ -50,8 +51,8 @@ function DesignPicker({ kind, value, onChange, name, rarity }: { kind: CosmeticK
   };
   return (
     <div className="grid gap-3 sm:grid-cols-[1fr_180px] sm:items-end">
-      <SelectField label="Tayyor dizayn" value={value} onChange={(e) => onChange(e.target.value as DesignKey | "")}>
-        <option value="">— tanlanmagan —</option>
+      <SelectField label={t("design")} value={value} onChange={(e) => onChange(e.target.value as DesignKey | "")}>
+        <option value="">{t("designNone")}</option>
         {options.map((k) => (
           <option key={k} value={k}>
             {DESIGNS[k].label}
@@ -59,7 +60,7 @@ function DesignPicker({ kind, value, onChange, name, rarity }: { kind: CosmeticK
         ))}
       </SelectField>
       <div>
-        <p className="mb-1 text-small font-semibold">Ko&apos;rinishi</p>
+        <p className="mb-1 text-small font-semibold">{t("look")}</p>
         <div className="overflow-hidden rounded-[12px] ring-1 ring-inset ring-line max:rounded-none max:ring-2 max:ring-fg">
           <CosmeticThumb item={pseudo} initials="IZ" />
         </div>
@@ -69,6 +70,8 @@ function DesignPicker({ kind, value, onChange, name, rarity }: { kind: CosmeticK
 }
 
 function RowEditor({ row, busy, onSave, onCancel }: { row: Row; busy: boolean; onSave: (patch: Record<string, unknown>) => Promise<void>; onCancel: () => void }) {
+  const t = useTranslations("staff.admin.cosmetics");
+  const tc = useTranslations("staff.common");
   const [name, setName] = useState(row.name);
   const [description, setDescription] = useState(row.description);
   const [rarity, setRarity] = useState<Rarity>(row.rarity);
@@ -81,31 +84,31 @@ function RowEditor({ row, busy, onSave, onCancel }: { row: Row; busy: boolean; o
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Nomi">
+        <Field label={t("name")}>
           <input className={inputCls} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <SelectField label="Noyoblik" value={rarity} onChange={(e) => setRarity(e.target.value as Rarity)}>
+        <SelectField label={t("rarityLabel")} value={rarity} onChange={(e) => setRarity(e.target.value as Rarity)}>
           {RARITIES.map((r) => (
             <option key={r} value={r}>
-              {RARITY_LABEL[r]}
+              {t(`rarity.${r}`)}
             </option>
           ))}
         </SelectField>
       </div>
-      <Field label="Tavsif">
+      <Field label={t("desc")}>
         <input className={inputCls} value={description} maxLength={300} onChange={(e) => setDescription(e.target.value)} />
       </Field>
       <DesignPicker kind={row.kind} value={key} onChange={setKey} name={name} rarity={rarity} />
-      <Field label="Narx (XP)" hint={rec ? `Tavsiya (${RARITY_LABEL[row.rarity]}): ${rec.min}–${rec.max} XP. Bo'sh = narx belgilanmagan` : "Bo'sh = narx belgilanmagan"}>
-        <input className={cn(inputCls, "tabular-nums")} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))} placeholder="masalan, 250" />
+      <Field label={t("price")} hint={rec ? t("priceHintRec", { rarity: t(`rarity.${row.rarity}`), min: rec.min, max: rec.max }) : t("priceHint")}>
+        <input className={cn(inputCls, "tabular-nums")} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ""))} placeholder={t("pricePh")} />
       </Field>
       {(row.purchases ?? 0) > 0 && (
-        <p className="text-small text-fg-muted">Bu bezak {row.purchases} marta sotib olingan: narx o&apos;zgarsa avvalgi xaridlar va egalik o&apos;zgarmaydi.</p>
+        <p className="text-small text-fg-muted">{t("purchasedNote", { n: row.purchases ?? 0 })}</p>
       )}
-      {invalid && <Alert>Narx noldan katta butun son bo&apos;lsin</Alert>}
+      {invalid && <Alert>{t("priceInvalid")}</Alert>}
       {outside && rec && (
         <Alert tone="warning">
-          Ogohlantirish: {n} XP tavsiya diapazonidan ({rec.min}–{rec.max}) tashqarida. Saqlash mumkin.
+          {t("priceOutside", { n: n ?? 0, min: rec.min, max: rec.max })}
         </Alert>
       )}
       <div className="flex flex-wrap gap-2">
@@ -115,10 +118,10 @@ function RowEditor({ row, busy, onSave, onCancel }: { row: Row; busy: boolean; o
           disabled={busy || !name.trim() || invalid}
           onClick={() => onSave({ name, description, rarity, priceXp: n, ...(key && { previewKey: key }) })}
         >
-          Saqlash
+          {tc("save")}
         </button>
         <button type="button" className={smallBtn} onClick={onCancel}>
-          Bekor qilish
+          {tc("cancel")}
         </button>
       </div>
     </div>
@@ -126,42 +129,43 @@ function RowEditor({ row, busy, onSave, onCancel }: { row: Row; busy: boolean; o
 }
 
 function CreateForm({ busy, err, onCreate }: { busy: boolean; err: string; onCreate: (f: typeof EMPTY) => Promise<boolean> }) {
+  const t = useTranslations("staff.admin.cosmetics");
   const [form, setForm] = useState(EMPTY);
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nomi">
+        <Field label={t("name")}>
           <input className={inputCls} value={form.name} maxLength={60} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus />
         </Field>
-        <Field label="Slug" hint="kichik harf, raqam va chiziqcha">
+        <Field label="Slug" hint={t("slugHint")}>
           <input className={inputCls} value={form.slug} maxLength={60} onChange={(e) => setForm({ ...form, slug: e.target.value })} />
         </Field>
-        <SelectField label="Turi" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as CosmeticKind, previewKey: "" })}>
+        <SelectField label={t("kindLabel")} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as CosmeticKind, previewKey: "" })}>
           {KINDS.map((k) => (
             <option key={k} value={k}>
-              {KIND_LABEL[k]}
+              {t(`kind.${k}`)}
             </option>
           ))}
         </SelectField>
-        <SelectField label="Noyoblik" value={form.rarity} onChange={(e) => setForm({ ...form, rarity: e.target.value as Rarity })}>
+        <SelectField label={t("rarityLabel")} value={form.rarity} onChange={(e) => setForm({ ...form, rarity: e.target.value as Rarity })}>
           {RARITIES.map((r) => (
             <option key={r} value={r}>
-              {RARITY_LABEL[r]}
+              {t(`rarity.${r}`)}
             </option>
           ))}
         </SelectField>
         <div className="sm:col-span-2">
           <DesignPicker kind={form.kind} value={form.previewKey} onChange={(k) => setForm({ ...form, previewKey: k })} name={form.name} rarity={form.rarity} />
-          {form.kind === "EFFECT" && <p className="mt-1 text-small text-fg-muted">Effekt dizaynlari hali yo&apos;q.</p>}
+          {form.kind === "EFFECT" && <p className="mt-1 text-small text-fg-muted">{t("noEffects")}</p>}
         </div>
-        <Field label="Mavsum (ixtiyoriy)">
+        <Field label={t("season")}>
           <input className={inputCls} value={form.season} maxLength={60} onChange={(e) => setForm({ ...form, season: e.target.value })} />
         </Field>
-        <Field label="Tavsif">
+        <Field label={t("desc")}>
           <input className={inputCls} value={form.description} maxLength={300} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </Field>
       </div>
-      <p className="text-small text-fg-muted">Bezak qoralama bo&apos;lib yaratiladi; narx keyin, tahrirlashda belgilanadi.</p>
+      <p className="text-small text-fg-muted">{t("draftNote")}</p>
       {err && <Alert>{err}</Alert>}
       <button
         type="button"
@@ -171,7 +175,7 @@ function CreateForm({ busy, err, onCreate }: { busy: boolean; err: string; onCre
           if (await onCreate(form)) setForm(EMPTY);
         }}
       >
-        Qo&apos;shish
+        {t("add")}
       </button>
     </div>
   );
@@ -184,6 +188,8 @@ type KindFilter = "ALL" | CosmeticKind;
  * O'chirish yo'q: to'xtatilgan bezak egalarida qoladi. Sotish/XP yechish bu yerda yo'q.
  */
 export function CosmeticsManager() {
+  const t = useTranslations("staff.admin.cosmetics");
+  const tc = useTranslations("staff.common");
   const [rows, setRows] = useState<Row[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState("");
@@ -231,7 +237,7 @@ export function CosmeticsManager() {
     setBusy(false);
     if (r.ok) {
       setCreating(false);
-      toast.success("Bezak qoralama sifatida qo'shildi");
+      toast.success(t("created"));
       await load();
       return true;
     }
@@ -239,7 +245,7 @@ export function CosmeticsManager() {
     return false;
   }
 
-  async function patch(id: string, body: Record<string, unknown>, success = "Saqlandi") {
+  async function patch(id: string, body: Record<string, unknown>, success = tc("saved")) {
     setBusy(true);
     setFormErr("");
     const r = await apiSend("PATCH", `/admin/cosmetics/${id}`, body);
@@ -259,10 +265,10 @@ export function CosmeticsManager() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ChipGroup<KindFilter>
-          label="Turi bo'yicha"
+          label={t("byKind")}
           value={kind}
           onChange={setKind}
-          options={[{ value: "ALL", label: `Hammasi${rows.length ? ` · ${rows.length}` : ""}` }, ...KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))]}
+          options={[{ value: "ALL", label: rows.length ? t("allN", { n: rows.length }) : tc("all") }, ...KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))]}
           className="min-w-0 flex-1"
         />
         <Button
@@ -273,14 +279,14 @@ export function CosmeticsManager() {
           }}
           data-testid="cosmetic-add"
         >
-          Yangi bezak
+          {t("new")}
         </Button>
       </div>
 
-      <Sheet open={creating} onOpenChange={setCreating} title="Yangi bezak (qoralama)">
+      <Sheet open={creating} onOpenChange={setCreating} title={t("newTitle")}>
         <CreateForm busy={busy} err={formErr} onCreate={create} />
       </Sheet>
-      <Sheet open={!!editRow} onOpenChange={(o) => !o && setEditing(null)} title={editRow ? `Tahrirlash: ${editRow.name}` : "Tahrirlash"}>
+      <Sheet open={!!editRow} onOpenChange={(o) => !o && setEditing(null)} title={editRow ? t("editTitle", { name: editRow.name }) : tc("edit")}>
         {editRow ? (
           <>
             <RowEditor key={editRow.id} row={editRow} busy={busy} onSave={(b) => patch(editRow.id, b)} onCancel={() => setEditing(null)} />
@@ -293,7 +299,7 @@ export function CosmeticsManager() {
         ) : null}
       </Sheet>
 
-      <section aria-label="Bezaklar ro'yxati">
+      <section aria-label={t("listAria")}>
         <LoadState
           status={status}
           error={error}
@@ -302,8 +308,8 @@ export function CosmeticsManager() {
             void load();
           }}
         />
-        {status === "ready" && rows.length === 0 && <EmptyState title="Hali bezak yo'q">«Yangi bezak» tugmasi bilan birinchisini qo&apos;shing.</EmptyState>}
-        {status === "ready" && rows.length > 0 && shown.length === 0 && <EmptyState title="Bu turda bezak yo'q" />}
+        {status === "ready" && rows.length === 0 && <EmptyState title={t("emptyTitle")}>{t("emptyText")}</EmptyState>}
+        {status === "ready" && rows.length > 0 && shown.length === 0 && <EmptyState title={t("emptyKind")} />}
         {status === "ready" && shown.length > 0 && (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="cosmetics-grid">
             {shown.map((r) => (
@@ -321,17 +327,17 @@ export function CosmeticsManager() {
                   <div className="flex items-start justify-between gap-2">
                     <p className="min-w-0 text-body font-semibold [overflow-wrap:anywhere]">{r.name}</p>
                     <Badge tone={STATUS_TONE[r.status]} className="shrink-0">
-                      {STATUS_LABEL[r.status]}
+                      {t(`status.${r.status}`)}
                     </Badge>
                   </div>
                   <p className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <Badge>{KIND_LABEL[r.kind]}</Badge>
-                    <Badge tone={RARITY_TONE[r.rarity]}>{RARITY_LABEL[r.rarity]}</Badge>
-                    {r.priceInRange === false && <Badge tone="warning">Diapazondan tashqari</Badge>}
+                    <Badge>{t(`kind.${r.kind}`)}</Badge>
+                    <Badge tone={RARITY_TONE[r.rarity]}>{t(`rarity.${r.rarity}`)}</Badge>
+                    {r.priceInRange === false && <Badge tone="warning">{t("outOfRange")}</Badge>}
                   </p>
                   <p className="mt-2 text-small">
-                    <span className="font-semibold tabular-nums">{r.priceXp === null ? "Narx yo'q" : `${r.priceXp} XP`}</span>
-                    {r.purchases ? <span className="text-fg-muted"> · {r.purchases} xarid</span> : null}
+                    <span className="font-semibold tabular-nums">{r.priceXp === null ? t("noPrice") : `${r.priceXp} XP`}</span>
+                    {r.purchases ? <span className="text-fg-muted"> · {t("purchases", { n: r.purchases })}</span> : null}
                   </p>
                   <p className="mt-0.5 truncate font-mono text-caption text-fg-muted">{r.slug}</p>
                   <div className="mt-auto flex flex-wrap gap-2 pt-3">
@@ -343,26 +349,26 @@ export function CosmeticsManager() {
                         setEditing(r.id);
                       }}
                     >
-                      Tahrirlash
+                      {tc("edit")}
                     </button>
                     {r.status !== "ACTIVE" && (
                       <button
                         type="button"
                         className={smallBtn}
                         disabled={busy || !r.preview?.key}
-                        title={r.preview?.key ? undefined : "Dizayn tanlanmagan"}
-                        onClick={() => patch(r.id, { status: "ACTIVE" }, "Bezak faollashtirildi")}
+                        title={r.preview?.key ? undefined : t("noDesign")}
+                        onClick={() => patch(r.id, { status: "ACTIVE" }, t("activated"))}
                       >
-                        Faollashtirish
+                        {t("activate")}
                       </button>
                     )}
                     {r.status === "ACTIVE" && (
-                      <button type="button" className={smallBtn} disabled={busy} onClick={() => patch(r.id, { status: "DISABLED" }, "Bezak to'xtatildi")}>
-                        To&apos;xtatish
+                      <button type="button" className={smallBtn} disabled={busy} onClick={() => patch(r.id, { status: "DISABLED" }, t("disabled"))}>
+                        {t("disable")}
                       </button>
                     )}
                   </div>
-                  {r.status !== "ACTIVE" && !r.preview?.key ? <p className="mt-2 text-caption text-fg-muted">Faollashtirish uchun avval dizayn tanlang.</p> : null}
+                  {r.status !== "ACTIVE" && !r.preview?.key ? <p className="mt-2 text-caption text-fg-muted">{t("needDesign")}</p> : null}
                 </div>
               </li>
             ))}

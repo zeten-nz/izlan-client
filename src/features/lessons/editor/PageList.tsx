@@ -1,6 +1,7 @@
 "use client";
 
 import { Reorder, useDragControls } from "motion/react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { Button, Dialog } from "@/components/ui-v2";
@@ -53,6 +54,7 @@ const addBtn =
   "flex min-h-11 items-center justify-center gap-1.5 rounded-[12px] text-small font-semibold transition-colors max:rounded-none max:border-2 max:border-fg";
 
 export function PageList({ pages, currentId, horizontal, onSelect, onAdd, onAddTemplate, onDuplicate, onDelete, onReorder }: Props) {
+  const t = useTranslations("staff.editor");
   const [picker, setPicker] = useState(false);
   return (
     <div className={cn(horizontal ? "flex items-stretch gap-3 overflow-x-auto pb-2" : "space-y-2")}>
@@ -74,40 +76,40 @@ export function PageList({ pages, currentId, horizontal, onSelect, onAdd, onAddT
       <div className={cn("grid gap-2", horizontal ? "w-36 shrink-0" : "grid-cols-2 pt-1")}>
         <button type="button" onClick={onAdd} className={cn(addBtn, "border border-dashed border-line-strong text-fg hover:bg-surface-2 max:border-dashed")}>
           <Icon name="plus" size={18} />
-          Sahifa
+          {t("pages.addPage")}
         </button>
         <button type="button" onClick={() => setPicker(true)} data-testid="page-template-open" className={cn(addBtn, "bg-brand-50 text-brand-800 hover:bg-brand-100 max:bg-brand-300 max:text-fg")}>
           <Icon name="template" size={18} />
-          Shablon
+          {t("pages.template")}
         </button>
       </div>
       <Dialog
         open={picker}
         onOpenChange={setPicker}
-        title="Sahifa shabloni"
-        description="Joriy sahifadan keyin qo'shiladi. Matnlarni o'z mavzuingizga almashtiring; har shablonda ustoz eslatmasi (g'oyalar) bor."
+        title={t("pages.tplTitle")}
+        description={t("pages.tplDesc")}
         className="max-w-xl"
       >
         <ul className="grid max-h-[60vh] gap-2 overflow-y-auto sm:grid-cols-2">
-          {PAGE_TEMPLATES.map((t) => (
-            <li key={t.id}>
+          {PAGE_TEMPLATES.map((x) => (
+            <li key={x.id}>
               <button
                 type="button"
                 onClick={() => {
-                  onAddTemplate(t.id);
+                  onAddTemplate(x.id);
                   setPicker(false);
                 }}
                 className="block h-full w-full rounded-[14px] bg-surface p-3 text-left ring-1 ring-inset ring-line transition-colors hover:bg-brand-50 hover:ring-brand-300 max:rounded-none max:border-2 max:border-fg max:ring-0 max:hover:bg-brand-100"
               >
-                <span className="block text-body font-semibold">{t.label}</span>
-                <span className="mt-0.5 block text-small text-fg-muted">{t.hint}</span>
+                <span className="block text-body font-semibold">{t(`pageTpl.${x.id}.label`)}</span>
+                <span className="mt-0.5 block text-small text-fg-muted">{t(`pageTpl.${x.id}.hint`)}</span>
               </button>
             </li>
           ))}
         </ul>
         <div className="mt-4 flex justify-end">
           <Button variant="secondary" onClick={() => setPicker(false)}>
-            Bekor qilish
+            {t("pages.cancel")}
           </Button>
         </div>
       </Dialog>
@@ -137,6 +139,7 @@ function PageItem({
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
+  const t = useTranslations("staff.editor.pages");
   const controls = useDragControls();
   return (
     <Reorder.Item value={page} dragListener={false} dragControls={controls} className={cn("list-none", horizontal && "w-40 shrink-0")}>
@@ -146,24 +149,24 @@ function PageItem({
           active ? "bg-brand-50 ring-2 ring-inset ring-brand-500 max:border-fg max:bg-brand-300 max:shadow-[4px_4px_0_0_var(--color-fg)] max:ring-0" : "bg-surface-2 hover:bg-line/60 max:border-fg max:bg-surface",
         )}
       >
-        <button type="button" onClick={onSelect} className="block w-full text-left" aria-current={active || undefined} aria-label={`${index + 1}-sahifa`}>
+        <button type="button" onClick={onSelect} className="block w-full text-left" aria-current={active || undefined} aria-label={t("pageN", { n: index + 1 })}>
           <Thumb page={page} />
         </button>
         <div className="mt-1 flex items-center justify-between gap-1">
           <span
             className="inline-flex h-8 cursor-grab touch-none select-none items-center gap-0.5 rounded-[8px] pr-1.5 text-small font-semibold tabular-nums text-fg hover:bg-surface active:cursor-grabbing max:rounded-none"
             onPointerDown={(e) => controls.start(e)}
-            title="Tartibini o'zgartirish uchun torting"
+            title={t("drag")}
           >
             <Icon name="grip" size={16} className="text-fg-muted" />
             {index + 1}
-            {page.gate !== "free" ? <Icon name="lock" size={14} className="ml-1 text-fg-muted" label="o'tish sharti bor" /> : null}
+            {page.gate !== "free" ? <Icon name="lock" size={14} className="ml-1 text-fg-muted" label={t("gated")} /> : null}
           </span>
           <span className="flex">
-            <button type="button" className={miniBtn} onClick={onDuplicate} title="Sahifadan nusxa" aria-label="Sahifadan nusxa olish">
+            <button type="button" className={miniBtn} onClick={onDuplicate} title={t("dupTitle")} aria-label={t("dupAria")}>
               <Icon name="copy" size={16} />
             </button>
-            <button type="button" className={cn(miniBtn, "hover:text-danger-700")} disabled={!canDelete} onClick={onDelete} title="Sahifani o'chirish" aria-label="Sahifani o'chirish">
+            <button type="button" className={cn(miniBtn, "hover:text-danger-700")} disabled={!canDelete} onClick={onDelete} title={t("del")} aria-label={t("del")}>
               <Icon name="trash" size={16} />
             </button>
           </span>

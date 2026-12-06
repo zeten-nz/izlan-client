@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { LoadingText } from "@/features/staff/ui";
 import { PresentRunner, type PresentData } from "@/features/lessons/player/PresentRunner";
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
-export const metadata: Metadata = { title: "Sinfda ko'rsatish", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("staff.teacher");
+  return { title: t("meta.present"), robots: { index: false } };
+}
 
 type Params = Promise<{ id: string }>;
 type Search = Promise<{ source?: string }>;
@@ -19,7 +24,7 @@ async function Present({ params, searchParams }: { params: Params; searchParams:
 
 export default function PresentPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
-    <Suspense fallback={<div className="grid min-h-[60vh] place-items-center text-small text-fg-muted">Yuklanmoqda…</div>}>
+    <Suspense fallback={<LoadingText />}>
       <Present params={params} searchParams={searchParams} />
     </Suspense>
   );
