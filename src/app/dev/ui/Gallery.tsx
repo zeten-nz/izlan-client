@@ -82,6 +82,11 @@ export function Gallery() {
           <div className="mb-3 rounded-[12px] bg-surface p-3 ring-1 ring-line max:rounded-none max:border-[3px] max:border-fg max:shadow-[5px_5px_0_0_var(--color-fg)] max:ring-0">
             `max:` varianti namunasi — Maksimalizmda qalin chegara va qattiq soya.
           </div>
+          <div className="mb-3 space-y-1" data-testid="max-fonts">
+            <p className="font-max-display text-[34px] font-black leading-none uppercase italic">O‘zingiz o‘rganing.</p>
+            <p className="font-max-display text-2xl font-extrabold leading-tight">Ўзингиз ўрганинг · Қўшиқ, ғалаба, ҳафта · Учитесь сами</p>
+            <p className="font-max-mono text-xs font-bold tracking-[0.08em] uppercase">1-qadam · Daraja testi · 1-ҚАДАМ · ҲАФТА</p>
+          </div>
           <ThemeSwitch className="max-w-sm" />
         </Block>
 

@@ -21,3 +21,13 @@ Faqat `latin` subset olingan: o‘zbek lotin yozuvi uchun yetarli (tutuq belgisi
 
 Manba: `@fontsource-variable/onest@5.3.1`, SIL OFL 1.1. Kirill subsetlari uz-Cyrl va ru interfeysi uchun olingan;
 `@font-face` va `unicode-range` — `onest.css` da (brauzer faqat kerakli subsetni yuklaydi).
+
+## Maksimalizm terisi (2026-12-06)
+
+| Shrift | Mualliflar | Fayl |
+| --- | --- | --- |
+| Exo 2 (variable, wght 100–900, normal + italic) | The Exo 2 Project Authors (Natanael Gama) | exo-2-{latin,latin-ext,cyrillic,cyrillic-ext}-wght-{normal,italic}.woff2 |
+| IBM Plex Mono (400, 700) | IBM Corp. | ibm-plex-mono-{latin,latin-ext,cyrillic,cyrillic-ext}-{400,700}-normal.woff2 |
+
+Manba: `@fontsource-variable/exo-2@5.3.0`, `@fontsource/ibm-plex-mono@5.3.0`, SIL OFL 1.1. `@font-face` — `max.css`.
+O'zbek kirili (Қ Ғ Ҳ Ў) ikkalasida ham bor; Archivo/Space Grotesk/Space Mono'da kirill yo'q, Unbounded/Russo One'da қ ғ ҳ yo'q — shuning uchun almashtirildi.

@@ -7,6 +7,7 @@ import { SITE } from "@/config/site";
 import { IntlRoot } from "@/i18n/IntlRoot";
 import { fontVariables } from "@/lib/fonts";
 import "@/assets/fonts/onest.css";
+import "@/assets/fonts/max.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

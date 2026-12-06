@@ -35,6 +35,9 @@
   --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
   --font-mono: var(--font-space-mono), ui-monospace, monospace;
   --font-serif: var(--font-instrument-serif), Georgia, serif;
+  /* Maksimalizm terisi (M0.4): Exo 2 + IBM Plex Mono — kirill va o'zbek kirili to'liq; @font-face — assets/fonts/max.css */
+  --font-max-display: "Exo 2 Variable", "Onest Variable", system-ui, sans-serif;
+  --font-max-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --shadow-hard: 6px 6px 0 0 var(--color-ink);
   --shadow-hard-sm: 3px 3px 0 0 var(--color-ink);
