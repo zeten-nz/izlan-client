@@ -22,7 +22,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
 
 export default function LessonEditorPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<div className="label grid min-h-[60vh] place-items-center">Yuklanmoqda...</div>}>
+    <Suspense fallback={<div className="grid min-h-[60vh] place-items-center text-small text-fg-muted">Yuklanmoqda…</div>}>
       <Editor params={params} />
     </Suspense>
   );

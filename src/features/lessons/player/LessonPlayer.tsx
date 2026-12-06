@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { buttonClasses } from "@/components/ui/Button";
+import { Icon } from "@/components/icons/Icon";
+import { Badge, Button } from "@/components/ui-v2";
 import { cn } from "@/lib/cn";
 import { NotebookTools } from "@/features/notebook/player/NotebookTools";
 import { XpResult } from "@/features/profile/xp";
@@ -46,6 +47,12 @@ type Props = {
     backLabel?: string;
   };
 };
+
+/* Pleer qobig'i (v2, Qism 4.4 / U4.5): sahifa kontenti (PageView, bloklar) o'zgarmaydi. */
+const backCls =
+  "-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-[12px] px-2 text-body font-semibold text-fg transition-colors hover:bg-surface-2 max:rounded-none max:hover:bg-brand-100";
+const toolCls =
+  "inline-flex min-h-11 items-center gap-2 rounded-[12px] px-4 text-small font-semibold transition-colors max:rounded-none max:border-2 max:border-fg";
 
 const GATE_HINT = {
   answered: "Davom etish uchun savol(lar)ga javob bering",
@@ -122,23 +129,23 @@ export function LessonPlayer({ initial, adapter, backHref, preview, onBack, note
     <div ref={rootRef} className="mx-auto max-w-[1280px] px-3 py-5 min-[400px]:px-4 sm:px-8 sm:py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {onBack ? (
-          <button type="button" onClick={onBack} className="font-bold underline decoration-[3px] underline-offset-4 hover:bg-acid">
-            ← {presenter?.backLabel ?? "Muharrirga qaytish"}
+          <button type="button" onClick={onBack} className={backCls}>
+            <Icon name="arrow-left" size={20} />
+            {presenter?.backLabel ?? "Muharrirga qaytish"}
           </button>
         ) : (
-          <Link href={backHref} className="font-bold underline decoration-[3px] underline-offset-4 hover:bg-acid">
-            ← {backLabel ?? "Mavzuga qaytish"}
+          <Link href={backHref} className={backCls}>
+            <Icon name="arrow-left" size={20} />
+            {backLabel ?? "Mavzuga qaytish"}
           </Link>
         )}
-        {presenter?.badge ?? (preview ? <span className="label border-[3px] border-ink bg-acid px-2.5 py-1.5">Ko&apos;rib chiqish</span> : null)}
-        {!preview && view.review ? (
-          <span className="label border-[3px] border-ink bg-sky px-2.5 py-1.5">Qayta ko&apos;rib chiqish · natija saqlangan</span>
-        ) : null}
+        {presenter?.badge ?? (preview ? <Badge tone="brand" icon="eye">Ko&apos;rib chiqish</Badge> : null)}
+        {!preview && view.review ? <Badge tone="accent">Qayta ko&apos;rib chiqish · natija saqlangan</Badge> : null}
       </div>
 
       <div className="mt-4 flex items-start justify-between gap-3">
-        <h1 className="display-cond min-w-0 break-words text-2xl sm:text-4xl">{view.lesson.title}</h1>
-        <p className="label mt-1 shrink-0 tabular-nums">
+        <h1 className="min-w-0 break-words text-h1 sm:text-[34px] sm:leading-tight">{view.lesson.title}</h1>
+        <p className="mt-1.5 shrink-0 text-small font-semibold tabular-nums text-fg-muted max:text-fg">
           {index + 1} / {view.totalPages}
         </p>
       </div>
@@ -146,12 +153,20 @@ export function LessonPlayer({ initial, adapter, backHref, preview, onBack, note
         {Array.from({ length: view.totalPages }, (_, i) => {
           const pid = view.pages[i]?.id;
           const isVisited = pid ? visited.has(pid) : false;
-          return <div key={i} className={cn("h-2.5 flex-1 border-2 border-ink", i === index ? "bg-acid" : isVisited ? "bg-ink" : i < view.unlocked ? "bg-paper-2" : "bg-white")} />;
+          return (
+            <div
+              key={i}
+              className={cn(
+                "h-2 flex-1 rounded-full max:h-2.5 max:rounded-none max:border-2 max:border-fg",
+                i === index ? "bg-brand-500 max:bg-brand-300" : isVisited ? "bg-brand-300 max:bg-fg" : i < view.unlocked ? "bg-line max:bg-surface-2" : "bg-line/50 max:bg-surface",
+              )}
+            />
+          );
         })}
       </div>
       {/* Ko'rib chiqish progressi, majburiy topshiriqlar va tugatish — alohida ko'rsatkichlar */}
       {!preview ? (
-        <p className="label mt-2 flex flex-wrap gap-x-4 gap-y-1" data-testid="lesson-progress">
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-small text-fg-muted" data-testid="lesson-progress">
           <span>
             {seen} / {view.totalPages} sahifa ko&apos;rildi
           </span>
@@ -160,7 +175,7 @@ export function LessonPlayer({ initial, adapter, backHref, preview, onBack, note
               Majburiy topshiriqlar: {required.done} / {required.total}
             </span>
           ) : null}
-          <span className={view.completed ? "font-black" : "opacity-70"}>{view.completed ? "Dars tugatilgan ✓" : "Dars hali tugatilmagan"}</span>
+          <span className={view.completed ? "font-semibold text-success" : undefined}>{view.completed ? "Dars tugatilgan ✓" : "Dars hali tugatilmagan"}</span>
         </p>
       ) : null}
       {notebook && !preview ? <NotebookTools lessonId={view.lesson.id} page={{ id: page.id, title: page.title }} /> : null}
@@ -171,12 +186,10 @@ export function LessonPlayer({ initial, adapter, backHref, preview, onBack, note
           type="button"
           onClick={() => setBoardOn(true)}
           data-testid="board-open"
-          className="inline-flex min-h-11 items-center gap-2 border-[3px] border-ink bg-acid px-3 py-2 text-sm font-black uppercase shadow-[3px_3px_0_0_var(--color-ink)] hover:-translate-y-0.5"
+          className={cn(toolCls, "bg-brand-300 text-fg-on-brand hover:bg-brand-200 max:shadow-[3px_3px_0_0_var(--color-fg)]")}
           title="Darsni to'xtatib, ustidan chizish"
         >
-          <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-            <path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
-          </svg>
+          <Icon name="pen" size={18} />
           Doska
         </button>
         {presenter ? (
@@ -185,10 +198,11 @@ export function LessonPlayer({ initial, adapter, backHref, preview, onBack, note
             aria-expanded={notesOpen}
             onClick={() => setNotesOpen((v) => !v)}
             data-testid="notes-toggle"
-            className={cn("inline-flex min-h-11 items-center border-[3px] border-ink px-3 py-2 text-sm font-black uppercase", notesOpen ? "bg-ink text-paper" : "bg-white hover:bg-paper-2")}
+            className={cn(toolCls, notesOpen ? "bg-fg text-fg-inverse" : "bg-surface text-fg ring-1 ring-inset ring-line-strong hover:bg-surface-2 max:ring-0 max:hover:bg-brand-100")}
           >
+            <Icon name="note" size={18} />
             {notesOpen ? "Eslatmani yashirish" : "Ustoz eslatmasi"}
-            {note && !notesOpen ? <span className="ml-1.5 inline-block size-2.5 rounded-full bg-tomato" aria-label="(bor)" /> : null}
+            {note && !notesOpen ? <span className="inline-block size-2.5 rounded-full bg-danger" aria-label="(bor)" /> : null}
           </button>
         ) : null}
         {!preview && view.classroom ? (
@@ -196,46 +210,55 @@ export function LessonPlayer({ initial, adapter, backHref, preview, onBack, note
         ) : null}
       </div>
       {presenter && notesOpen ? (
-        <aside className="mt-3 border-[3px] border-dashed border-ink bg-white p-3" aria-label="Ustoz eslatmasi" data-testid="notes-panel">
-          <p className="label">Faqat sizga · {index + 1}-sahifa</p>
-          <p className="mt-1 whitespace-pre-line break-words">{note || "Bu sahifaga eslatma yozilmagan. Muharrirda sahifa sozlamalaridan qo'shing."}</p>
+        <aside
+          className="mt-3 rounded-[16px] bg-surface p-4 ring-1 ring-inset ring-line max:rounded-none max:border-2 max:border-dashed max:border-fg max:ring-0"
+          aria-label="Ustoz eslatmasi"
+          data-testid="notes-panel"
+        >
+          <p className="text-small font-semibold text-fg-muted">Faqat sizga · {index + 1}-sahifa</p>
+          <p className="mt-1 whitespace-pre-line break-words text-body">{note || "Bu sahifaga eslatma yozilmagan. Muharrirda sahifa sozlamalaridan qo'shing."}</p>
         </aside>
       ) : null}
 
       <div className="mt-5">
-        {page.title ? <p className="label mb-2">{page.title}</p> : null}
+        {page.title ? <p className="mb-2 text-small font-semibold text-fg-muted">{page.title}</p> : null}
         <LessonLocationContext.Provider value={{ lessonId: view.lesson.id, pageId: page.id, surface: preview ? "preview" : "student" }}>
           <PageView key={page.id} blocks={page.blocks} mode="play" attempts={view.attempts} onAnswer={onAnswer} forceStage={!!presenter} />
         </LessonLocationContext.Provider>
       </div>
 
       {error ? (
-        <p role="alert" className="mt-4 border-[3px] border-ink bg-tomato p-3 font-semibold">
+        <p role="alert" className="mt-4 rounded-[14px] bg-danger/10 p-3 text-small font-semibold text-danger-700 max:rounded-none max:border-2 max:border-fg">
           {error}
         </p>
       ) : null}
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)} className={cn(buttonClasses("paper"), "disabled:pointer-events-none disabled:opacity-40")}>
-          ← Oldingi
-        </button>
-        {!nextOpen && !isLast && page.gate !== "free" ? <p className="label order-last w-full text-right sm:order-none sm:w-auto sm:max-w-xs">{GATE_HINT[page.gate]}</p> : null}
+        <Button variant="secondary" iconLeft="chevron-left" disabled={index === 0} onClick={() => setIndex(index - 1)}>
+          Oldingi
+        </Button>
+        {!nextOpen && !isLast && page.gate !== "free" ? (
+          <p className="order-last w-full text-right text-small text-fg-muted sm:order-none sm:w-auto sm:max-w-xs">{GATE_HINT[page.gate]}</p>
+        ) : null}
         {!isLast ? (
-          <button type="button" disabled={!nextOpen} onClick={() => setIndex(index + 1)} className={cn(buttonClasses("acid"), "disabled:pointer-events-none disabled:opacity-40")}>
-            Keyingi →
-          </button>
+          <Button iconRight="chevron-right" disabled={!nextOpen} onClick={() => setIndex(index + 1)}>
+            Keyingi
+          </Button>
         ) : view.completed ? (
-          <Link href={backHref} className={buttonClasses("acid")}>
-            Dars tugadi ✓
-          </Link>
+          <Button asChild>
+            <Link href={backHref}>
+              <Icon name="check" size={20} />
+              Dars tugadi
+            </Link>
+          </Button>
         ) : (
-          <button type="button" disabled={!view.allDone || busy} onClick={finish} className={cn(buttonClasses("acid"), "disabled:pointer-events-none disabled:opacity-40")}>
-            {busy ? "…" : "Darsni yakunlash"}
-          </button>
+          <Button disabled={!view.allDone} loading={busy} onClick={finish}>
+            Darsni yakunlash
+          </Button>
         )}
       </div>
       {completion && <XpResult award={completion.xp} firstTime={completion.firstTime} kind="lesson" badges={completion.achievements} />}
-      {isLast && !view.allDone && page.gate !== "free" ? <p className="label mt-3 text-right">{GATE_HINT[page.gate]}</p> : null}
+      {isLast && !view.allDone && page.gate !== "free" ? <p className="mt-3 text-right text-small text-fg-muted">{GATE_HINT[page.gate]}</p> : null}
 
       <Board
         active={boardOn}

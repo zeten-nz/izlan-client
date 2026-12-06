@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiUpload } from "@/lib/api";
+import { Icon } from "@/components/icons/Icon";
 import { cn } from "@/lib/cn";
 import { assetUrl, BLANK_RE, STAGE_H, STAGE_W, type Align, type Block, type Blank, type CalloutTone, type ChoiceBlock, type FillBlankBlock, type Gate, type GrammarRefBlock, type Page } from "../types";
 import { useGrammarRules } from "../blocks/grammar-context";
@@ -10,13 +11,20 @@ import { TEACHING_IDEAS } from "./templates";
 
 export type Update = (f: (b: Block) => Block, key?: string) => void;
 
-const input = "w-full border-[3px] border-ink bg-white px-2.5 py-1.5 text-[15px] font-medium outline-none focus:bg-acid/40";
-const smallBtn = "border-[3px] border-ink bg-paper px-2.5 py-1 text-[13px] font-bold hover:bg-acid disabled:opacity-40";
+/* v2 maydonlari (ixcham: o'ng panel 300–340px). Maksimalizmda 2px ramka. */
+const input =
+  "w-full min-h-11 rounded-[12px] bg-surface-2 px-3 py-2 text-[15px] text-fg outline-none ring-1 ring-inset ring-line transition-shadow placeholder:text-fg-subtle focus:bg-surface focus:ring-2 focus:ring-accent max:rounded-none max:border-2 max:border-fg max:bg-surface max:ring-0 max:focus:bg-brand-50 max:focus:shadow-[3px_3px_0_0_var(--color-accent)]";
+const smallBtn =
+  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] bg-surface px-3 text-small font-semibold text-fg ring-1 ring-inset ring-line-strong transition-colors hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-40 max:rounded-none max:border-2 max:border-fg max:ring-0 max:hover:bg-brand-100";
+const labelCls = "mb-1.5 block text-small font-semibold text-fg";
+const hintCls = "text-small leading-snug text-fg-muted";
+const boxCls = "rounded-[14px] bg-surface-2 p-3 max:rounded-none max:border-2 max:border-fg max:bg-surface";
+const titleCls = "text-h3 font-bold";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="label mb-1 block">{label}</span>
+      <span className={labelCls}>{label}</span>
       {children}
     </label>
   );
@@ -24,14 +32,17 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function Seg<T extends string>({ value, options, onChange }: { value: T; options: { v: T; l: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="flex">
+    <div className="flex gap-1 rounded-[12px] bg-surface-2 p-1 max:gap-0 max:rounded-none max:border-2 max:border-fg max:bg-surface max:p-0">
       {options.map((o) => (
         <button
           key={o.v}
           type="button"
           onClick={() => onChange(o.v)}
           aria-pressed={value === o.v}
-          className={cn("-ml-[3px] flex-1 border-[3px] border-ink px-2 py-1 text-[13px] font-bold first:ml-0", value === o.v ? "bg-ink text-paper" : "bg-white hover:bg-acid")}
+          className={cn(
+            "min-h-9 flex-1 rounded-[9px] px-2 text-small font-semibold transition-colors max:rounded-none max:border-l-2 max:border-fg max:first:border-l-0",
+            value === o.v ? "bg-surface text-fg shadow-card max:bg-fg max:text-fg-inverse max:shadow-none" : "text-fg-muted hover:text-fg max:text-fg max:hover:bg-brand-100",
+          )}
         >
           {o.l}
         </button>
@@ -58,8 +69,8 @@ const CALLOUT_TONES: { v: CalloutTone; l: string }[] = [
 /** Rasm/audio hali yo'q bo'lsa: nima kerakligi va qidiruv so'zi (faqat ustozga ko'rinadi). */
 function BriefFields({ brief, search, set, k }: { brief: string; search: string; set: SetFn; k: (f: string) => string }) {
   return (
-    <fieldset className="space-y-2 border-[3px] border-dashed border-ink p-2.5">
-      <legend className="label bg-paper px-1">Topshiriq (o&apos;quvchiga ko&apos;rinmaydi)</legend>
+    <fieldset className="space-y-3 rounded-[14px] border border-dashed border-line-strong p-3 max:rounded-none max:border-2 max:border-fg">
+      <legend className="px-1 text-small font-semibold text-fg-muted">Topshiriq (o&apos;quvchiga ko&apos;rinmaydi)</legend>
       <Field label="Nima kerak">
         <textarea className={cn(input, "min-h-16")} value={brief} maxLength={1000} onChange={(e) => set({ brief: e.target.value }, k("brief"))} />
       </Field>
@@ -102,7 +113,7 @@ export function Inspector({ page, block, onUpdate, onPage, onDelete, onDuplicate
   if (!block) {
     return (
       <div className="space-y-4">
-        <p className="label">Sahifa sozlamalari</p>
+        <h2 className={titleCls}>Sahifa sozlamalari</h2>
         <Field label="Sahifa nomi (ixtiyoriy)">
           <input className={input} value={page.title} maxLength={300} onChange={(e) => onPage((p) => ({ ...p, title: e.target.value }), `ptitle:${page.id}`)} />
         </Field>
@@ -113,7 +124,7 @@ export function Inspector({ page, block, onUpdate, onPage, onDelete, onDuplicate
             <option value="correct">Savollarga to&apos;g&apos;ri javob shart</option>
           </select>
         </Field>
-        <p className="text-sm leading-snug opacity-70">Shart bo&apos;lsa, o&apos;quvchi shu sahifadagi savol bloklariga javob bermaguncha keyingi sahifa unga ochilmaydi. Elementni tanlash uchun uni bosing.</p>
+        <p className={hintCls}>Shart bo&apos;lsa, o&apos;quvchi shu sahifadagi savol bloklariga javob bermaguncha keyingi sahifa unga ochilmaydi. Elementni tanlash uchun uni bosing.</p>
         <Field label="Ustoz eslatmasi (o'quvchi ko'rmaydi)">
           <textarea
             className={cn(input, "min-h-28")}
@@ -124,12 +135,15 @@ export function Inspector({ page, block, onUpdate, onPage, onDelete, onDuplicate
             onChange={(e) => onPage((p) => ({ ...p, notes: e.target.value }), `pnotes:${page.id}`)}
           />
         </Field>
-        <p className="text-sm leading-snug opacity-70">&quot;Sinfda ko&apos;rsatish&quot; rejimida faqat sizga chiqadi. Har yili qayta tayyorlanish shart emas.</p>
-        <details className="border-[3px] border-ink bg-white p-2.5">
-          <summary className="label cursor-pointer">Dars g&apos;oyalari</summary>
-          <ul className="mt-2 space-y-2">
+        <p className={hintCls}>&quot;Sinfda ko&apos;rsatish&quot; rejimida faqat sizga chiqadi. Har yili qayta tayyorlanish shart emas.</p>
+        <details className={cn(boxCls, "group p-0")}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-small font-semibold [&::-webkit-details-marker]:hidden">
+            <Icon name="chevron-right" size={18} className="transition-transform group-open:rotate-90" />
+            Dars g&apos;oyalari
+          </summary>
+          <ul className="space-y-2 px-3 pb-3">
             {TEACHING_IDEAS.map((i) => (
-              <li key={i.title} className="text-sm leading-snug">
+              <li key={i.title} className="text-small leading-snug">
                 <b>{i.title}.</b> {i.text}
               </li>
             ))}
@@ -145,13 +159,13 @@ export function Inspector({ page, block, onUpdate, onPage, onDelete, onDuplicate
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="label">{BLOCK_NAMES[block.type]}</p>
-        <div className="flex gap-1.5">
-          <button type="button" className={smallBtn} onClick={onDuplicate} title="Nusxa (Ctrl+D)">
-            Nusxa
+        <h2 className={cn(titleCls, "min-w-0 break-words")}>{BLOCK_NAMES[block.type]}</h2>
+        <div className="flex shrink-0 gap-1">
+          <button type="button" className={cn(smallBtn, "w-10 px-0")} onClick={onDuplicate} title="Nusxa (Ctrl+D)" aria-label="Nusxa (Ctrl+D)">
+            <Icon name="copy" size={18} />
           </button>
-          <button type="button" className={cn(smallBtn, "hover:bg-tomato")} onClick={onDelete} title="O'chirish (Delete)">
-            O&apos;chirish
+          <button type="button" className={cn(smallBtn, "w-10 px-0 text-danger-700 hover:bg-danger/10")} onClick={onDelete} title="O'chirish (Delete)" aria-label="O'chirish (Delete)">
+            <Icon name="trash" size={18} />
           </button>
         </div>
       </div>
@@ -171,7 +185,7 @@ export function Inspector({ page, block, onUpdate, onPage, onDelete, onDuplicate
               onChange={(v) => set({ caps: v === "caps" })}
             />
           </Field>
-          <p className="text-xs leading-snug opacity-70">Talaffuz [ay] yoki kichik harf (Aa) bo&apos;lsa — «Yozilganidek».</p>
+          <p className={hintCls}>Talaffuz [ay] yoki kichik harf (Aa) bo&apos;lsa — «Yozilganidek».</p>
           <Field label="Joylashuvi">
             <Seg value={block.align} options={ALIGN} onChange={(v) => set({ align: v })} />
           </Field>
@@ -183,7 +197,7 @@ export function Inspector({ page, block, onUpdate, onPage, onDelete, onDuplicate
           <Field label="Matn">
             <textarea ref={mainRef} className={cn(input, "min-h-40")} value={block.text} maxLength={4000} onChange={(e) => set({ text: e.target.value }, k("text"))} />
           </Field>
-          <p className="text-xs leading-snug opacity-70">
+          <p className={hintCls}>
             Ro&apos;yxat: qatorni <b>- </b> bilan boshlang. Qalin: <b>**so&apos;z**</b>.
           </p>
           <Field label="Joylashuvi">
@@ -197,7 +211,7 @@ export function Inspector({ page, block, onUpdate, onPage, onDelete, onDuplicate
           <Field label="Matn">
             <textarea ref={mainRef} className={cn(input, "min-h-32")} value={block.text} maxLength={4000} onChange={(e) => set({ text: e.target.value }, k("text"))} />
           </Field>
-          <p className="text-xs leading-snug opacity-70">
+          <p className={hintCls}>
             Qalin: <b>**so&apos;z**</b>. Sariq marker: <b>==so&apos;z==</b>.
           </p>
           <Field label="Turi">
@@ -245,15 +259,18 @@ export function Inspector({ page, block, onUpdate, onPage, onDelete, onDuplicate
       {block.type === "choice" && <ChoiceFields block={block} set={set} k={k} mainRef={mainRef} />}
       {block.type === "fillblank" && <FillBlankFields block={block} set={set} k={k} mainRef={mainRef} />}
 
-      <fieldset className="space-y-2 border-t-[3px] border-ink pt-3">
-        <legend className="label -mt-5 bg-paper px-1">O&apos;rni va o&apos;lchami</legend>
+      <fieldset className="space-y-2 border-t border-line pt-4 max:border-t-2 max:border-fg">
+        <legend className="sr-only">O&apos;rni va o&apos;lchami</legend>
+        <p className="text-small font-semibold text-fg" aria-hidden>
+          O&apos;rni va o&apos;lchami
+        </p>
         <div className="grid grid-cols-2 gap-2">
           {(["x", "y", "w", "h"] as const).map((f) => (
             <label key={f} className="block">
-              <span className="label block">{f === "w" ? "Eni" : f === "h" ? "Bo'yi" : f.toUpperCase()}</span>
+              <span className="mb-1 block text-caption font-semibold text-fg-muted">{f === "w" ? "Eni" : f === "h" ? "Bo'yi" : f.toUpperCase()}</span>
               <input
                 type="number"
-                className={cn(input, "px-1.5")}
+                className={cn(input, "px-2 tabular-nums")}
                 min={0}
                 max={f === "x" || f === "w" ? STAGE_W : STAGE_H}
                 value={Math.round(block[f])}
@@ -265,7 +282,7 @@ export function Inspector({ page, block, onUpdate, onPage, onDelete, onDuplicate
             </label>
           ))}
         </div>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5">
           {([["front", "Eng old"], ["up", "Oldinga"], ["down", "Orqaga"], ["back", "Eng orqa"]] as const).map(([d, l]) => (
             <button key={d} type="button" className={smallBtn} onClick={() => onZ(d)}>
               {l}
@@ -287,30 +304,30 @@ function GrammarRefFields({ block, set, k }: { block: GrammarRefBlock; set: SetF
   const shown = (rules ?? []).filter((r) => !needle || r.title.toLowerCase().includes(needle) || r.langName.toLowerCase().includes(needle)).slice(0, 50);
   return (
     <>
-      <div data-testid="grammar-current" className="border-[3px] border-ink bg-white p-2.5 text-[14px]">
+      <div data-testid="grammar-current" className={cn(boxCls, "text-small")}>
         {!block.grammarRuleId ? (
-          <span className="opacity-70">Qoida tanlanmagan</span>
+          <span className="text-fg-muted">Qoida tanlanmagan</span>
         ) : current ? (
           <>
             <b>{current.title}</b>
-            <span className="block opacity-70">{current.langName}</span>
+            <span className="block text-fg-muted">{current.langName}</span>
           </>
         ) : rules === null ? (
-          <span className="opacity-70">Yuklanmoqda…</span>
+          <span className="text-fg-muted">Yuklanmoqda…</span>
         ) : (
-          <span className="font-semibold text-tomato">Bu qoida mavjud emas yoki tasdiqlanmagan ({block.grammarRuleId}). Boshqasini tanlang.</span>
+          <span className="font-semibold text-danger-700">Bu qoida mavjud emas yoki tasdiqlanmagan ({block.grammarRuleId}). Boshqasini tanlang.</span>
         )}
       </div>
       <Field label="Qoidani qidirish">
         <input className={input} value={q} maxLength={60} placeholder="Masalan: Present Perfect" onChange={(e) => setQ(e.target.value)} />
       </Field>
       {error ? (
-        <p role="alert" className="text-[13px] font-semibold text-tomato">
+        <p role="alert" className="text-small font-semibold text-danger-700">
           {error}
         </p>
       ) : null}
       {rules !== null && rules.length === 0 && !error ? (
-        <p className="text-[13px] leading-snug opacity-70">Hozircha tasdiqlangan grammatika qoidasi yo&apos;q: metodist tasdiqlagach shu yerda ko&apos;rinadi.</p>
+        <p className={hintCls}>Hozircha tasdiqlangan grammatika qoidasi yo&apos;q: metodist tasdiqlagach shu yerda ko&apos;rinadi.</p>
       ) : null}
       <ul className="max-h-56 space-y-1.5 overflow-y-auto" aria-label="Tasdiqlangan qoidalar">
         {shown.map((r) => (
@@ -320,10 +337,13 @@ function GrammarRefFields({ block, set, k }: { block: GrammarRefBlock; set: SetF
               data-testid="grammar-option"
               aria-pressed={r.id === block.grammarRuleId}
               onClick={() => set({ grammarRuleId: r.id }, k("rule"))}
-              className={cn("w-full border-[3px] border-ink px-2.5 py-1.5 text-left text-[14px] font-bold", r.id === block.grammarRuleId ? "bg-ink text-paper" : "bg-white hover:bg-acid")}
+              className={cn(
+                "w-full rounded-[12px] px-3 py-2 text-left text-small font-semibold transition-colors max:rounded-none max:border-2 max:border-fg",
+                r.id === block.grammarRuleId ? "bg-fg text-fg-inverse" : "bg-surface-2 hover:bg-brand-50 max:bg-surface max:hover:bg-brand-100",
+              )}
             >
               {r.title}
-              <span className="block text-[12px] font-medium opacity-70">
+              <span className="block text-caption font-medium opacity-75">
                 {r.langName}
                 {r.level ? ` · ${r.level.confirmed ? "" : "≈ "}${r.level.value}` : ""}
               </span>
@@ -334,7 +354,7 @@ function GrammarRefFields({ block, set, k }: { block: GrammarRefBlock; set: SetF
       <Field label="Tugma yozuvi (ixtiyoriy)">
         <input className={input} value={block.label} maxLength={80} placeholder="Qoidani ochish" onChange={(e) => set({ label: e.target.value }, k("label"))} />
       </Field>
-      {serverVersion ? <p className="label opacity-50">Reyestr: {serverVersion}</p> : null}
+      {serverVersion ? <p className="text-caption text-fg-subtle">Reyestr: {serverVersion}</p> : null}
     </>
   );
 }
@@ -351,7 +371,7 @@ function ChoiceFields({ block, set, k, mainRef }: { block: ChoiceBlock; set: Set
         <textarea ref={mainRef} className={cn(input, "min-h-20")} value={block.question} maxLength={1000} onChange={(e) => set({ question: e.target.value }, k("q"))} />
       </Field>
       <div className="space-y-2">
-        <span className="label block">Variantlar (to&apos;g&apos;risini belgilang)</span>
+        <span className={labelCls}>Variantlar (to&apos;g&apos;risini belgilang)</span>
         {block.options.map((o) => (
           <div key={o.id} className="flex items-center gap-2">
             <input
@@ -360,17 +380,17 @@ function ChoiceFields({ block, set, k, mainRef }: { block: ChoiceBlock; set: Set
               checked={block.correctIds.includes(o.id)}
               onChange={() => toggleCorrect(o.id)}
               aria-label="To'g'ri javob"
-              className="size-5 shrink-0 accent-ink"
+              className="size-5 shrink-0 accent-brand-700"
             />
             <input className={input} value={o.text} maxLength={300} onChange={(e) => setOption(o.id, e.target.value)} />
             <button
               type="button"
-              className={cn(smallBtn, "shrink-0")}
+              className={cn(smallBtn, "w-10 shrink-0 px-0")}
               disabled={block.options.length <= 2}
               aria-label="Variantni o'chirish"
               onClick={() => set({ options: block.options.filter((x) => x.id !== o.id), correctIds: block.correctIds.filter((c) => c !== o.id) })}
             >
-              ✕
+              <Icon name="close" size={18} />
             </button>
           </div>
         ))}
@@ -378,10 +398,10 @@ function ChoiceFields({ block, set, k, mainRef }: { block: ChoiceBlock; set: Set
           + Variant qo&apos;shish
         </button>
       </div>
-      <label className="flex items-center gap-2 text-sm font-semibold">
+      <label className="flex min-h-11 items-center gap-2 text-small font-semibold">
         <input
           type="checkbox"
-          className="size-5 accent-ink"
+          className="size-5 accent-brand-700"
           checked={block.multiple}
           onChange={(e) => set({ multiple: e.target.checked, correctIds: e.target.checked ? block.correctIds : block.correctIds.slice(0, 1) })}
         />
@@ -431,7 +451,7 @@ function FillBlankFields({ block, set, k, mainRef }: { block: FillBlankBlock; se
         + Bo&apos;sh joy qo&apos;shish
       </button>
       {block.blanks.map((b) => (
-        <div key={b.id} className="space-y-1.5 border-[3px] border-ink bg-white p-2.5">
+        <div key={b.id} className={cn(boxCls, "space-y-1")}>
           <Field label={`[[${b.id}]] — to'g'ri javob(lar), vergul bilan`}>
             <input
               className={input}
@@ -439,8 +459,8 @@ function FillBlankFields({ block, set, k, mainRef }: { block: FillBlankBlock; se
               onChange={(e) => setBlank(b.id, { answers: e.target.value.split(",").map((s) => s.trimStart()) }, k(`bl-${b.id}`))}
             />
           </Field>
-          <label className="flex items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" className="size-5 accent-ink" checked={b.caseSensitive} onChange={(e) => setBlank(b.id, { caseSensitive: e.target.checked })} />
+          <label className="flex min-h-11 items-center gap-2 text-small font-semibold">
+            <input type="checkbox" className="size-5 accent-brand-700" checked={b.caseSensitive} onChange={(e) => setBlank(b.id, { caseSensitive: e.target.checked })} />
             Bosh/kichik harf farqlansin
           </label>
         </div>
@@ -468,10 +488,10 @@ function Upload({ kind, assetId, onDone }: { kind: "image" | "audio"; assetId: s
   };
   return (
     <div className="space-y-2">
-      <span className="label block">{kind === "image" ? "Rasm" : "Audio"}</span>
+      <span className={labelCls}>{kind === "image" ? "Rasm" : "Audio"}</span>
       {assetId && kind === "image" ? (
         // eslint-disable-next-line @next/next/no-img-element -- ustoz yuklagan rasm
-        <img src={assetUrl(assetId)} alt="" className="max-h-32 border-[3px] border-ink bg-paper-2 object-contain" />
+        <img src={assetUrl(assetId)} alt="" className="max-h-32 rounded-[12px] bg-surface-2 object-contain max:rounded-none max:border-2 max:border-fg" />
       ) : null}
       {assetId && kind === "audio" ? <audio controls src={assetUrl(assetId)} className="w-full" /> : null}
       <input
@@ -484,9 +504,9 @@ function Upload({ kind, assetId, onDone }: { kind: "image" | "audio"; assetId: s
       <button type="button" className={cn(smallBtn, "w-full py-2")} disabled={busy} onClick={() => ref.current?.click()}>
         {busy ? "Yuklanmoqda…" : assetId ? "Almashtirish" : "Fayl tanlash"}
       </button>
-      <p className="text-xs opacity-70">{kind === "image" ? "PNG, JPG, WEBP, GIF · 5 MB gacha" : "MP3, M4A, OGG, WAV · 15 MB gacha"}</p>
+      <p className="text-caption text-fg-muted">{kind === "image" ? "PNG, JPG, WEBP, GIF · 5 MB gacha" : "MP3, M4A, OGG, WAV · 15 MB gacha"}</p>
       {err ? (
-        <p role="alert" className="border-[3px] border-ink bg-tomato p-2 text-sm font-semibold">
+        <p role="alert" className="rounded-[12px] bg-danger/10 p-2.5 text-small font-semibold text-danger-700 max:rounded-none max:border-2 max:border-fg">
           {err}
         </p>
       ) : null}

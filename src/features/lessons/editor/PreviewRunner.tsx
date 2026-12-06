@@ -51,8 +51,13 @@ export function PreviewRunner({ lessonId, title, onBack, version }: { lessonId: 
     };
   }, [lessonId, version]);
 
-  if (error) return <p role="alert" className="m-6 border-[3px] border-ink bg-tomato p-4 font-semibold">{error}</p>;
-  if (!pages) return <div className="label grid min-h-[40vh] place-items-center">Yuklanmoqda...</div>;
+  if (error)
+    return (
+      <p role="alert" className="m-6 rounded-[14px] bg-danger/10 p-4 text-small font-semibold text-danger-700 max:rounded-none max:border-2 max:border-fg">
+        {error}
+      </p>
+    );
+  if (!pages) return <div className="grid min-h-[40vh] place-items-center text-small text-fg-muted">Yuklanmoqda…</div>;
   return <PreviewInner key={version} lessonId={lessonId} title={title} pages={pages} onBack={onBack} />;
 }
 

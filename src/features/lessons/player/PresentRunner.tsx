@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import { Badge } from "@/components/ui-v2";
 import { apiPost, apiSend } from "@/lib/api";
 import type { BoardStrokes } from "../board/Board";
 import type { Stroke } from "../board/geometry";
@@ -55,11 +56,13 @@ export function PresentRunner({ data }: { data: PresentData }) {
   const onSaveBoard = async (pageId: string, strokes: Stroke[]) => (await apiSend("PUT", `/staff/lessons/${data.id}/board/${encodeURIComponent(pageId)}`, { strokes })).ok;
 
   const badge = (
-    <span className="label flex flex-wrap items-center gap-2">
-      <span className="border-[3px] border-ink bg-ink px-2.5 py-1.5 text-paper">Sinfda ko&apos;rsatish</span>
-      <span className="border-[3px] border-ink bg-white px-2.5 py-1.5">
+    <span className="flex flex-wrap items-center gap-2">
+      <Badge tone="brand" icon="present">
+        Sinfda ko&apos;rsatish
+      </Badge>
+      <Badge tone={data.source === "published" && !data.draftAhead ? "success" : "warning"}>
         {data.source === "published" ? (data.draftAhead ? "Nashr versiyasi · qoralamada yangi o'zgarish bor" : "Nashr versiyasi") : "Qoralama (hali nashr qilinmagan)"}
-      </span>
+      </Badge>
     </span>
   );
 

@@ -6,7 +6,8 @@ import { ROUTES } from "@/config/routes";
 import { apiGetJson, apiPost, apiSend, type FieldErrors } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { sentenceAround } from "../text";
-import { Field, inputCls, primaryBtn, smallBtn } from "../ui";
+import { Icon } from "@/components/icons/Icon";
+import { Field, inputCls, primaryBtn, smallBtn } from "@/features/staff/kit";
 
 type Page = { id: string; title: string };
 type Sheet = { kind: "vocab"; term: string; example: string; page: Page } | { kind: "note"; page: Page } | null;
@@ -47,12 +48,12 @@ function SheetFrame({ label, onClose, children }: { label: string; onClose: () =
       role="dialog"
       aria-label={label}
       data-testid="nb-sheet"
-      className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto border-[3px] border-b-0 border-ink bg-paper p-4 shadow-[0_-6px_0_0_var(--color-ink)] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[420px] sm:border-b-[3px] sm:shadow-[6px_6px_0_0_var(--color-ink)]"
+      className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-sheet bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-fg shadow-raised ring-1 ring-line sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-[420px] sm:rounded-sheet max:rounded-none max:border-[3px] max:border-b-0 max:border-fg max:shadow-[0_-6px_0_0_var(--color-fg)] max:ring-0 max:sm:border-b-[3px] max:sm:shadow-[6px_6px_0_0_var(--color-fg)]"
     >
       <div className="mb-3 flex items-center justify-between gap-3">
-        <p className="display-cond text-xl">{label}</p>
-        <button type="button" onClick={onClose} aria-label="Yopish" className={smallBtn}>
-          Yopish ✕
+        <p className="text-h3 font-bold">{label}</p>
+        <button type="button" onClick={onClose} aria-label="Yopish" className={cn(smallBtn, "w-11 px-0")}>
+          <Icon name="close" size={20} />
         </button>
       </div>
       {children}
@@ -116,9 +117,9 @@ function VocabSheet({ lessonId, sheet, onClose, onDone }: { lessonId: string; sh
           <summary className="cursor-pointer text-sm font-bold underline">Qo&apos;shimcha izoh</summary>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} className={cn(inputCls, "mt-2")} rows={2} maxLength={600} aria-label="Qo'shimcha izoh" />
         </details>
-        <p className="text-sm text-ink/70">Manba: {sheet.page.title || "joriy sahifa"} (avtomatik qo&apos;shiladi)</p>
+        <p className="text-small text-fg-muted">Manba: {sheet.page.title || "joriy sahifa"} (avtomatik qo&apos;shiladi)</p>
         {error ? (
-          <p role="alert" className="border-[3px] border-ink bg-tomato px-3 py-2 font-semibold">
+          <p role="alert" className="rounded-[12px] bg-danger/10 px-3 py-2 text-small font-semibold text-danger-700 max:rounded-none max:border-2 max:border-fg">
             {error}
           </p>
         ) : null}
@@ -173,16 +174,16 @@ function NoteSheet({ lessonId, page, onClose, onDone }: { lessonId: string; page
           void submit();
         }}
       >
-        {draft ? <p className="border-2 border-ink bg-sky px-2 py-1 text-sm font-semibold">Saqlanmagan qoralamangiz tiklandi.</p> : null}
+        {draft ? <p className="rounded-[10px] bg-tint-sky px-2.5 py-1 text-small font-semibold max:rounded-none max:border-2 max:border-fg">Saqlanmagan qoralamangiz tiklandi.</p> : null}
         <Field label="Sarlavha (ixtiyoriy)">
           <input value={title} onChange={(e) => setTitle(e.target.value)} className={inputCls} maxLength={120} />
         </Field>
         <Field label="Eslatma *">
           <textarea value={body} onChange={(e) => setBody(e.target.value)} className={inputCls} rows={6} maxLength={5000} autoFocus required />
         </Field>
-        <p className="text-sm text-ink/70">Sahifa: {page.title || "joriy sahifa"}. Saqlagach shu darsda qolasiz.</p>
+        <p className="text-small text-fg-muted">Sahifa: {page.title || "joriy sahifa"}. Saqlagach shu darsda qolasiz.</p>
         {error ? (
-          <p role="alert" className="border-[3px] border-ink bg-tomato px-3 py-2 font-semibold">
+          <p role="alert" className="rounded-[12px] bg-danger/10 px-3 py-2 text-small font-semibold text-danger-700 max:rounded-none max:border-2 max:border-fg">
             {error}
           </p>
         ) : null}
@@ -283,37 +284,41 @@ export function NotebookTools({ lessonId, page }: { lessonId: string; page: Page
     <div className="mt-3" data-testid="nb-tools">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setSheet({ kind: "note", page })} className={smallBtn} data-testid="nb-note-btn">
-          ＋ Eslatma
+          <Icon name="plus" size={18} />
+          Eslatma
         </button>
         <button
           type="button"
           onClick={() => void toggle()}
           disabled={!saved || busy}
           aria-pressed={lessonSaved}
-          className={cn(smallBtn, lessonSaved && "bg-acid")}
+          className={smallBtn}
           data-testid="nb-save-lesson"
           title={savedError ? "Saqlash holatini yuklab bo'lmadi" : undefined}
         >
-          {lessonSaved ? "★ Dars saqlangan" : "☆ Darsni saqlash"}
+          <Icon name="star" size={18} filled={lessonSaved} />
+          {lessonSaved ? "Dars saqlangan" : "Darsni saqlash"}
         </button>
         <button
           type="button"
           onClick={() => void toggle(page.id)}
           disabled={!saved || busy}
           aria-pressed={pageSaved}
-          className={cn(smallBtn, pageSaved && "bg-acid")}
+          className={smallBtn}
           data-testid="nb-save-page"
         >
-          {pageSaved ? "★ Sahifa saqlangan" : "☆ Sahifani saqlash"}
+          <Icon name="star" size={18} filled={pageSaved} />
+          {pageSaved ? "Sahifa saqlangan" : "Sahifani saqlash"}
         </button>
-        <Link href={`${ROUTES.student}/notebook`} className="ml-auto text-sm font-bold underline decoration-2 underline-offset-4 hover:bg-acid" target="_blank" rel="noreferrer">
-          Daftarni ochish ↗
+        <Link href={`${ROUTES.student}/notebook`} className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-[12px] px-2 text-small font-semibold text-fg underline-offset-4 hover:bg-surface-2 hover:underline max:rounded-none" target="_blank" rel="noreferrer">
+          <Icon name="notebook" size={18} />
+          Daftarni ochish
         </Link>
       </div>
-      <p className="mt-1.5 text-sm text-ink/60">Tushunmagan so&apos;z yoki iborangizni matndan belgilang — lug&apos;atga qo&apos;shish tugmasi chiqadi.</p>
+      <p className="mt-1.5 text-small text-fg-muted">Tushunmagan so&apos;z yoki iborangizni matndan belgilang — lug&apos;atga qo&apos;shish tugmasi chiqadi.</p>
       <div aria-live="polite" className="min-h-0">
         {toast ? (
-          <p role="status" className="mt-2 inline-block border-[3px] border-ink bg-[#8df0a8] px-3 py-1.5 text-[15px] font-semibold" data-testid="nb-toast">
+          <p role="status" className="mt-2 inline-flex items-center gap-1.5 rounded-[12px] bg-success/15 px-3 py-1.5 text-small font-semibold text-fg max:rounded-none max:border-2 max:border-fg max:bg-[#8df0a8]" data-testid="nb-toast">
             {toast}
           </p>
         ) : null}
@@ -328,7 +333,7 @@ export function NotebookTools({ lessonId, page }: { lessonId: string; page: Page
             holding.current = true;
           }}
           onPointerUp={() => setTimeout(() => (holding.current = false), 400)}
-          className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-[460px] items-center gap-3 border-[3px] border-ink bg-ink p-2.5 pl-4 text-paper shadow-[5px_5px_0_0_var(--color-acid)]"
+          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[460px] items-center gap-3 rounded-[16px] bg-fg p-2 pl-4 text-fg-inverse shadow-raised max:rounded-none max:border-[3px] max:border-fg max:shadow-[5px_5px_0_0_var(--color-brand-300)]"
         >
           <span className="min-w-0 flex-1 truncate font-semibold">«{selection.text}»</span>
           <button
@@ -339,7 +344,7 @@ export function NotebookTools({ lessonId, page }: { lessonId: string; page: Page
               setSelection(null);
               window.getSelection()?.removeAllRanges();
             }}
-            className="shrink-0 border-[3px] border-paper bg-acid px-3 py-1.5 font-display text-[13px] font-black uppercase text-ink hover:bg-white"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[12px] bg-brand-300 px-3.5 text-small font-semibold text-fg-on-brand hover:bg-brand-200 max:rounded-none max:border-2 max:border-fg-inverse"
           >
             Lug&apos;atga qo&apos;shish
           </button>

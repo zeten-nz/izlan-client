@@ -69,7 +69,7 @@ const STUDENT = [
   ["student-rewards", "/student/rewards"],
   ["grammar", "/grammar"],
 ];
-// Ustoz/admin (docs/ustoz-admin). ":class" — audit boshida yaratilgan sinf id'si bilan almashtiriladi.
+// Ustoz/admin (docs/ustoz-admin). ":class", ":lesson" — audit boshida yaratilgan sinf va dars id'lari bilan almashtiriladi.
 const TEACHER = [
   ["teacher-home", "/teacher"],
   ["teacher-lessons", "/teacher/lessons"],
@@ -79,6 +79,8 @@ const TEACHER = [
   ["teacher-library", "/teacher/library"],
   ["teacher-grammar", "/teacher/grammar"],
   ["staff-grammar", "/grammar"],
+  ["teacher-editor", "/teacher/lessons/:lesson"],
+  ["teacher-present", "/teacher/lessons/:lesson/present?source=draft"],
 ];
 const ADMIN = [
   ["admin-home", "/admin"],
@@ -250,7 +252,9 @@ async function mainStaff() {
   const teacher = await tempUser("TEACHER", "t");
   const admin = await tempUser("ADMIN", "a");
   const cls = await teacher.api("/staff/classes", { name: "Audit 7-B", room: "101" });
-  const teacherPages = TEACHER.map(([n, u]) => [n, u.replace(":class", cls.id ?? cls.classroom?.id ?? "x")]);
+  const topic = await prisma.topic.findFirst({ where: { level: { direction: { slug: "english" } } }, orderBy: [{ level: { ord: "asc" } }, { ord: "asc" }] });
+  const lesson = topic ? await teacher.api("/staff/lessons", { topicId: topic.id, title: "Audit darsi" }) : {};
+  const teacherPages = TEACHER.map(([n, u]) => [n, u.replace(":class", cls.id ?? cls.classroom?.id ?? "x").replace(":lesson", lesson.id ?? "x")]);
   const rows = [];
   const browser = await chromium.launch({ executablePath: findChrome() });
   try {
@@ -262,6 +266,7 @@ async function mainStaff() {
         }
   } finally {
     await browser.close();
+    if (lesson.id) await prisma.lesson.delete({ where: { id: lesson.id } }).catch((e) => console.error("darsni o'chirib bo'lmadi:", e.message));
   }
   const base = `audit-${THEMES.join("-")}`;
   writeFileSync(path.join(REPORT_DIR, `${base}.json`), JSON.stringify(rows, null, 1));

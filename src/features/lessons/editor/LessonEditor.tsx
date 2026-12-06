@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { buttonClasses } from "@/components/ui/Button";
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { Icon, type IconName } from "@/components/icons/Icon";
+import { Button, IconButton } from "@/components/ui-v2";
 import { apiGetJson, apiSend } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { GrammarRulesContext, type GrammarRuleInfo, type GrammarRulesState } from "../blocks/grammar-context";
@@ -26,19 +28,19 @@ export type EditorInitial = {
 type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict";
 type Issue = { path: string; message: string };
 
-const PALETTE: { type: BlockType; label: string; icon: string }[] = [
-  { type: "heading", label: "Sarlavha", icon: "H" },
-  { type: "text", label: "Matn", icon: "¶" },
-  { type: "callout", label: "Muhim", icon: "!" },
-  { type: "image", label: "Rasm", icon: "▣" },
-  { type: "audio", label: "Audio", icon: "♪" },
-  { type: "choice", label: "Test", icon: "◉" },
-  { type: "fillblank", label: "Bo'sh joy", icon: "_" },
-  { type: "grammarRef", label: "Grammatika", icon: "Aa" },
+const PALETTE: { type: BlockType; label: string; icon: IconName }[] = [
+  { type: "heading", label: "Sarlavha", icon: "heading" },
+  { type: "text", label: "Matn", icon: "text" },
+  { type: "callout", label: "Muhim", icon: "callout" },
+  { type: "image", label: "Rasm", icon: "image" },
+  { type: "audio", label: "Audio", icon: "audio" },
+  { type: "choice", label: "Test", icon: "choice" },
+  { type: "fillblank", label: "Bo'sh joy", icon: "blank" },
+  { type: "grammarRef", label: "Grammatika", icon: "grammar" },
 ];
 
 const SAVE_LABEL: Record<SaveState, string> = {
-  saved: "Saqlandi ✓",
+  saved: "Saqlandi",
   dirty: "O'zgarishlar bor…",
   saving: "Saqlanmoqda…",
   error: "Saqlanmadi!",
@@ -98,8 +100,8 @@ export function LessonEditor({ initial, grammarRegistryVersion }: { initial: Edi
 
 function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorInitial; grammarRegistryVersion?: string }) {
   const router = useRouter();
-  const wideEnough = useMinWidth(768);
-  const isLg = useMinWidth(1100);
+  // Q5 = A: muharrir 1024px dan (yotiq planshet, kompyuter); kichikroq ekranda — "kompyuterda oching"
+  const wide = useMinWidth(1024);
 
   const [hist, dispatch] = useReducer(historyReducer, initial.draft.doc, initHistory);
   const doc = hist.doc;
@@ -271,6 +273,7 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
       if (res.ok) {
         setPublished({ rev: json?.rev ?? revRef.current, at: new Date().toISOString() });
         setDirtySincePublish(false);
+        toast.success("Dars nashr qilindi — o'quvchilar ko'ra oladi");
       } else {
         setIssues(json?.issues?.length ? json.issues : [{ path: "", message: json?.message ?? "Nashr qilib bo'lmadi" }]);
       }
@@ -325,153 +328,141 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
 
   const reorderPages = useCallback((pages: Page[]) => commit({ ...doc, pages }), [commit, doc]);
 
-  const statusTone = useMemo(() => (save === "error" || save === "conflict" ? "bg-tomato" : save === "saved" ? "bg-acid" : "bg-white"), [save]);
+  const openPresent = async () => {
+    await flush();
+    // Nashr bo'lmasa yoki qoralama oldinda bo'lsa — ustoz hozir tahrirlagan holatni ko'rsatamiz
+    router.push(`/teacher/lessons/${initial.id}/present${!published || dirtySincePublish ? "?source=draft" : ""}`);
+  };
+  const togglePreview = async () => {
+    if (mode === "edit") {
+      await flush();
+      setPreviewVersion((v) => v + 1);
+      setMode("preview");
+    } else setMode("edit");
+  };
 
-  if (wideEnough === null) return <div className="label grid min-h-[60vh] place-items-center">Yuklanmoqda...</div>;
-  if (!wideEnough) {
-    return (
-      <div className="mx-auto max-w-md px-6 py-16">
-        <div className="border-[3px] border-ink bg-acid p-6 shadow-[8px_8px_0_0_var(--color-ink)]">
-          <p className="display-cond text-3xl">Kompyuter yoki planshet kerak</p>
-          <p className="mt-3 text-lg leading-snug">
-            Dars yaratish keng ekranda qulay va aniq bo&apos;ladi. Iltimos, kompyuterdan yoki planshetdan (yotiq holatda) kiring. Telefonda darslarni faqat o&apos;tish mumkin.
-          </p>
-          <BackToLessons className={cn(buttonClasses("ink"), "mt-5")}>
-            ← Darslarim
-          </BackToLessons>
-        </div>
+  if (wide === null) return <EditorSkeleton />;
+
+  const preview =
+    mode === "preview" ? (
+      <div className="min-h-0 flex-1 overflow-y-auto bg-canvas">
+        <PreviewRunner lessonId={initial.id} title={title} version={previewVersion} onBack={() => setMode("edit")} />
       </div>
-    );
+    ) : null;
+
+  // Telefon/kichik planshet: tahrirlash yo'q (Q5 = A), faqat ko'rib chiqish va sinfda ko'rsatish
+  if (!wide) {
+    if (preview) return <div className="flex min-h-dvh flex-col">{preview}</div>;
+    return <DesktopOnly title={title} onPreview={() => void togglePreview()} onPresent={() => void openPresent()} />;
   }
 
+  const pageIndex = doc.pages.findIndex((p) => p.id === page.id);
+  const isPublishedClean = !!published && !dirtySincePublish;
+
   return (
-    <div className="flex min-h-dvh flex-col">
-      {/* Yuqori panel */}
-      <div className="flex flex-wrap items-center gap-3 border-b-[3px] border-ink bg-white px-4 py-2.5">
-        <BackToLessons className="font-bold underline decoration-[3px] underline-offset-4 hover:bg-acid">
-          ← Darslarim
+    <div className="flex h-dvh flex-col">
+      {/* Yuqori panel — yagona (sayt qobig'i yo'q) */}
+      <header className="flex h-16 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 max:border-b-[3px] max:border-fg">
+        <BackToLessons className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg hover:bg-surface-2 max:rounded-none">
+          <Icon name="arrow-left" size={22} label="Darslarim" />
         </BackToLessons>
         <input
           aria-label="Dars nomi"
           value={title}
           maxLength={120}
           onChange={(e) => setTitle(e.target.value)}
-          className="min-w-48 flex-1 border-[3px] border-ink bg-paper px-3 py-1.5 font-display text-lg font-black outline-none focus:bg-acid/40"
+          className="h-11 min-w-0 flex-1 truncate rounded-[12px] bg-transparent px-3 text-h3 font-bold text-fg outline-none ring-inset transition-colors placeholder:text-fg-subtle hover:bg-surface-2 focus:bg-surface-2 focus:ring-2 focus:ring-brand-500 max:rounded-none max:focus:ring-fg"
         />
-        <span role="status" className={cn("label border-[3px] border-ink px-2.5 py-1.5", statusTone)}>
-          {SAVE_LABEL[save]}
-        </span>
-        <div className="flex gap-1.5">
-          <button type="button" className="border-[3px] border-ink bg-paper px-3 py-1.5 font-bold hover:bg-acid disabled:opacity-30" disabled={!hist.past.length || mode !== "edit"} onClick={() => dispatch({ type: "undo" })} title="Qaytarish (Ctrl+Z)">
-            ↶
-          </button>
-          <button type="button" className="border-[3px] border-ink bg-paper px-3 py-1.5 font-bold hover:bg-acid disabled:opacity-30" disabled={!hist.future.length || mode !== "edit"} onClick={() => dispatch({ type: "redo" })} title="Qayta bajarish (Ctrl+Shift+Z)">
-            ↷
-          </button>
+        <SaveStatus save={save} />
+        <div className="flex shrink-0 items-center border-x border-line px-1 max:border-x-2 max:border-fg">
+          <IconButton icon="undo" label="Qaytarish (Ctrl+Z)" disabled={!hist.past.length || mode !== "edit"} onClick={() => dispatch({ type: "undo" })} className="disabled:opacity-30" />
+          <IconButton icon="redo" label="Qayta bajarish (Ctrl+Shift+Z)" disabled={!hist.future.length || mode !== "edit"} onClick={() => dispatch({ type: "redo" })} className="disabled:opacity-30" />
         </div>
-        <button
-          type="button"
-          className={cn(buttonClasses("paper"), "px-4 py-2")}
-          onClick={async () => {
-            if (mode === "edit") {
-              await flush();
-              setPreviewVersion((v) => v + 1);
-              setMode("preview");
-            } else setMode("edit");
-          }}
-        >
+        <Button variant="ghost" iconLeft={mode === "edit" ? "eye" : "edit"} onClick={() => void togglePreview()} className="shrink-0 px-3.5">
           {mode === "edit" ? "Ko'rib chiqish" : "Tahrirlash"}
-        </button>
-        <button
-          type="button"
-          className={cn(buttonClasses("ink"), "px-4 py-2")}
+        </Button>
+        <Button
+          variant="secondary"
+          iconLeft="present"
           data-testid="present-open"
           title="Darsni sinfda ekranda ko'rsatish: doska, ustoz eslatmalari"
-          onClick={async () => {
-            await flush();
-            // Nashr bo'lmasa yoki qoralama oldinda bo'lsa — ustoz hozir tahrirlagan holatni ko'rsatamiz
-            router.push(`/teacher/lessons/${initial.id}/present${!published || dirtySincePublish ? "?source=draft" : ""}`);
-          }}
+          onClick={() => void openPresent()}
+          className="shrink-0 px-4"
         >
-          Sinfda ko&apos;rsatish
-        </button>
-        <button type="button" disabled={publishing || save === "conflict"} onClick={publish} className={cn(buttonClasses("acid"), "px-4 py-2 disabled:opacity-50")}>
-          {publishing ? "…" : published && !dirtySincePublish ? "Nashr qilingan ✓" : "Nashr qilish"}
-        </button>
-      </div>
+          <span className="hidden xl:inline">Sinfda ko&apos;rsatish</span>
+          <span className="xl:hidden">Sinfda</span>
+        </Button>
+        <Button
+          variant={isPublishedClean ? "secondary" : "primary"}
+          iconLeft={isPublishedClean ? "check" : undefined}
+          loading={publishing}
+          disabled={save === "conflict"}
+          onClick={publish}
+          data-testid="publish"
+          className="shrink-0 px-4"
+        >
+          {isPublishedClean ? "Nashr qilingan" : "Nashr qilish"}
+        </Button>
+      </header>
 
       {save === "conflict" ? (
-        <div role="alert" className="border-b-[3px] border-ink bg-tomato px-4 py-3 font-semibold">
+        <Alert>
           Bu dars boshqa oynada o&apos;zgartirilgan. Yangi o&apos;zgarishlarni yo&apos;qotmaslik uchun saqlash to&apos;xtatildi.{" "}
-          <button type="button" className="underline" onClick={() => window.location.reload()}>
+          <button type="button" className="font-semibold underline underline-offset-2" onClick={() => window.location.reload()}>
             Sahifani yangilash
           </button>
-        </div>
+        </Alert>
       ) : null}
       {save === "error" && saveError ? (
-        <div role="alert" className="border-b-[3px] border-ink bg-tomato px-4 py-3 font-semibold">
+        <Alert>
           {saveError}{" "}
-          <button type="button" className="underline" onClick={() => void flush()}>
+          <button type="button" className="font-semibold underline underline-offset-2" onClick={() => void flush()}>
             Qayta urinish
           </button>
-        </div>
+        </Alert>
       ) : null}
       {issues ? (
-        <div role="alert" className="border-b-[3px] border-ink bg-tomato/80 px-4 py-3">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="font-display font-black uppercase">Nashr qilishdan oldin tuzating:</p>
-              <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
-                {issues.map((it, i) => (
-                  <li key={i}>
-                    {it.path ? (
-                      <button type="button" className="text-left font-semibold underline" onClick={() => jumpTo(it.path)}>
-                        {it.message}
-                      </button>
-                    ) : (
-                      it.message
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <button type="button" aria-label="Yopish" className="border-[3px] border-ink bg-white px-2 font-bold" onClick={() => setIssues(null)}>
-              ✕
-            </button>
-          </div>
-        </div>
-      ) : null}
-      {published && !dirtySincePublish && mode === "edit" && !issues ? (
-        <div className="border-b-[3px] border-ink bg-acid px-4 py-1.5 text-sm font-semibold">Dars nashr qilindi — o&apos;quvchilar ko&apos;ra oladi.</div>
+        <Alert onClose={() => setIssues(null)}>
+          <p className="font-semibold">Nashr qilishdan oldin tuzating:</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {issues.map((it, i) => (
+              <li key={i}>
+                {it.path ? (
+                  <button type="button" className="text-left underline underline-offset-2" onClick={() => jumpTo(it.path)}>
+                    {it.message}
+                  </button>
+                ) : (
+                  it.message
+                )}
+              </li>
+            ))}
+          </ul>
+        </Alert>
       ) : null}
 
-      {mode === "preview" ? (
-        <div className="flex-1 bg-paper">
-          <PreviewRunner lessonId={initial.id} title={title} version={previewVersion} onBack={() => setMode("edit")} />
-        </div>
-      ) : (
-        <div className={cn("flex-1", isLg ? "grid grid-cols-[230px_minmax(0,1fr)_330px]" : "flex flex-col")}>
+      {preview ?? (
+        <div className="grid min-h-0 flex-1 grid-cols-[212px_minmax(0,1fr)_300px] xl:grid-cols-[232px_minmax(0,1fr)_340px]">
           {/* Chap: elementlar + sahifalar */}
-          <aside className={cn("border-ink bg-paper-2 p-3", isLg ? "h-[calc(100dvh-64px)] overflow-y-auto border-r-[3px]" : "border-b-[3px]")}>
-            <p className="label mb-2">Elementlar</p>
-            <div className={cn("grid gap-2", isLg ? "grid-cols-2" : "grid-cols-4 sm:grid-cols-8")}>
+          <aside aria-label="Elementlar va sahifalar" className="min-h-0 overflow-y-auto border-r border-line bg-surface p-3 max:border-r-[3px] max:border-fg">
+            <h2 className={sideTitle}>Elementlar</h2>
+            <div className="grid grid-cols-2 gap-2">
               {PALETTE.map((p) => (
                 <button
                   key={p.type}
                   type="button"
                   onClick={() => addBlock(p.type)}
-                  className="border-[3px] border-ink bg-white px-1 py-2 text-center text-[13px] font-bold shadow-[3px_3px_0_0_var(--color-ink)] hover:bg-acid active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                  className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-[12px] bg-surface-2 px-1 py-2 text-caption font-semibold text-fg transition-colors hover:bg-brand-50 active:scale-[0.97] max:rounded-none max:border-2 max:border-fg max:bg-surface max:hover:bg-brand-100"
                 >
-                  <span className="block font-display text-xl leading-none">{p.icon}</span>
+                  <Icon name={p.icon} size={22} />
                   {p.label}
                 </button>
               ))}
             </div>
-            <p className="label mb-2 mt-5">Sahifalar ({doc.pages.length})</p>
+            <h2 className={cn(sideTitle, "mt-6")}>Sahifalar · {doc.pages.length}</h2>
             <PageList
               pages={doc.pages}
               currentId={page.id}
-              horizontal={!isLg}
+              horizontal={false}
               onSelect={(id) => {
                 setPageId(id);
                 setSelectedId(null);
@@ -485,10 +476,15 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
           </aside>
 
           {/* Markaz: kanvas */}
-          <section className={cn("min-w-0 p-4", isLg && "h-[calc(100dvh-64px)] overflow-y-auto")}>
-            <p className="label mb-2">
-              {doc.pages.findIndex((p) => p.id === page.id) + 1}-sahifa
-              {page.gate !== "free" ? " · o'tish sharti bor 🔒" : ""}
+          <section aria-label="Kanvas" className="min-h-0 min-w-0 overflow-y-auto bg-canvas p-5">
+            <p className="mb-3 flex items-center gap-2 text-small font-semibold text-fg-muted">
+              {pageIndex + 1}-sahifa
+              {page.gate !== "free" ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-caption text-fg ring-1 ring-inset ring-line max:rounded-none max:border-2 max:border-fg max:ring-0">
+                  <Icon name="lock" size={14} />
+                  o&apos;tish sharti bor
+                </span>
+              ) : null}
             </p>
             <Canvas
               page={page}
@@ -500,13 +496,13 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
                 setFocusToken((n) => n + 1);
               }}
             />
-            <p className="mt-3 text-xs opacity-70">
+            <p className="mt-4 text-caption text-fg-muted">
               Torting — surish · burchakdan torting — o&apos;lcham · Alt — yopishishsiz · strelkalar — 1px (Shift: 10px) · Ctrl+Z — qaytarish
             </p>
           </section>
 
           {/* O'ng: sozlamalar */}
-          <aside className={cn("border-ink bg-paper p-4", isLg ? "h-[calc(100dvh-64px)] overflow-y-auto border-l-[3px]" : "border-t-[3px]")}>
+          <aside aria-label="Sozlamalar" className="min-h-0 overflow-y-auto border-l border-line bg-surface p-4 max:border-l-[3px] max:border-fg">
             <Inspector
               page={page}
               block={block}
@@ -520,6 +516,74 @@ function EditorInner({ initial, grammarRegistryVersion }: { initial: EditorIniti
           </aside>
         </div>
       )}
+    </div>
+  );
+}
+
+const sideTitle = "mb-2 px-0.5 text-small font-semibold text-fg-muted max:font-bold max:text-fg";
+
+function SaveStatus({ save }: { save: SaveState }) {
+  const bad = save === "error" || save === "conflict";
+  return (
+    <span
+      role="status"
+      className={cn("hidden shrink-0 items-center gap-1.5 px-1 text-small md:inline-flex", bad ? "font-semibold text-danger-700" : "text-fg-muted")}
+      data-testid="save-status"
+    >
+      <Icon name={save === "saved" ? "saved" : save === "saving" ? "spinner" : bad ? "info" : "edit"} size={18} className={cn(save === "saving" && "animate-spin", save === "saved" && "text-success")} />
+      {SAVE_LABEL[save]}
+    </span>
+  );
+}
+
+function Alert({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
+  return (
+    <div role="alert" className="flex shrink-0 items-start gap-3 border-b border-danger/30 bg-danger/10 px-4 py-2.5 text-small text-danger-700 max:border-b-[3px] max:border-fg max:bg-danger/20 max:text-fg">
+      <Icon name="info" size={20} className="mt-0.5" />
+      <div className="min-w-0 flex-1">{children}</div>
+      {onClose ? <IconButton icon="close" label="Yopish" onClick={onClose} className="-my-1.5 text-current" /> : null}
+    </div>
+  );
+}
+
+function EditorSkeleton() {
+  return (
+    <div className="flex h-dvh flex-col" aria-busy>
+      <div className="h-16 shrink-0 border-b border-line bg-surface max:border-b-[3px] max:border-fg" />
+      <div className="grid flex-1 place-items-center text-small text-fg-muted">Yuklanmoqda…</div>
+    </div>
+  );
+}
+
+/** Q5 = A: muharrir faqat keng ekranda; telefonda — ko'rib chiqish va sinfda ko'rsatish. */
+function DesktopOnly({ title, onPreview, onPresent }: { title: string; onPreview: () => void; onPresent: () => void }) {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex h-14 items-center gap-2 border-b border-line bg-surface px-2 max:border-b-[3px] max:border-fg">
+        <BackToLessons className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg hover:bg-surface-2 max:rounded-none">
+          <Icon name="arrow-left" size={22} label="Darslarim" />
+        </BackToLessons>
+        <p className="min-w-0 truncate text-body font-semibold">{title}</p>
+      </header>
+      <div className="mx-auto w-full max-w-md flex-1 px-4 py-10">
+        <div className="rounded-card bg-surface p-6 text-center shadow-card ring-1 ring-inset ring-line/70 max:border-[3px] max:border-fg max:shadow-[6px_6px_0_0_var(--color-fg)] max:ring-0">
+          <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-50 text-brand-800 max:rounded-none max:border-[3px] max:border-fg max:bg-brand-300 max:text-fg">
+            <Icon name="monitor" size={32} />
+          </span>
+          <h1 className="mt-4 text-h2">Muharrir kompyuter uchun</h1>
+          <p className="mt-2 text-body text-fg-muted">
+            Darsni tahrirlash keng ekranda qulay va aniq. Kompyuterdan yoki yotiq planshetdan oching. Bu yerda darsni ko&apos;rib chiqishingiz yoki sinfda ko&apos;rsatishingiz mumkin.
+          </p>
+          <div className="mt-6 grid gap-3">
+            <Button iconLeft="present" onClick={onPresent} data-testid="present-open">
+              Sinfda ko&apos;rsatish
+            </Button>
+            <Button variant="secondary" iconLeft="eye" onClick={onPreview}>
+              Ko&apos;rib chiqish
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

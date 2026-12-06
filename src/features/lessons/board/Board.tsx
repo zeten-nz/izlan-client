@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Icon } from "@/components/icons/Icon";
 import { cn } from "@/lib/cn";
 import { BOARD_ANCHOR_ATTR, COLORS, MAX_STROKE_COORDS, TOOL_WIDTH, arrowPath, eraseAt, freehandPath, shouldAppend, toStage, type Stroke, type Tool } from "./geometry";
 
@@ -49,10 +50,14 @@ const TOOLS: { id: Mode; label: string; key: string; icon: ReactNode }[] = [
 ];
 
 // cn() klasslarni birlashtirmaydi: fon rangi alohida beriladi
-const btnBase = "shrink-0 border-[3px] border-ink font-black text-ink hover:bg-acid disabled:pointer-events-none disabled:opacity-35";
+/* v2: yumshoq panel; Maksimalizmda 2–3px qora ramka. Proyektorda o'qilishi uchun yirik (44–48px) va kontrastli. */
+const btnBase =
+  "shrink-0 rounded-[12px] font-semibold text-fg transition-colors hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-35 max:rounded-none max:border-2 max:border-fg max:hover:bg-brand-100";
 // Telefonda 40px (barmoq uchun yetarli), kattaroq ekranda 48px
-const btn = `${btnBase} grid size-10 place-items-center bg-white sm:size-12`;
-const toolBtn = `${btnBase} grid size-10 place-items-center sm:size-12`;
+const btn = `${btnBase} grid size-11 place-items-center bg-surface sm:size-12`;
+const toolBtn = `${btnBase} grid size-11 place-items-center sm:size-12`;
+const textBtn = `${btnBase} inline-flex h-11 items-center gap-1.5 bg-surface px-3 text-small sm:h-12`;
+const sep = "hidden h-8 w-px bg-line sm:block max:w-0.5 max:bg-fg";
 
 function StrokeView({ s }: { s: Stroke }) {
   const d = s.tool === "arrow" ? arrowPath(s.points, s.width) : freehandPath(s.points);
@@ -335,27 +340,29 @@ export function Board({ active, onClose, rootRef, pageId, pageLabel, onPrev, onN
         ) : null}
       </svg>
       {/* Doska yoqilganini bildiruvchi ramka */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 z-[71] border-[6px] border-acid" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-[71] border-[6px] border-brand-300 max:border-brand-500" />
 
       <div
         role="toolbar"
         aria-label="Doska asboblari"
         data-testid="board-toolbar"
         className={cn(
-          "fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[80] mx-auto flex flex-wrap items-center justify-center gap-1.5 border-[3px] border-ink bg-paper p-1.5 shadow-[5px_5px_0_0_var(--color-ink)] sm:gap-2 sm:p-2",
-          collapsed ? "inset-x-0 w-max max-w-[calc(100vw-1rem)]" : "inset-x-2 max-w-[980px]",
+          "v2-root fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[80] mx-auto flex flex-wrap items-center justify-center gap-1.5 rounded-[20px] bg-surface p-1.5 font-v2 text-fg shadow-raised ring-1 ring-line sm:gap-2 sm:p-2 max:rounded-none max:border-[3px] max:border-fg max:shadow-[5px_5px_0_0_var(--color-fg)] max:ring-0",
+          collapsed ? "inset-x-0 w-max max-w-[calc(100vw-1rem)]" : "inset-x-2 w-max max-w-[calc(100vw-1rem)]",
         )}
       >
         {collapsed ? (
           <>
-            <button type="button" className={cn(btnBase, "h-10 bg-acid px-2.5 text-xs uppercase sm:h-12")} onClick={() => setCollapsed(false)} aria-expanded={false} title="Asboblarni ochish">
-              Asboblar ▴
+            <button type="button" className={cn(textBtn, "bg-brand-300 text-fg-on-brand hover:bg-brand-200 max:hover:bg-brand-200")} onClick={() => setCollapsed(false)} aria-expanded={false} title="Asboblarni ochish">
+              <Icon name="pen" size={18} />
+              Asboblar
             </button>
             <button type="button" className={btn} onClick={undo} disabled={!hist.past.length} aria-label="Qaytarish" title="Qaytarish (Ctrl+Z)">
-              ↶
+              <Icon name="undo" size={22} />
             </button>
-            <button type="button" onClick={onClose} className="h-10 shrink-0 border-[3px] border-ink bg-ink px-3 font-display text-xs font-black uppercase text-paper sm:h-12" title="Doskani yopish (Esc)">
-              Yopish ✕
+            <button type="button" onClick={onClose} className={cn(textBtn, "bg-fg text-fg-inverse hover:bg-fg/85 max:hover:bg-fg/85")} title="Doskani yopish (Esc)">
+              <Icon name="close" size={18} />
+              Yopish
             </button>
           </>
         ) : (
@@ -369,7 +376,7 @@ export function Board({ active, onClose, rootRef, pageId, pageLabel, onPrev, onN
               aria-label={t.label}
               title={`${t.label} (${t.key})`}
               onClick={() => setMode(t.id)}
-              className={cn(toolBtn, mode === t.id ? "bg-acid shadow-[inset_0_0_0_2px_var(--color-ink)]" : "bg-white")}
+              className={cn(toolBtn, mode === t.id ? "bg-brand-300 text-fg-on-brand ring-2 ring-inset ring-brand-700 hover:bg-brand-300 max:bg-brand-300 max:ring-0" : "bg-surface")}
             >
               <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
                 {t.icon}
@@ -377,7 +384,8 @@ export function Board({ active, onClose, rootRef, pageId, pageLabel, onPrev, onN
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1" role="radiogroup" aria-label="Rang">
+        <span aria-hidden className={sep} />
+        <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Rang">
           {COLORS.map((c) => (
             <button
               key={c.id}
@@ -390,47 +398,47 @@ export function Board({ active, onClose, rootRef, pageId, pageLabel, onPrev, onN
                 setColor(c.id);
                 if (mode === "eraser") setMode("pen");
               }}
-              className={cn("size-7 shrink-0 border-[3px] border-ink sm:size-9", color === c.id && "outline-[3px] outline-offset-2 outline-ink")}
+              className={cn("size-8 shrink-0 rounded-full ring-2 ring-inset ring-black/15 sm:size-9 max:rounded-none max:border-2 max:border-fg max:ring-0", color === c.id && "outline-[3px] outline-offset-2 outline-fg")}
               style={{ background: c.id }}
             />
           ))}
         </div>
-        <div className="flex items-center gap-1.5">
+        <span aria-hidden className={sep} />
+        <div className="flex items-center gap-1">
           <button type="button" className={btn} onClick={undo} disabled={!hist.past.length} aria-label="Qaytarish" title="Qaytarish (Ctrl+Z)">
-            ↶
+            <Icon name="undo" size={22} />
           </button>
           <button type="button" className={btn} onClick={redo} disabled={!hist.future.length} aria-label="Qayta bajarish" title="Qayta bajarish (Ctrl+Y)">
-            ↷
+            <Icon name="redo" size={22} />
           </button>
-          <button type="button" className={cn(btnBase, "h-10 bg-white px-2.5 text-xs uppercase sm:h-12")} onClick={clear} disabled={!page.length} title="Shu sahifadagi yozuvlarni tozalash">
+          <button type="button" className={textBtn} onClick={clear} disabled={!page.length} title="Shu sahifadagi yozuvlarni tozalash">
+            <Icon name="trash" size={18} />
             Tozalash
           </button>
         </div>
         {onPrev || onNext ? (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
+            <span aria-hidden className={cn(sep, "mr-1")} />
             <button type="button" className={btn} onClick={onPrev} disabled={!canPrev} aria-label="Oldingi sahifa" title="Oldingi sahifa (PageUp)">
-              ←
+              <Icon name="chevron-left" size={24} />
             </button>
-            <span className="label min-w-12 text-center tabular-nums">{pageLabel}</span>
+            <span className="min-w-12 text-center text-small font-bold tabular-nums">{pageLabel}</span>
             <button type="button" className={btn} onClick={onNext} disabled={!canNext} aria-label="Keyingi sahifa" title="Keyingi sahifa (PageDown)">
-              →
+              <Icon name="chevron-right" size={24} />
             </button>
           </div>
         ) : null}
         {onSave ? (
-          <span role="status" className="label min-w-[86px] text-center text-[11px]" data-testid="board-save">
+          <span role="status" className={cn("min-w-[92px] text-center text-caption", save === "error" ? "font-semibold text-danger-700" : "text-fg-muted")} data-testid="board-save">
             {save === "saving" ? "Saqlanmoqda…" : save === "saved" ? "Saqlandi ✓" : save === "error" ? "Saqlanmadi!" : "Saqlanadi"}
           </span>
         ) : null}
-        <button type="button" className={cn(btnBase, "h-10 bg-white px-2.5 text-xs uppercase sm:h-12")} onClick={() => setCollapsed(true)} aria-expanded title="Panelni yig'ish">
-          Yig&apos;ish ▾
+        <button type="button" className={textBtn} onClick={() => setCollapsed(true)} aria-expanded title="Panelni yig'ish">
+          <Icon name="minimize" size={18} />
+          Yig&apos;ish
         </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="h-10 shrink-0 border-[3px] border-ink bg-ink px-3 font-display text-sm font-black uppercase text-paper hover:bg-tomato hover:text-ink sm:h-12"
-          title="Doskani yopish (Esc)"
-        >
+        <button type="button" onClick={onClose} className={cn(textBtn, "bg-fg text-fg-inverse hover:bg-fg/85 max:hover:bg-fg/85")} title="Doskani yopish (Esc)">
+          <Icon name="close" size={18} />
           Doskani yopish
         </button>
           </>

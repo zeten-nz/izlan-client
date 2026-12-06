@@ -19,7 +19,7 @@ async function Present({ params, searchParams }: { params: Params; searchParams:
 
 export default function PresentPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
-    <Suspense fallback={<div className="label grid min-h-[60vh] place-items-center">Yuklanmoqda...</div>}>
+    <Suspense fallback={<div className="grid min-h-[60vh] place-items-center text-small text-fg-muted">Yuklanmoqda…</div>}>
       <Present params={params} searchParams={searchParams} />
     </Suspense>
   );
