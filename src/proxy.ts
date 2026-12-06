@@ -3,6 +3,8 @@ import { ROUTES } from "@/config/routes";
 import { getGrammar } from "@/lib/grammar/data";
 import { decideGrammarRoute } from "@/lib/grammar/routing";
 
+/** Ataylab hech bir sahifaga mos kelmaydi (src/app/grammar-missing yo'q). */
+const GRAMMAR_MISSING = "/grammar-missing";
 const COOKIE = process.env.SESSION_COOKIE_NAME ?? "izlan_session";
 
 /**
@@ -10,7 +12,9 @@ const COOKIE = process.env.SESSION_COOKIE_NAME ?? "izlan_session";
  * Qo'shimcha /grammar/** mantiqi. Grammatika ichki (login talab qiladi) bo'lim:
  * - sessiya cookie'si yo'q → /login (xuddi requireUser/apiGet kabi), mavjudligi oshkor qilinmaydi;
  * - eski slug → 308 (query saqlanadi);
- * - noma'lum til/slug → haqiqiy 404 (qobiqsiz statik sahifa).
+ * - noma'lum til/slug → haqiqiy 404: hech bir route'ga mos kelmaydigan yo'lga rewrite, global not-found
+ *   (build'da 404 bilan prerender) grammatika ko'rinishini tanlaydi. Sahifadagi notFound() emas: ildiz
+ *   loading.tsx Suspense'i tufayli prod'da sarlavha 200 bilan oldin ketib qoladi.
  * Cookie'ning haqiqiyligi bu yerda emas, layout'dagi requireUser() da tekshiriladi.
  */
 /**
@@ -50,7 +54,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(target, 308);
   }
   if (decision.kind === "notFound") {
-    return NextResponse.rewrite(new URL("/grammar-missing", request.url), { status: 404 });
+    return NextResponse.rewrite(new URL(GRAMMAR_MISSING, request.url), { status: 404 });
   }
   return NextResponse.next();
 }
