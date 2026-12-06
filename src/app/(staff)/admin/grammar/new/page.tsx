@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import type { LanguageCfg } from "@/features/grammar-admin/gapi";
 import { NewRuleForm } from "@/features/grammar-admin/NewRuleForm";
 import { GrammarLoading } from "@/features/grammar-admin/RulePage";
+import { PageHeader, StaffPage } from "@/features/staff/ui";
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
@@ -12,12 +13,10 @@ async function New() {
   await requireRole("ADMIN");
   const languages = await apiGet<LanguageCfg[]>("/staff/grammar/languages");
   return (
-    <div className="mx-auto max-w-[1000px] px-4 py-8 sm:px-8 sm:py-10">
-      <h1 className="display-cond text-[clamp(30px,5vw,52px)]">Yangi qoida</h1>
-      <div className="mt-8">
-        <NewRuleForm languages={languages} base="/admin/grammar" />
-      </div>
-    </div>
+    <StaffPage>
+      <PageHeader back={{ href: "/admin/grammar", label: "Qoidalar" }} title="Yangi qoida" description="Sarlavha va kategoriyani kiriting — keyin muharrirda to'ldirasiz." />
+      <NewRuleForm languages={languages} base="/admin/grammar" />
+    </StaffPage>
   );
 }
 

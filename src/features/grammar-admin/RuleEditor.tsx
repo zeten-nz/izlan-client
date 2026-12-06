@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { Badge } from "@/components/ui-v2";
 import { RuleSections } from "@/features/grammar/components/RuleSections";
 import { Field, chipCls, inputCls, primaryBtn, smallBtn } from "@/features/staff/kit";
 import type { PublicTranslation } from "@/lib/grammar/public-data";
 import { cn } from "@/lib/cn";
 import { fromContent, toContent, type BlockF, type FormState } from "./content-form";
-import { gcall, STATUS_LABEL, type Issue, type LanguageCfg, type RevisionView, type RuleView } from "./gapi";
+import { gcall, STATUS_LABEL, STATUS_TONE, type Issue, type LanguageCfg, type RevisionView, type RuleView } from "./gapi";
 
 type Props = {
   rule: RuleView;
@@ -16,14 +17,6 @@ type Props = {
   /** Tasdiqlangan oldingi revision (farq ko'rsatish uchun, ixtiyoriy) */
   role: "TEACHER" | "ADMIN";
   base: string;
-};
-
-const STATUS_STYLE: Record<RevisionView["status"], string> = {
-  DRAFT: "bg-surface-2 text-fg-muted",
-  IN_REVIEW: "bg-tint-sky text-ink-sky",
-  CHANGES_REQUESTED: "bg-tint-rose text-ink-rose",
-  REJECTED: "bg-fg text-fg-inverse",
-  APPROVED: "bg-tint-mint text-ink-mint",
 };
 
 function toPreview(f: FormState, revisionNo: number): PublicTranslation {
@@ -171,8 +164,8 @@ export function RuleEditor({ rule, revision, lang, role, base }: Props) {
   return (
     <div data-testid="rule-editor">
       <div className="flex flex-wrap items-center gap-3">
-        <span className={cn(chipCls, STATUS_STYLE[revision.status])} data-testid="rev-status">
-          {STATUS_LABEL[revision.status]}
+        <span data-testid="rev-status" className="inline-flex">
+          <Badge tone={STATUS_TONE[revision.status]}>{STATUS_LABEL[revision.status]}</Badge>
         </span>
         <span className="text-small text-fg-muted">{rule.id} · {rule.lang} · v{revision.revisionNo}</span>
         {revision.selfApproved && <span className={cn(chipCls, "bg-tint-rose text-ink-rose")}>o&apos;zi tasdiqlagan</span>}

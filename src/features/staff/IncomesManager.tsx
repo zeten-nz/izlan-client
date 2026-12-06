@@ -1,10 +1,14 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Icon } from "@/components/icons/Icon";
+import { Badge, Tabs, type BadgeTone } from "@/components/ui-v2";
 import { apiGetJson, apiPost } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatUzs } from "@/lib/money";
-import { Field, LoadState, inputCls, primaryBtn, smallBtn } from "@/features/notebook/ui";
+import { Field, LoadState, inputCls, primaryBtn, smallBtn } from "./kit";
+import { Panel } from "./ui";
 
 type IncomeStatus = "MATCHED" | "LATE_MATCHED" | "REVIEW" | "ASSIGNED" | "IGNORED";
 
@@ -44,6 +48,9 @@ type RecordResult =
   | { result: "REVIEW"; incomeId: string; reason: string; reasonText: string }
   | { result: "DUPLICATE"; incomeId: string };
 
+type Tab = "pending" | "review" | "recent" | "report";
+const TABS: Tab[] = ["pending", "review", "recent", "report"];
+
 const STATUS_LABEL: Record<IncomeStatus, string> = {
   MATCHED: "Yozildi",
   LATE_MATCHED: "Kechikib yozildi",
@@ -51,12 +58,12 @@ const STATUS_LABEL: Record<IncomeStatus, string> = {
   REVIEW: "Ko'rib chiqish",
   IGNORED: "Tegishli emas",
 };
-const STATUS_BG: Record<IncomeStatus, string> = {
-  MATCHED: "bg-acid",
-  LATE_MATCHED: "bg-acid",
-  ASSIGNED: "bg-acid",
-  REVIEW: "bg-tomato",
-  IGNORED: "bg-paper",
+const STATUS_TONE: Record<IncomeStatus, BadgeTone> = {
+  MATCHED: "success",
+  LATE_MATCHED: "success",
+  ASSIGNED: "success",
+  REVIEW: "danger",
+  IGNORED: "neutral",
 };
 
 /** 25.11 14:07 — mahalliy vaqtda, kun.oy (locale farqi bo'lmasin). */
@@ -97,19 +104,27 @@ function useNow() {
   return now;
 }
 
-function Box({ title, hint, children, className }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
+const card = "rounded-card bg-surface p-4 shadow-card ring-1 ring-inset ring-line/70 max:border-[3px] max:border-fg max:ring-0";
+const Muted = ({ children }: { children: React.ReactNode }) => <p className="text-small text-fg-muted">{children}</p>;
+
+/** Xabar qutisi: muvaffaqiyat / ogohlantirish / xato. */
+function Note({ tone, children, role = "status" }: { tone: "success" | "warning" | "danger" | "neutral"; children: React.ReactNode; role?: "status" | "alert" }) {
+  const map = {
+    success: "bg-tint-mint text-ink-mint",
+    warning: "bg-tint-sun text-ink-sun",
+    danger: "bg-tint-rose text-ink-rose",
+    neutral: "bg-surface-2 text-fg",
+  } as const;
   return (
-    <section className={cn("border-[3px] border-ink bg-white p-4 shadow-[5px_5px_0_0_var(--color-ink)] sm:p-6", className)}>
-      <h2 className="display-cond text-2xl sm:text-3xl">{title}</h2>
-      {hint ? <p className="mt-1 max-w-2xl text-ink/70">{hint}</p> : null}
-      <div className="mt-4">{children}</div>
-    </section>
+    <div role={role} className={cn("rounded-[14px] p-3 text-small font-semibold max:rounded-none max:border-2 max:border-fg", map[tone])}>
+      {children}
+    </div>
   );
 }
 
 // ───────────── Kirim kiritish ─────────────
 
-function RecordForm({ prefill, onDone }: { prefill: number | null; onDone: () => void }) {
+function RecordForm({ prefill, onDone, onGoReview }: { prefill: number | null; onDone: () => void; onGoReview: () => void }) {
   const [amount, setAmount] = useState("");
   const [time, setTime] = useState(nowLocal);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
@@ -149,11 +164,12 @@ function RecordForm({ prefill, onDone }: { prefill: number | null; onDone: () =>
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
-      <div className="grid gap-3 sm:grid-cols-[1fr_220px]">
-        <Field label="Kartaga tushgan summa" hint="Bank xabaridagi aniq summa, oxirgi raqamlari bilan (masalan 50 037).">
+    <form onSubmit={submit} className="space-y-3" noValidate data-testid="income-form">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_230px_auto] md:items-end">
+        <Field label="Kartaga tushgan summa">
           <input
-            className={cn(inputCls, "font-display text-2xl font-black")}
+            id="income-amount"
+            className={cn(inputCls, "text-h2 font-bold tabular-nums")}
             inputMode="numeric"
             autoComplete="off"
             placeholder="50 037"
@@ -162,47 +178,54 @@ function RecordForm({ prefill, onDone }: { prefill: number | null; onDone: () =>
             aria-describedby="income-help"
           />
         </Field>
-        <Field label="Pul tushgan vaqt" hint="Bank xabaridagi vaqt.">
+        <Field label="Pul tushgan vaqt">
           <input type="datetime-local" className={inputCls} value={time} max={nowLocal()} onChange={(e) => setTime(e.target.value)} />
         </Field>
+        <button type="submit" className={cn(primaryBtn, "md:mb-0")} disabled={busy || !amount.trim()}>
+          {busy ? <Icon name="spinner" size={20} className="animate-spin" /> : <Icon name="plus" size={20} />}
+          {busy ? "Yozilmoqda…" : "Kirimni kiritish"}
+        </button>
       </div>
-      <p id="income-help" className="text-sm text-ink/70">
-        Summa kutilayotgan to&apos;lovga mos kelsa — o&apos;quvchi balansi darhol to&apos;ldiriladi. Mos kelmasa — pastdagi
-        «Ko&apos;rib chiqish» ro&apos;yxatiga tushadi. Bir pulni ikki marta kiritsangiz ham, balansga ikki marta yozilmaydi.
+      <p id="income-help" className="text-small text-fg-muted">
+        Bank xabaridagi aniq summa va vaqt (masalan 50 037). Mos kelsa — o&apos;quvchi balansi darhol to&apos;ldiriladi, mos kelmasa —
+        «Ko&apos;rib chiqish»ga tushadi. Bir pulni ikki marta kiritsangiz ham, balansga ikki marta yozilmaydi.
       </p>
       {err ? (
-        <p role="alert" className="border-[3px] border-ink bg-tomato p-3 font-semibold">
+        <Note tone="danger" role="alert">
           {err}
-        </p>
+        </Note>
       ) : null}
-      {result ? <ResultNote r={result} /> : null}
-      <button type="submit" className={primaryBtn} disabled={busy || !amount.trim()}>
-        {busy ? "Yozilmoqda…" : "Kirimni kiritish"}
-      </button>
+      {result ? <ResultNote r={result} onGoReview={onGoReview} /> : null}
     </form>
   );
 }
 
-function ResultNote({ r }: { r: RecordResult }) {
+function ResultNote({ r, onGoReview }: { r: RecordResult; onGoReview: () => void }) {
   if (r.result === "MATCH" || r.result === "LATE_MATCH") {
     return (
-      <p role="status" className="border-[3px] border-ink bg-acid p-3 font-semibold">
-        ✓ @{r.username} balansiga +{formatUzs(r.credited)} so&apos;m yozildi{r.result === "LATE_MATCH" ? " (kechikkan to'lov)" : ""}. Yangi
-        balans: {formatUzs(r.balanceUzs)} so&apos;m.
-      </p>
+      <Note tone="success">
+        <span className="inline-flex items-start gap-2">
+          <Icon name="check" size={18} className="mt-0.5 shrink-0" />
+          <span>
+            @{r.username} balansiga +{formatUzs(r.credited)} so&apos;m yozildi{r.result === "LATE_MATCH" ? " (kechikkan to'lov)" : ""}. Yangi balans:{" "}
+            {formatUzs(r.balanceUzs)} so&apos;m.
+          </span>
+        </span>
+      </Note>
     );
   }
-  if (r.result === "DUPLICATE")
-    return (
-      <p role="status" className="border-[3px] border-ink bg-paper p-3 font-semibold">
-        Bu kirim allaqachon yozilgan — hech narsa o&apos;zgarmadi.
-      </p>
-    );
+  if (r.result === "DUPLICATE") return <Note tone="neutral">Bu kirim allaqachon yozilgan — hech narsa o&apos;zgarmadi.</Note>;
   if (r.result !== "REVIEW") return null;
   return (
-    <p role="status" className="border-[3px] border-ink bg-tomato/80 p-3 font-semibold">
-      Avtomatik mos kelmadi: {r.reasonText}. Pastdagi «Ko&apos;rib chiqish» ro&apos;yxatidan kimga tegishli ekanini tanlang.
-    </p>
+    <Note tone="warning">
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="min-w-0 flex-1">Avtomatik mos kelmadi: {r.reasonText}. Kimga tegishli ekanini «Ko&apos;rib chiqish»da tanlang.</span>
+        <button type="button" className={smallBtn} onClick={onGoReview}>
+          Ko&apos;rib chiqish
+          <Icon name="arrow-right" size={18} />
+        </button>
+      </span>
+    </Note>
   );
 }
 
@@ -210,23 +233,29 @@ function ResultNote({ r }: { r: RecordResult }) {
 
 function PendingList({ items, onPick }: { items: Overview["pending"]; onPick: (amount: number) => void }) {
   const now = useNow();
-  if (!items.length) return <p className="text-ink/70">Hozir hech kim to&apos;lov kutmayapti.</p>;
+  if (!items.length) return <Muted>Hozir hech kim to&apos;lov kutmayapti. Ro&apos;yxat har 15 soniyada yangilanadi.</Muted>;
   return (
-    <ul className="divide-y-[3px] divide-ink border-[3px] border-ink">
-      {items.map((p) => {
-        const left = Math.max(0, Math.ceil((new Date(p.expiresAt).getTime() - Math.max(now, new Date(p.createdAt).getTime())) / 60_000));
-        return (
-          <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
-            <span className="font-display text-xl font-black tabular-nums">{formatUzs(p.amount)} so&apos;m</span>
-            <span className="font-semibold">@{p.username}</span>
-            <span className="label text-ink/60">{left} daq. qoldi</span>
-            <button type="button" className={cn(smallBtn, "ml-auto")} onClick={() => onPick(p.amount)}>
-              Pul tushdi →
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <Muted>Saytda summa olgan, lekin puli hali yozilmagan o&apos;quvchilar. Ro&apos;yxat har 15 soniyada yangilanadi.</Muted>
+      <ul className={cn(card, "mt-3 divide-y divide-line p-0 max:divide-y-2 max:divide-fg")} data-testid="pending-list">
+        {items.map((p) => {
+          const left = Math.max(0, Math.ceil((new Date(p.expiresAt).getTime() - Math.max(now, new Date(p.createdAt).getTime())) / 60_000));
+          return (
+            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+              <span className="text-h3 font-bold tabular-nums">{formatUzs(p.amount)} so&apos;m</span>
+              <span className="text-small font-semibold">@{p.username}</span>
+              <Badge tone={left <= 5 ? "warning" : "neutral"} icon="timer">
+                {left} daq. qoldi
+              </Badge>
+              <button type="button" className={cn(smallBtn, "ml-auto")} onClick={() => onPick(p.amount)}>
+                Pul tushdi
+                <Icon name="arrow-right" size={18} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
@@ -261,30 +290,37 @@ function ReviewCard({ item, onChanged }: { item: ReviewItem; onChanged: () => vo
   };
 
   return (
-    <li className="border-[3px] border-ink bg-white p-4">
+    <li className={card} data-testid="review-card">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="font-display text-2xl font-black tabular-nums">{formatUzs(item.amount)} so&apos;m</span>
-        <span className="label text-ink/60">{fmtTime(item.receivedAt)}</span>
+        <span className="text-h2 font-bold tabular-nums">{formatUzs(item.amount)} so&apos;m</span>
+        <span className="text-small text-fg-muted tabular-nums">{fmtTime(item.receivedAt)}</span>
       </div>
-      <p className="mt-1 font-semibold">{item.reasonText ?? "Sabab ko'rsatilmagan"}</p>
+      <p className="mt-1 text-small font-semibold text-ink-rose">{item.reasonText ?? "Sabab ko'rsatilmagan"}</p>
       {item.similar.length ? (
         <div className="mt-3">
-          <p className="label">O&apos;xshash so&apos;rovlar — bosib tanlang</p>
+          <p className="text-small font-semibold text-fg-muted">O&apos;xshash so&apos;rovlar — bosib tanlang</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {item.similar.map((s, i) => (
-              <button key={`${s.username}-${i}`} type="button" className={smallBtn} onClick={() => setUsername(s.username)}>
-                @{s.username} · {formatUzs(s.amount)} · {s.status === "PAID" ? "to'langan" : s.status === "PENDING" ? "kutmoqda" : "yopilgan"}
+              <button
+                key={`${s.username}-${i}`}
+                type="button"
+                className={smallBtn}
+                aria-pressed={username === s.username}
+                onClick={() => setUsername(s.username)}
+              >
+                @{s.username} · <span className="tabular-nums">{formatUzs(s.amount)}</span> ·{" "}
+                {s.status === "PAID" ? "to'langan" : s.status === "PENDING" ? "kutmoqda" : "yopilgan"}
               </button>
             ))}
           </div>
         </div>
       ) : null}
-      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-end">
+      <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px_auto] sm:items-end">
         <Field label="Kimga (username)">
           <input className={inputCls} value={username} placeholder="ali_valiyev" autoComplete="off" onChange={(e) => setUsername(e.target.value)} />
         </Field>
-        <Field label="Balansga yoziladi">
-          <input className={inputCls} inputMode="numeric" value={credit} onChange={(e) => setCredit(e.target.value)} />
+        <Field label="Balansga yoziladi, so'm">
+          <input className={cn(inputCls, "tabular-nums")} inputMode="numeric" value={credit} onChange={(e) => setCredit(e.target.value)} />
         </Field>
         <button type="button" className={primaryBtn} disabled={busy} onClick={assign}>
           Yozish
@@ -293,8 +329,8 @@ function ReviewCard({ item, onChanged }: { item: ReviewItem; onChanged: () => vo
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {askIgnore ? (
           <>
-            <span className="font-semibold">Izlan&apos;ga tegishli emasmi (shaxsiy o&apos;tkazma)?</span>
-            <button type="button" className={cn(smallBtn, "hover:bg-tomato")} disabled={busy} onClick={ignore}>
+            <span className="text-small font-semibold">Izlan&apos;ga tegishli emasmi (shaxsiy o&apos;tkazma)?</span>
+            <button type="button" className={cn(smallBtn, "text-danger-700")} disabled={busy} onClick={ignore}>
               Ha, tegishli emas
             </button>
             <button type="button" className={smallBtn} onClick={() => setAskIgnore(false)}>
@@ -308,11 +344,82 @@ function ReviewCard({ item, onChanged }: { item: ReviewItem; onChanged: () => vo
         )}
       </div>
       {err ? (
-        <p role="alert" className="mt-3 border-[3px] border-ink bg-tomato p-2 font-semibold">
-          {err}
-        </p>
+        <div className="mt-3">
+          <Note tone="danger" role="alert">
+            {err}
+          </Note>
+        </div>
       ) : null}
     </li>
+  );
+}
+
+// ───────────── Oxirgi kirimlar ─────────────
+
+function RecentList({ items }: { items: Overview["recent"] }) {
+  if (!items.length) return <Muted>Hali kirim yo&apos;q.</Muted>;
+  const who = (r: Overview["recent"][number]) => (
+    <>
+      {r.username ? `@${r.username}` : "—"}
+      {r.creditedAmount ? <span className="text-fg-muted tabular-nums"> (+{formatUzs(r.creditedAmount)})</span> : null}
+    </>
+  );
+  const src = (s: string) => (s === "admin" ? "qo'lda" : s);
+  return (
+    <>
+      {/* Desktop: jadval */}
+      <div className={cn(card, "hidden overflow-hidden p-0 md:block")}>
+        <table className="w-full text-left text-small" data-testid="recent-table">
+          <thead className="border-b border-line text-caption font-semibold text-fg-muted max:border-b-2 max:border-fg max:text-fg">
+            <tr>
+              <th scope="col" className="px-4 py-3">
+                Vaqt
+              </th>
+              <th scope="col" className="px-4 py-3 text-right">
+                Summa, so&apos;m
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Holat
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Kimga
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Manba
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line max:divide-y-2 max:divide-fg">
+            {items.map((r) => (
+              <tr key={r.id}>
+                <td className="whitespace-nowrap px-4 py-3 tabular-nums text-fg-muted">{fmtTime(r.receivedAt)}</td>
+                <td className="px-4 py-3 text-right text-body font-semibold tabular-nums">{formatUzs(r.amount)}</td>
+                <td className="px-4 py-3">
+                  <Badge tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</Badge>
+                </td>
+                <td className="px-4 py-3">{who(r)}</td>
+                <td className="px-4 py-3 text-fg-muted">{src(r.source)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {/* Mobil: kartalar */}
+      <ul className="space-y-2 md:hidden">
+        {items.map((r) => (
+          <li key={r.id} className={card}>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-h3 font-bold tabular-nums">{formatUzs(r.amount)} so&apos;m</span>
+              <Badge tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</Badge>
+            </div>
+            <p className="mt-1 break-all text-small">{who(r)}</p>
+            <p className="mt-0.5 text-small text-fg-muted tabular-nums">
+              {fmtTime(r.receivedAt)} · {src(r.source)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -346,87 +453,134 @@ function ReportBox() {
   }, [load, month]);
 
   return (
-    <Box title="Oylik savdo" hint="Soliq uchun qo'lda hisobga olish: kartaga tushgan va o'quvchilar balansiga yozilgan pullar (Toshkent vaqti).">
-      <div className="max-w-[220px]">
-        <Field label="Oy">
-          <input type="month" className={inputCls} value={month} max={thisMonth()} onChange={(e) => {
-              if (!e.target.value) return;
-              setStatus("loading");
-              setMonth(e.target.value);
-            }} />
-        </Field>
+    <div className="space-y-4" data-testid="income-report">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <Muted>Soliq uchun qo&apos;lda hisobga olish: kartaga tushgan va o&apos;quvchilar balansiga yozilgan pullar (Toshkent vaqti).</Muted>
+        <div className="w-full sm:w-[220px]">
+          <Field label="Oy">
+            <input
+              type="month"
+              className={inputCls}
+              value={month}
+              max={thisMonth()}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setStatus("loading");
+                setMonth(e.target.value);
+              }}
+            />
+          </Field>
+        </div>
       </div>
-      <div className="mt-4">
-        <LoadState
-          status={status}
-          error={error}
-          onRetry={() => {
-            setStatus("loading");
-            void load(month);
-          }}
-        />
-        {status === "ready" && data ? (
-          <>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="border-[3px] border-ink bg-acid p-4">
-                <p className="label">Izlan savdosi</p>
-                <p className="mt-1 font-display text-3xl font-black tabular-nums">{formatUzs(data.credited.sum)}</p>
-                <p className="text-sm">so&apos;m · {data.credited.count} ta to&apos;lov</p>
-              </div>
-              <div className="border-[3px] border-ink bg-white p-4">
-                <p className="label">Hal qilinmagan</p>
-                <p className="mt-1 font-display text-3xl font-black tabular-nums">{formatUzs(data.review.sum)}</p>
-                <p className="text-sm">so&apos;m · {data.review.count} ta</p>
-              </div>
-              <div className="border-[3px] border-ink bg-paper p-4">
-                <p className="label">Tegishli emas</p>
-                <p className="mt-1 font-display text-3xl font-black tabular-nums">{formatUzs(data.ignored.sum)}</p>
-                <p className="text-sm">so&apos;m · {data.ignored.count} ta</p>
-              </div>
-            </div>
-            {data.credited.sum !== data.credited.creditedSum ? (
-              <p className="mt-2 text-sm text-ink/70">
-                Balanslarga yozilgani: {formatUzs(data.credited.creditedSum)} so&apos;m (farq — noyob summaning oxirgi raqamlari).
-              </p>
-            ) : null}
-            {data.days.length ? (
-              <table className="mt-4 w-full border-[3px] border-ink text-left">
-                <thead className="bg-ink text-paper">
+      <LoadState
+        status={status}
+        error={error}
+        onRetry={() => {
+          setStatus("loading");
+          void load(month);
+        }}
+      />
+      {status === "ready" && data ? (
+        <>
+          <dl className="grid gap-3 sm:grid-cols-3">
+            <ReportStat label="Izlan savdosi" sum={data.credited.sum} count={data.credited.count} unit="ta to'lov" tone="brand" />
+            <ReportStat label="Hal qilinmagan" sum={data.review.sum} count={data.review.count} unit="ta" />
+            <ReportStat label="Tegishli emas" sum={data.ignored.sum} count={data.ignored.count} unit="ta" muted />
+          </dl>
+          {data.credited.sum !== data.credited.creditedSum ? (
+            <Muted>
+              Balanslarga yozilgani: <span className="tabular-nums">{formatUzs(data.credited.creditedSum)}</span> so&apos;m (farq — noyob summaning
+              oxirgi raqamlari).
+            </Muted>
+          ) : null}
+          {data.days.length ? (
+            <div className={cn(card, "overflow-hidden p-0")}>
+              <table className="w-full text-left text-small">
+                <thead className="border-b border-line text-caption font-semibold text-fg-muted max:border-b-2 max:border-fg max:text-fg">
                   <tr>
-                    <th className="label px-3 py-2">Kun</th>
-                    <th className="label px-3 py-2 text-right">To&apos;lovlar</th>
-                    <th className="label px-3 py-2 text-right">Summa, so&apos;m</th>
+                    <th scope="col" className="px-4 py-3">
+                      Kun
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right">
+                      To&apos;lovlar
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right">
+                      Summa, so&apos;m
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-line max:divide-y-2 max:divide-fg">
                   {data.days.map((d) => (
-                    <tr key={d.day} className="border-t-[3px] border-ink">
-                      <td className="px-3 py-2 font-semibold">{d.day.split("-").reverse().join(".")}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{d.count}</td>
-                      <td className="px-3 py-2 text-right font-bold tabular-nums">{formatUzs(d.sum)}</td>
+                    <tr key={d.day}>
+                      <td className="px-4 py-3 font-semibold tabular-nums">{d.day.split("-").reverse().join(".")}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{d.count}</td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatUzs(d.sum)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            ) : (
-              <p className="mt-4 text-ink/70">Bu oyda savdo yo&apos;q.</p>
-            )}
-          </>
-        ) : null}
-      </div>
-    </Box>
+            </div>
+          ) : (
+            <Muted>Bu oyda savdo yo&apos;q.</Muted>
+          )}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function ReportStat({ label, sum, count, unit, tone, muted }: { label: string; sum: number; count: number; unit: string; tone?: "brand"; muted?: boolean }) {
+  return (
+    <div className={cn(card, tone === "brand" && "bg-brand-50 ring-brand-200 max:bg-brand-300", muted && "bg-surface-2 shadow-none")}>
+      <dt className="text-small font-semibold text-fg-muted max:text-fg">{label}</dt>
+      <dd className="mt-1 text-h1 font-bold tabular-nums">{formatUzs(sum)}</dd>
+      <dd className="text-small text-fg-muted">
+        so&apos;m · <span className="tabular-nums">{count}</span> {unit}
+      </dd>
+    </div>
   );
 }
 
 // ───────────── Sahifa ─────────────
 
+function TabLabel({ text, n, tone }: { text: string; n?: number; tone?: BadgeTone }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      {text}
+      {n ? (
+        <Badge tone={tone ?? "neutral"} className="tabular-nums">
+          {n}
+        </Badge>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * Kirimlar (docs/ustoz-admin U5.3): tepada ixcham kiritish formasi, ostida bo'limlar (Kutayotganlar / Ko'rib chiqish /
+ * Oxirgi kirimlar / Oylik hisobot). `?tab=review|report|recent` bilan to'g'ridan-to'g'ri ochiladi. Mantiq o'zgarmagan:
+ * 15 soniyalik yangilanish, requestId bilan ikki marta yozilmaslik.
+ */
 export function IncomesManager() {
+  const searchParams = useSearchParams();
+  const [tab, setTabState] = useState<Tab>(() => {
+    const t = searchParams.get("tab") as Tab | null;
+    return t && TABS.includes(t) ? t : "pending";
+  });
   const [overview, setOverview] = useState<Overview | null>(null);
   const [review, setReview] = useState<ReviewItem[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState("");
   const [prefill, setPrefill] = useState<number | null>(null);
   const [reportKey, setReportKey] = useState(0);
+
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    const url = new URL(window.location.href);
+    if (t === "pending") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", t);
+    window.history.replaceState(window.history.state, "", url);
+  };
 
   const load = useCallback(async (quiet = false) => {
     const [o, r] = await Promise.all([apiGetJson<Overview>("/admin/incomes"), apiGetJson<ReviewItem[]>("/admin/incomes/review")]);
@@ -457,18 +611,10 @@ export function IncomesManager() {
     setReportKey((k) => k + 1);
   };
 
-  return (
-    <div className="space-y-8">
-      <Box title="Kirim kiritish" hint="Kartaga pul tushgani haqida bank xabari kelganda summani shu yerga kiriting.">
-        <RecordForm
-          prefill={prefill}
-          onDone={() => {
-            setPrefill(null);
-            changed();
-          }}
-        />
-      </Box>
-
+  const listOrState = (content: React.ReactNode) =>
+    status === "ready" ? (
+      content
+    ) : (
       <LoadState
         status={status}
         error={error}
@@ -477,76 +623,66 @@ export function IncomesManager() {
           void load();
         }}
       />
+    );
 
-      {overview ? (
-        <Box title="To'lov kutayotganlar" hint="Saytda summa olgan, lekin puli hali yozilmagan o'quvchilar. Ro'yxat har 15 soniyada yangilanadi.">
-          <PendingList
-            items={overview.pending}
-            onPick={(a) => {
-              setPrefill(a);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          />
-        </Box>
-      ) : null}
+  return (
+    <div className="space-y-6">
+      <Panel title="Kirim kiritish">
+        <RecordForm
+          prefill={prefill}
+          onDone={() => {
+            setPrefill(null);
+            changed();
+          }}
+          onGoReview={() => setTab("review")}
+        />
+      </Panel>
 
-      {status !== "error" ? (
-        <Box
-          title={`Ko'rib chiqish${review.length ? ` (${review.length})` : ""}`}
-          hint="Avtomatik mos kelmagan kirimlar: kimning puli ekanini tanlang yoki Izlan'ga tegishli emas deb belgilang."
-          className={review.length ? "bg-tomato/10" : undefined}
-        >
-          {review.length ? (
-            <ul className="space-y-4">
-              {review.map((it) => (
-                <ReviewCard key={it.id} item={it} onChanged={changed} />
-              ))}
-            </ul>
-          ) : (
-            <p className="text-ink/70">Hammasi hal qilingan.</p>
-          )}
-        </Box>
-      ) : null}
-
-      {overview ? (
-        <Box title="Oxirgi kirimlar">
-          {overview.recent.length ? (
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Oxirgi kirimlar jadvali">
-              <table className="w-full min-w-[560px] border-[3px] border-ink text-left">
-                <thead className="bg-ink text-paper">
-                  <tr>
-                    <th className="label px-3 py-2">Vaqt</th>
-                    <th className="label px-3 py-2 text-right">Summa</th>
-                    <th className="label px-3 py-2">Holat</th>
-                    <th className="label px-3 py-2">Kimga</th>
-                    <th className="label px-3 py-2">Manba</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {overview.recent.map((r) => (
-                    <tr key={r.id} className="border-t-[3px] border-ink">
-                      <td className="px-3 py-2 whitespace-nowrap">{fmtTime(r.receivedAt)}</td>
-                      <td className="px-3 py-2 text-right font-bold tabular-nums">{formatUzs(r.amount)}</td>
-                      <td className="px-3 py-2">
-                        <span className={cn("label inline-block border-2 border-ink px-2 py-0.5", STATUS_BG[r.status])}>{STATUS_LABEL[r.status]}</span>
-                      </td>
-                      <td className="px-3 py-2">
-                        {r.username ? `@${r.username}` : "—"}
-                        {r.creditedAmount ? <span className="text-ink/60"> (+{formatUzs(r.creditedAmount)})</span> : null}
-                      </td>
-                      <td className="px-3 py-2 text-ink/70">{r.source === "admin" ? "qo'lda" : r.source}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="text-ink/70">Hali kirim yo&apos;q.</p>
-          )}
-        </Box>
-      ) : null}
-
-      <ReportBox key={reportKey} />
+      <Tabs
+        label="Kirimlar bo'limlari"
+        listClassName="grid grid-cols-2 md:flex"
+        value={tab}
+        onValueChange={(v) => setTab(v as Tab)}
+        items={[
+          {
+            value: "pending",
+            label: <TabLabel text="Kutayotganlar" n={overview?.pending.length} />,
+            content: listOrState(
+              <PendingList
+                items={overview?.pending ?? []}
+                onPick={(a) => {
+                  setPrefill(a);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  setTimeout(() => document.getElementById("income-amount")?.focus({ preventScroll: true }), 300);
+                }}
+              />,
+            ),
+          },
+          {
+            value: "review",
+            label: <TabLabel text="Ko'rib chiqish" n={review.length} tone="danger" />,
+            content: listOrState(
+              review.length ? (
+                <>
+                  <Muted>Avtomatik mos kelmagan kirimlar: kimning puli ekanini tanlang yoki Izlan&apos;ga tegishli emas deb belgilang.</Muted>
+                  <ul className="mt-3 space-y-3">
+                    {review.map((it) => (
+                      <ReviewCard key={it.id} item={it} onChanged={changed} />
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <div className="flex items-center gap-3 rounded-card bg-tint-mint p-4 text-ink-mint max:rounded-none max:border-[3px] max:border-fg">
+                  <Icon name="check" size={20} />
+                  <span className="text-small font-semibold">Hammasi hal qilingan.</span>
+                </div>
+              ),
+            ),
+          },
+          { value: "recent", label: <TabLabel text="Oxirgi kirimlar" />, content: listOrState(<RecentList items={overview?.recent ?? []} />) },
+          { value: "report", label: <TabLabel text="Oylik hisobot" />, content: <ReportBox key={reportKey} /> },
+        ]}
+      />
     </div>
   );
 }

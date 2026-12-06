@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Arrow, ButtonLink } from "@/components/ui/Button";
+import Link from "next/link";
+import { Icon } from "@/components/icons/Icon";
+import { Button } from "@/components/ui-v2";
 import { categoryTitles, type LanguageCfg, type RuleRow } from "@/features/grammar-admin/gapi";
 import { GrammarLoading } from "@/features/grammar-admin/RulePage";
 import { RuleList } from "@/features/grammar-admin/RuleList";
+import { PageHeader, StaffPage } from "@/features/staff/ui";
+import { cn } from "@/lib/cn";
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
@@ -24,39 +28,44 @@ async function Dashboard() {
     if (s === "CHANGES_REQUESTED") c.changes++;
     if (r.hidden) c.hidden++;
   }
-  const stats: [string, number][] = [
-    ["Jami", c.total],
-    ["Tekshiruvda", c.inReview],
-    ["Qoralama", c.draft],
-    ["Tuzatish kerak", c.changes],
-    ["Tasdiqlangan", c.approved],
-    ["Yashirin", c.hidden],
+  // Ranglar ro'yxatdagi holat nishonlari bilan bir xil (STATUS_TONE)
+  const stats: [string, number, string][] = [
+    ["Jami", c.total, ""],
+    ["Tekshiruvda", c.inReview, "text-ink-sky"],
+    ["Qoralama", c.draft, ""],
+    ["Tuzatish kerak", c.changes, "text-ink-rose"],
+    ["Tasdiqlangan", c.approved, "text-ink-mint"],
+    ["Yashirin", c.hidden, ""],
   ];
   return (
-    <div className="mx-auto max-w-[1100px] px-4 py-8 sm:px-8 sm:py-10">
-      <span className="label inline-block -rotate-2 border-[3px] border-ink bg-acid px-3 py-1.5 shadow-[3px_3px_0_0_var(--color-ink)]">Admin</span>
-      <h1 className="display-cond mt-4 text-[clamp(34px,6vw,60px)]">Grammatika</h1>
-      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-testid="grammar-stats">
-        {stats.map(([k, n]) => (
-          <div key={k} className="border-[3px] border-ink bg-white p-3">
-            <dt className="label">{k}</dt>
-            <dd className="display-cond text-4xl">{n}</dd>
+    <StaffPage>
+      <PageHeader
+        title="Grammatika boshqaruvi"
+        description="Qoidalarni tekshiring va tasdiqlang. Tasdiqlangan qoida o'quvchilarga faqat keyingi relizdan keyin ko'rinadi."
+        actions={
+          <>
+            <Button asChild variant="secondary">
+              <Link href="/admin/grammar/releases">Relizlar</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/admin/grammar/new">
+                <Icon name="plus" size={20} />
+                Yangi qoida
+              </Link>
+            </Button>
+          </>
+        }
+      />
+      <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-testid="grammar-stats">
+        {stats.map(([k, n, tone]) => (
+          <div key={k} className="rounded-card bg-surface p-3 shadow-card ring-1 ring-inset ring-line/70 max:border-[3px] max:border-fg max:ring-0">
+            <dt className="text-small font-semibold text-fg-muted max:text-fg">{k}</dt>
+            <dd className={cn("mt-0.5 text-h1 font-bold tabular-nums", n > 0 && tone)}>{n}</dd>
           </div>
         ))}
       </dl>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <ButtonLink href="/admin/grammar/new">
-          Yangi qoida
-          <Arrow />
-        </ButtonLink>
-        <ButtonLink href="/admin/grammar/releases" variant="paper">
-          Release&apos;lar
-        </ButtonLink>
-      </div>
-      <div className="mt-8">
-        <RuleList rules={rules} base="/admin/grammar" role="ADMIN" categories={categoryTitles(languages)} />
-      </div>
-    </div>
+      <RuleList rules={rules} base="/admin/grammar" role="ADMIN" categories={categoryTitles(languages)} />
+    </StaffPage>
   );
 }
 

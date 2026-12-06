@@ -85,10 +85,14 @@ const TEACHER = [
 const ADMIN = [
   ["admin-home", "/admin"],
   ["admin-incomes", "/admin/incomes"],
+  ["admin-incomes-report", "/admin/incomes?tab=report"],
+  ["admin-teachers", "/admin/teachers"],
   ["admin-catalog", "/admin/catalog"],
   ["admin-cosmetics", "/admin/cosmetics"],
   ["admin-achievements", "/admin/achievements"],
   ["admin-grammar", "/admin/grammar"],
+  ["admin-grammar-releases", "/admin/grammar/releases"],
+  ["admin-grammar-new", "/admin/grammar/new"],
 ];
 
 const tag = `aud${Date.now().toString(36)}`;

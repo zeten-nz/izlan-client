@@ -28,7 +28,7 @@ export async function RulePage({ ruleId, rev, role, base }: { ruleId: string; re
         Qoidalar
       </BackToRules>
       <h1 className="text-display break-words">{title}</h1>
-      <div className={role === "ADMIN" ? "mt-6 grid gap-8 xl:grid-cols-[1fr_380px]" : "mt-6"}>
+      <div className={role === "ADMIN" ? "mt-6 grid gap-8 2xl:grid-cols-[1fr_380px]" : "mt-6"}>
         <RuleEditor key={`${revision.id}:${revision.rev}:${revision.status}`} rule={rule} revision={revision} lang={lang} role={role} base={base} />
         {role === "ADMIN" && <ReviewPanel key={`${revision.id}:${revision.status}:${rule.hidden}`} rule={rule} revision={revision} />}
       </div>

@@ -39,6 +39,30 @@ export function Field({ label, error, hint, children }: { label: string; error?:
   );
 }
 
+/** Yuklanish / xato holati (eski notebook LoadState o'rinbosari). */
+export function LoadState({ status, error, onRetry }: { status: "loading" | "ready" | "error"; error: string; onRetry: () => void }) {
+  if (status === "loading") {
+    return (
+      <div role="status" aria-busy className="animate-pulse space-y-3">
+        <span className="sr-only">Yuklanmoqda…</span>
+        <div className="h-16 rounded-card bg-surface-2" />
+        <div className="h-16 rounded-card bg-surface-2" />
+      </div>
+    );
+  }
+  if (status === "error") {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3 rounded-card bg-tint-rose p-4 text-small font-semibold text-ink-rose max:rounded-none max:border-[3px] max:border-fg">
+        <span className="min-w-0 flex-1">{error || "Yuklab bo'lmadi."}</span>
+        <button type="button" onClick={onRetry} className={smallBtn}>
+          Qayta urinish
+        </button>
+      </div>
+    );
+  }
+  return null;
+}
+
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="rounded-card bg-surface px-6 py-8 text-center ring-1 ring-inset ring-line max:border-[3px] max:border-fg max:ring-0">

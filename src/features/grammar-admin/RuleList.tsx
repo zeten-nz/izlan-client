@@ -3,18 +3,17 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
-import { Badge, type BadgeTone } from "@/components/ui-v2";
+import { Badge } from "@/components/ui-v2";
 import { Checkbox } from "@/features/auth/components/fields";
 import { ChipGroup, Pager, SearchInput, SelectField } from "@/features/staff/ui";
 import { EmptyState, smallBtn } from "@/features/staff/kit";
 import { cn } from "@/lib/cn";
-import { STATUS_LABEL, type RuleRow } from "./gapi";
+import { STATUS_LABEL, STATUS_TONE, type RuleRow } from "./gapi";
 
 const FILTERS = ["ALL", "DRAFT", "IN_REVIEW", "CHANGES_REQUESTED", "APPROVED", "REJECTED"] as const;
 type StatusFilter = (typeof FILTERS)[number];
 type Sort = "level" | "recent";
 const PAGE_SIZE = 15;
-const STATUS_TONE: Record<Exclude<StatusFilter, "ALL">, BadgeTone> = { DRAFT: "neutral", IN_REVIEW: "accent", CHANGES_REQUESTED: "danger", APPROVED: "success", REJECTED: "neutral" };
 const LEVEL_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2", "N5", "N4", "N3", "N2", "N1"];
 
 type Filters = { q: string; status: StatusFilter; mine: boolean; lang: string; level: string; cat: string; sort: Sort; page: number };

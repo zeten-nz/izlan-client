@@ -7,6 +7,9 @@ import { EMAIL_RE, USERNAME_RE } from "@/config/auth";
 import { SITE } from "@/config/site";
 import { apiPost, type FieldErrors } from "@/lib/api";
 import { isPasswordValid } from "@/lib/password";
+import { Icon } from "@/components/icons/Icon";
+import { smallBtn } from "@/features/staff/kit";
+import { cn } from "@/lib/cn";
 
 const EMPTY = { firstName: "", lastName: "", username: "", birthYear: "", email: "", password: "", confirmPassword: "" };
 const MAX_YEAR = SITE.year - 18;
@@ -24,7 +27,8 @@ function generatePassword(): string {
   return chars.join("");
 }
 
-export function AddTeacherForm() {
+/** Ustoz qo'shish (U5.2): `/admin/teachers` dagi oynada. `onCreated` — ro'yxatni yangilash uchun. */
+export function AddTeacherForm({ onCreated }: { onCreated?: () => void }) {
   const [v, setV] = useState(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
@@ -58,6 +62,7 @@ export function AddTeacherForm() {
     if (res.ok) {
       setCreated({ username: res.data.teacher.username, email: res.data.teacher.email, password: v.password });
       setV(EMPTY);
+      onCreated?.();
       return;
     }
     setErrors(res.fieldErrors);
@@ -65,11 +70,14 @@ export function AddTeacherForm() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {created && (
-        <div role="status" className="border-[3px] border-ink bg-acid p-5 shadow-[6px_6px_0_0_var(--color-ink)]">
-          <p className="display-cond text-2xl">Ustoz qo&apos;shildi ✓</p>
-          <dl className="mt-3 grid gap-1 font-mono text-sm">
+        <div role="status" className="rounded-card bg-tint-mint p-5 max:rounded-none max:border-[3px] max:border-fg max:shadow-card" data-testid="teacher-created">
+          <p className="flex items-center gap-2 text-h2 text-ink-mint">
+            <Icon name="check" size={22} />
+            Ustoz qo&apos;shildi
+          </p>
+          <dl className="mt-3 grid gap-1 font-mono text-small">
             <div>
               <dt className="inline font-bold">Username: </dt>
               <dd className="inline">{created.username}</dd>
@@ -83,13 +91,13 @@ export function AddTeacherForm() {
               <dd className="inline">{created.password}</dd>
             </div>
           </dl>
-          <p className="mt-3 text-sm">
+          <p className="mt-3 text-small">
             Parol faqat hozir ko&apos;rinadi, ustozga xavfsiz yo&apos;l bilan yetkazing. Ustoz keyin &quot;Parolni unutdingizmi?&quot; orqali o&apos;zgartira oladi.
           </p>
         </div>
       )}
 
-      <form onSubmit={submit} noValidate className="space-y-6">
+      <form onSubmit={submit} noValidate className="space-y-5">
         <FormAlert>{formError}</FormAlert>
         <div className="grid gap-6 sm:grid-cols-2">
           <Field label="Ism" name="firstName" value={v.firstName} onChange={set("firstName")} error={errors.firstName} autoComplete="off" />
@@ -110,13 +118,14 @@ export function AddTeacherForm() {
               setV((s) => ({ ...s, password: p, confirmPassword: p }));
               setErrors((er) => ({ ...er, password: "", confirmPassword: "" }));
             }}
-            className="label mt-3 border-[3px] border-ink bg-white px-3 py-2 shadow-[3px_3px_0_0_var(--color-ink)] hover:bg-acid"
+            className={cn(smallBtn, "mt-3")}
           >
+            <Icon name="refresh" size={18} />
             Parol yaratish
           </button>
         </div>
         <PasswordField label="Parolni qayta kiriting" name="confirmPassword" value={v.confirmPassword} onChange={set("confirmPassword")} error={errors.confirmPassword} autoComplete="new-password" />
-        <SubmitButton pending={pending}>Ustoz qo&apos;shish →</SubmitButton>
+        <SubmitButton pending={pending}>Ustoz qo&apos;shish</SubmitButton>
       </form>
     </div>
   );
