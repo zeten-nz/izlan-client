@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Avatar, Skeleton, StatPill } from "@/components/ui-v2";
+import { Logo } from "@/components/brand/Logo";
 import { ROUTES } from "@/config/routes";
 import { GuestLoginButtons } from "./guest";
 import { GUEST_ROUTES } from "./nav";
@@ -10,9 +11,13 @@ import { fmt, useShellSummary } from "./useShellSummary";
 
 export function Wordmark() {
   return (
-    <span className="text-[22px] font-extrabold tracking-tight text-fg">
-      izlan<span className="text-brand-600">.</span>
-    </span>
+    <>
+      <span className="text-[22px] font-extrabold tracking-tight text-fg max:hidden">
+        izlan<span className="text-brand-600">.</span>
+      </span>
+      {/* Maksimalizm (M3.1): brutalist lupa-logo */}
+      <Logo className="hidden max:inline-flex [&_img]:h-9" />
+    </>
   );
 }
 
@@ -50,7 +55,7 @@ export function UserStats({ showCoinsAlways }: { showCoinsAlways?: boolean }) {
 export function HeaderV2({ guest = false }: { guest?: boolean }) {
   const t = useTranslations("nav");
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur lg:hidden max:border-b-[3px] max:border-fg max:bg-surface max:backdrop-blur-none">
       <div className="mx-auto flex h-14 max-w-[720px] items-center justify-between gap-3 px-4">
         <Link href={guest ? GUEST_ROUTES.home : ROUTES.student} aria-label={t("homeAria")} className="inline-flex min-h-11 items-center">
           <Wordmark />

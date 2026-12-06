@@ -43,7 +43,12 @@ function useTyping() {
 }
 
 const tab =
-  "flex h-full flex-col items-center justify-center gap-1 rounded-[14px] text-[11px] font-semibold leading-none transition-colors";
+  "flex h-full flex-col items-center justify-center gap-1 rounded-[14px] text-[11px] font-semibold leading-none transition-colors max:font-bold";
+/** Maksimalizm: ink menyu, faol bo'lim ikonkasi acid kvadrat plitada (M3.2) */
+const tabOn = "bg-brand-50 text-brand-700 max:bg-transparent max:text-fg-inverse";
+const tabOff = "text-fg-muted active:bg-surface-2 max:text-fg-inverse/80 max:active:bg-fg-inverse/10";
+const plate = (on: boolean) =>
+  cn("inline-grid place-items-center max:h-7 max:w-10", on && "max:border-2 max:border-fg-inverse max:bg-brand-300 max:text-fg");
 
 function Tab({ item, active }: { item: NavItemV2; active: boolean }) {
   const t = useTranslations("nav");
@@ -51,9 +56,11 @@ function Tab({ item, active }: { item: NavItemV2; active: boolean }) {
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={cn(tab, active ? "bg-brand-50 text-brand-700" : "text-fg-muted active:bg-surface-2")}
+      className={cn(tab, active ? tabOn : tabOff)}
     >
-      <Icon name={item.icon} size={24} filled={active} />
+      <span className={plate(active)}>
+        <Icon name={item.icon} size={24} filled={active} />
+      </span>
       <span className="max-w-full truncate px-0.5">{t(item.id)}</span>
     </Link>
   );
@@ -87,7 +94,9 @@ export function BottomNavV2({ guest = false }: { guest?: boolean }) {
       <span
         className={cn(
           "-mt-1 grid size-12 place-items-center rounded-[16px] bg-brand-300 text-fg-on-brand shadow-[0_3px_0_var(--color-brand-500)] transition-transform group-active:translate-y-[2px] group-active:shadow-[0_1px_0_var(--color-brand-500)]",
-          practiceActive && "ring-2 ring-brand-600 ring-offset-2 ring-offset-surface",
+          // Maksimalizm: ekrandagi yagona "baqiriq" — ko'tarilgan, qiyshiq acid kvadrat; bosilganda botadi
+          "max:-mt-4 max:-rotate-3 max:border-[3px] max:border-fg max:shadow-[4px_4px_0_var(--color-fg-inverse)] max:group-active:translate-x-[4px] max:group-active:translate-y-[4px] max:group-active:shadow-none",
+          practiceActive && "ring-2 ring-brand-600 ring-offset-2 ring-offset-surface max:ring-0",
         )}
       >
         <Icon name={practice.icon} size={24} filled={practiceActive} />
@@ -95,13 +104,13 @@ export function BottomNavV2({ guest = false }: { guest?: boolean }) {
       {t(practice.id)}
     </>
   );
-  const practiceCls = "group flex flex-col items-center gap-1 text-[11px] font-semibold leading-none text-fg";
+  const practiceCls = "group flex flex-col items-center gap-1 text-[11px] font-semibold leading-none text-fg max:font-bold max:text-fg-inverse";
 
   return (
     <>
       <nav
         aria-label={t("ariaMain")}
-        className="fixed inset-x-0 bottom-0 z-40 bg-surface shadow-nav pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 bg-surface shadow-nav pb-[env(safe-area-inset-bottom)] lg:hidden max:bg-fg max:shadow-none"
       >
         <ul className="mx-auto grid h-[68px] max-w-[560px] grid-cols-5 gap-1 px-2 py-1.5">
           <li>
@@ -130,9 +139,11 @@ export function BottomNavV2({ guest = false }: { guest?: boolean }) {
               onClick={() => setMore(true)}
               aria-haspopup="dialog"
               aria-expanded={more}
-              className={cn(tab, "w-full", moreActive ? "bg-brand-50 text-brand-700" : "text-fg-muted active:bg-surface-2")}
+              className={cn(tab, "w-full", moreActive ? tabOn : tabOff)}
             >
-              <Icon name="more" size={24} />
+              <span className={plate(moreActive)}>
+                <Icon name="more" size={24} />
+              </span>
               <span>{t("more")}</span>
             </button>
           </li>

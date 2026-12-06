@@ -87,10 +87,10 @@ export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={t("more")}>
       <Items items={nav.main} pathname={pathname} />
-      <hr className="mx-3 my-2 border-line" />
+      <hr className="mx-3 my-2 border-line max:mx-0 max:border-t-2 max:border-fg" />
       <Items items={nav.account} pathname={pathname} />
       {!guest && <LogoutItem />}
-      <hr className="mx-3 my-3 border-line" />
+      <hr className="mx-3 my-3 border-line max:mx-0 max:border-t-2 max:border-fg" />
       <LocaleSwitcher className="px-1" />
       <ThemeSwitch className="mt-4 px-1" />
     </Sheet>

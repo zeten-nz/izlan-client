@@ -40,10 +40,12 @@ function Item({ item, pathname }: { item: NavItemV2; pathname: string }) {
         aria-current={active ? "page" : undefined}
         className={cn(
           "flex h-11 items-center gap-3 rounded-[12px] px-3 text-body font-medium transition-colors",
-          active ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-inset ring-brand-200" : "text-fg-muted hover:bg-surface-2 hover:text-fg",
+          active
+            ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-inset ring-brand-200 max:bg-brand-300 max:font-bold max:text-fg max:shadow-[inset_6px_0_0_var(--color-fg)] max:ring-0"
+            : "text-fg-muted hover:bg-surface-2 hover:text-fg max:text-fg max:hover:bg-brand-100",
         )}
       >
-        <Icon name={item.icon} size={22} filled={active} className={active ? "text-brand-700" : undefined} />
+        <Icon name={item.icon} size={22} filled={active} className={active ? "text-brand-700 max:text-fg" : undefined} />
         {label}
       </Link>
     </li>
@@ -56,7 +58,7 @@ export function SideNav({ guest = false }: { guest?: boolean }) {
   const nav = navSet(guest);
   const t = useTranslations("nav");
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-surface lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-surface lg:flex max:w-[260px] max:border-r-[3px] max:border-fg">
       <Link href={guest ? GUEST_ROUTES.home : ROUTES.student} aria-label={t("homeAria")} className="px-6 pb-4 pt-6">
         <Wordmark />
       </Link>
@@ -66,13 +68,13 @@ export function SideNav({ guest = false }: { guest?: boolean }) {
             <Item key={it.id} item={it} pathname={pathname} />
           ))}
         </ul>
-        <hr className="mx-3 my-3 border-line" />
+        <hr className="mx-3 my-3 border-line max:mx-0 max:border-t-2 max:border-fg" />
         <ul className="space-y-0.5">
           {nav.main.map((it) => (
             <Item key={it.id} item={it} pathname={pathname} />
           ))}
         </ul>
-        <hr className="mx-3 my-3 border-line" />
+        <hr className="mx-3 my-3 border-line max:mx-0 max:border-t-2 max:border-fg" />
         <ul className="space-y-0.5">
           {nav.account.map((it) => (
             <Item key={it.id} item={it} pathname={pathname} />
@@ -83,7 +85,7 @@ export function SideNav({ guest = false }: { guest?: boolean }) {
             <LogoutItem compact />
           </div>
         )}
-        <hr className="mx-3 my-3 border-line" />
+        <hr className="mx-3 my-3 border-line max:mx-0 max:border-t-2 max:border-fg" />
         <LocaleSwitcher compact className="px-2" />
         <ThemeSwitch variant="compact" className="mt-3 px-2" />
       </nav>
