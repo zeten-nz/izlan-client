@@ -264,6 +264,16 @@ body:has(.v2-root)::after { display: none; }
 [data-theme="max"] .v2-root :where([class*="rounded-["], .rounded-full, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl):not([data-round]) {
   border-radius: 0;
 }
+/* M4: sahifalardagi karta/blok (rounded-card) — Maksimalizmda 3px ink ramka + qattiq soya.
+   Punktir (qo'shish) kartalari, skeleton va data-flat istisno. */
+[data-theme="max"] .v2-root :where(.rounded-card):not(.border-dashed, .animate-pulse, [data-flat]) {
+  border: 3px solid var(--color-fg);
+  box-shadow: var(--shadow-card);
+}
+[data-theme="max"] .v2-root :where(.rounded-card) :where(.rounded-card):not(.border-dashed, .animate-pulse, [data-flat]) {
+  border-width: 2px;
+  box-shadow: none;
+}
 /* Sahifa "qahramon" bloklari: Standart'da hech narsa qilmaydi */
 [data-theme="max"] .max-box {
   border: 3px solid var(--color-fg);
