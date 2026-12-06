@@ -93,7 +93,7 @@ export function TeacherClassDetailView({ data, myLessons }: { data: TeacherClass
             {data.joinCode}
           </p>
           <p className="mt-3 text-sm leading-snug">
-            O&apos;quvchi: <b>Izlan → O&apos;qish → Ustoz sinflari</b> → kodni yozadi. Kodni doskaga yozib qo&apos;yishingiz mumkin.
+            O&apos;quvchi: <b>Izlan → Yana → Sinflarim</b> → kodni yozadi. Kodni doskaga yozib qo&apos;yishingiz mumkin.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={small} onClick={copyCode}>
