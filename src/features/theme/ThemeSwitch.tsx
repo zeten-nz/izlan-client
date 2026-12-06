@@ -82,7 +82,7 @@ export function ThemeSwitch({ className, variant = "default" }: { className?: st
             >
               <span className="block">{o.label}</span>
               {variant !== "compact" && (
-                <span className={cn("block text-xs font-normal", classic ? (dark ? "text-paper/70" : "text-ink/70") : "text-fg-muted")}>
+                <span className={cn("block text-xs font-normal", classic ? (dark && !on ? "text-paper/70" : "text-ink/75") : "text-fg-muted")}>
                   {o.hint}
                 </span>
               )}
