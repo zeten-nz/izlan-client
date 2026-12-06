@@ -5,6 +5,7 @@ import { ButtonLink, Arrow } from "@/components/ui/Button";
 import { Marquee } from "@/components/ui/Marquee";
 import { ROUTES, SECTIONS, sectionHref } from "@/config/routes";
 import { SITE } from "@/config/site";
+import { ThemeSwitch } from "@/features/theme/ThemeSwitch";
 
 const COLUMNS = [
   {
@@ -70,6 +71,10 @@ export function SiteFooter() {
             </ul>
           </nav>
         ))}
+      </div>
+
+      <div className="mx-auto max-w-[1480px] px-4 pb-10 md:px-8">
+        <ThemeSwitch variant="classic-dark" className="max-w-md" />
       </div>
 
       <div className="mx-auto flex max-w-[1480px] flex-col gap-3 border-t-[3px] border-paper/20 px-4 py-6 text-sm text-paper/60 md:flex-row md:justify-between md:px-8">

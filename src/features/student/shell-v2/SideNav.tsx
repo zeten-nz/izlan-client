@@ -11,6 +11,7 @@ import { LogoutItem } from "./MoreMenu";
 import { LocaleSwitcher } from "@/i18n/LocaleSwitcher";
 import { useGuest } from "./guest";
 import { GUEST_ROUTES, navSet, type NavItemV2 } from "./nav";
+import { ThemeSwitch } from "@/features/theme/ThemeSwitch";
 
 function Item({ item, pathname }: { item: NavItemV2; pathname: string }) {
   const active = item.match(pathname);
@@ -84,6 +85,7 @@ export function SideNav({ guest = false }: { guest?: boolean }) {
         )}
         <hr className="mx-3 my-3 border-line" />
         <LocaleSwitcher compact className="px-2" />
+        <ThemeSwitch variant="compact" className="mt-3 px-2" />
       </nav>
     </aside>
   );

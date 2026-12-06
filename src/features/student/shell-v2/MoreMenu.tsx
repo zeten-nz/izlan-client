@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { LocaleSwitcher } from "@/i18n/LocaleSwitcher";
 import { useGuest } from "./guest";
 import { navSet, type NavItemV2 } from "./nav";
+import { ThemeSwitch } from "@/features/theme/ThemeSwitch";
 
 /** Hisobdan chiqish: tasdiqlash oynasi bilan (tasodifiy bosishdan himoya). Server xato bersa — aytiladi (SEC-13). */
 export function LogoutItem({ compact }: { compact?: boolean }) {
@@ -91,6 +92,7 @@ export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
       {!guest && <LogoutItem />}
       <hr className="mx-3 my-3 border-line" />
       <LocaleSwitcher className="px-1" />
+      <ThemeSwitch className="mt-4 px-1" />
     </Sheet>
   );
 }

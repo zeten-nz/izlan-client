@@ -11,6 +11,7 @@ import { fmtDay } from "./format";
 import { ProfileView } from "./ProfileView";
 import { RewardsView } from "./RewardsView";
 import type { CatalogItem, CollectionItem, Equipped, MyProfile, PublicProfile } from "./types";
+import { ThemeSwitch } from "@/features/theme/ThemeSwitch";
 
 /** /student/account: shaxsiy profil. */
 export async function AccountPage() {
@@ -20,7 +21,14 @@ export async function AccountPage() {
     apiGet<{ items: CollectionItem[]; equipped: Equipped }>("/collection"),
     apiGet<AchievementsData>("/achievements"),
   ]);
-  return <ProfileView initial={profile} collection={collection} achievements={achievements} />;
+  return (
+    <>
+      <ProfileView initial={profile} collection={collection} achievements={achievements} />
+      <div className="mx-auto max-w-[980px] px-4 pb-10 sm:px-8">
+        <ThemeSwitch variant="classic" className="max-w-md" />
+      </div>
+    </>
+  );
 }
 
 /** /u/[username]: ommaviy profil (server maxfiylikni tekshirib bergan ma'lumotni ko'rsatadi). */
