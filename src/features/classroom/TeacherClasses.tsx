@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type SyntheticEvent } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { Badge, Button, Dialog, EmptyState } from "@/components/ui-v2";
@@ -13,7 +13,9 @@ import type { TeacherClassRow } from "./types";
 
 /** Ustoz: Sinflarim (U3.3) — sinf kartalari; "Sinf yaratish" — asosiy amal (oyna). */
 export function TeacherClasses({ classes }: { classes: TeacherClassRow[] }) {
-  const [open, setOpen] = useState(false);
+  const searchParams = useSearchParams();
+  // Bosh sahifadan "Sinf yaratish" (?new=1) — oyna darhol ochiladi
+  const [open, setOpen] = useState(() => searchParams.get("new") === "1");
   const active = classes.filter((c) => !c.archived);
   const archived = classes.filter((c) => c.archived);
 

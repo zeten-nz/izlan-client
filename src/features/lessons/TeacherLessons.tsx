@@ -109,7 +109,8 @@ export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: L
     writeFilters(next);
   };
   const [moreFilters, setMoreFilters] = useState(() => Boolean(filters.dir || filters.sort !== "course"));
-  const [createOpen, setCreateOpen] = useState(false);
+  // Bosh sahifadan "Yangi dars" (?new=1) — oyna darhol ochiladi
+  const [createOpen, setCreateOpen] = useState(() => searchParams.get("new") === "1");
   const [ask, confirmDialog] = useConfirm();
 
   const fLevels = useMemo(() => directions.find((d) => d.id === filters.dir)?.levels ?? [], [directions, filters.dir]);
