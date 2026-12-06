@@ -9,6 +9,8 @@ export const archivo = localFont({
   weight: "100 900",
   variable: "--font-archivo",
   display: "swap",
+  // M8.5: faqat .v2-root dan tashqaridagi eski sahifalarda (ustoz/admin, huquqiy) — har sahifada oldindan yuklanmaydi
+  preload: false,
 });
 
 export const spaceGrotesk = localFont({
@@ -16,6 +18,8 @@ export const spaceGrotesk = localFont({
   weight: "300 700",
   variable: "--font-space-grotesk",
   display: "swap",
+  // M8.5: faqat .v2-root dan tashqaridagi eski sahifalarda (ustoz/admin, huquqiy) — har sahifada oldindan yuklanmaydi
+  preload: false,
 });
 
 export const spaceMono = localFont({
@@ -25,6 +29,8 @@ export const spaceMono = localFont({
   ],
   variable: "--font-space-mono",
   display: "swap",
+  // M8.5: faqat .v2-root dan tashqaridagi eski sahifalarda (ustoz/admin, huquqiy) — har sahifada oldindan yuklanmaydi
+  preload: false,
 });
 
 export const instrumentSerif = localFont({

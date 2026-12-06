@@ -90,7 +90,7 @@ function QuickCard({ href, icon, tint, title, count, hint }: { href: string; ico
 /* ------------------------------------------------------------------ Sahifa */
 
 /**
- * Izlan 2.0 "Asosiy" (UI_V2). docs/izlan-2.0/04-QISM-3-ASOSIY.md — birinchi ekran bitta savolga javob beradi:
+ * Izlan 2.0 "Asosiy". docs/izlan-2.0/04-QISM-3-ASOSIY.md — birinchi ekran bitta savolga javob beradi:
  * "Hozir nima qilaman?". Eski StudentHome o'zgarmagan (bayroq o'chiq bo'lsa u chiqadi).
  * "Kontent tayyorlanmoqda" bloki bu yerda hech qachon chiqmaydi: dars bo'lmasa — takrorlash/grammatika taklif qilinadi.
  */

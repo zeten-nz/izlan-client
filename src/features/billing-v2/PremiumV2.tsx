@@ -12,7 +12,7 @@ import { formatDate } from "@/lib/format";
 import { TopupV2 } from "./TopupV2";
 
 /**
- * "Premium va balans" — Izlan 2.0 (UI_V2). Mantiq eski BalanceView bilan bir xil: kurs xaridi
+ * "Premium va balans" — Izlan 2.0. Mantiq eski BalanceView bilan bir xil: kurs xaridi
  * (POST /courses/:id/buy, idempotencyKey, PRICE_CHANGED / INSUFFICIENT_FUNDS), to'ldirish — TopupV2.
  * Tarif (1/3/12 oy) va "7 kun bepul" — narx qarori va server dizayni kutilmoqda (docs/izlan-2.0/07-QISM-6).
  */

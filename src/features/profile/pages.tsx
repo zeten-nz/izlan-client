@@ -6,30 +6,9 @@ import { requireRole } from "@/server/session";
 import { EmptyState } from "@/features/notebook/ui";
 import { ProfileHeader } from "./identity";
 import { BadgeArt } from "./badges";
-import type { AchievementsData } from "./AchievementsPanel";
 import { fmtDay } from "./format";
-import { ProfileView } from "./ProfileView";
 import { RewardsView } from "./RewardsView";
-import type { CatalogItem, CollectionItem, Equipped, MyProfile, PublicProfile } from "./types";
-import { ThemeSwitch } from "@/features/theme/ThemeSwitch";
-
-/** /student/account: shaxsiy profil. */
-export async function AccountPage() {
-  await requireRole("STUDENT");
-  const [profile, collection, achievements] = await Promise.all([
-    apiGet<MyProfile>("/profile/me"),
-    apiGet<{ items: CollectionItem[]; equipped: Equipped }>("/collection"),
-    apiGet<AchievementsData>("/achievements"),
-  ]);
-  return (
-    <>
-      <ProfileView initial={profile} collection={collection} achievements={achievements} />
-      <div className="mx-auto max-w-[980px] px-4 pb-10 sm:px-8">
-        <ThemeSwitch variant="classic" className="max-w-md" />
-      </div>
-    </>
-  );
-}
+import type { CatalogItem, MyProfile, PublicProfile } from "./types";
 
 /** /u/[username]: ommaviy profil (server maxfiylikni tekshirib bergan ma'lumotni ko'rsatadi). */
 export async function PublicProfilePage({ username }: { username: string }) {

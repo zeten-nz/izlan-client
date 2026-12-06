@@ -1,19 +1,17 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, useSyncExternalStore } from "react";
-import { UI_V2 } from "@/config/flags";
+import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 import { UI_COOKIE, type UiTheme } from "./ui-theme";
 
 /**
  * Dizayn tanlash: "Standart" (Izlan 2.0) va "Maksimalizm". Mavzu mexanizmi — ./ui-theme.ts (docs/maksimalizm/01-M0).
- * M8.4: bitta build — ikkala mavzu ham shu build'da (`<html data-theme>`), tanlov darhol, qayta yuklashsiz qo'llanadi.
- * Eski build (UI_V2=0) hali ishlayotgan joyda (production, M8.7 gacha) — eskicha qayta yuklanadi.
+ * Bitta build — ikkala mavzu ham shu build'da (`<html data-theme>`), tanlov darhol, qayta yuklashsiz qo'llanadi.
  */
 type Ui = UiTheme;
 
-/** Joriy mavzu: eski build (UI_V2=0) — har doim "max"; yangi build — `<html data-theme>` (boot skript qo'ygan). */
+/** Joriy mavzu — `<html data-theme>` (boot skript qo'ygan). */
 function subscribe(cb: () => void) {
   const mo = new MutationObserver(cb);
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -22,8 +20,8 @@ function subscribe(cb: () => void) {
 export function useUiTheme(): Ui {
   return useSyncExternalStore(
     subscribe,
-    () => (UI_V2 ? (document.documentElement.dataset.theme === "max" ? "max" : "std") : "max"),
-    () => (UI_V2 ? "std" : "max"),
+    () => (document.documentElement.dataset.theme === "max" ? "max" : "std"),
+    () => "std",
   );
 }
 
@@ -31,7 +29,7 @@ function saveUi(v: Ui) {
   document.cookie = `${UI_COOKIE}=${v}; path=/; max-age=31536000; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
 }
 
-/** Bitta build (M8.4): `<html data-theme>` ni darhol almashtiradi — komponentdan tashqarida (DOM mutatsiyasi). */
+/** `<html data-theme>` ni darhol almashtiradi — komponentdan tashqarida (DOM mutatsiyasi). */
 function applyUi(v: Ui) {
   document.documentElement.dataset.theme = v;
 }
@@ -41,20 +39,14 @@ type Variant = "default" | "compact" | "classic" | "classic-dark";
 export function ThemeSwitch({ className, variant = "default" }: { className?: string; variant?: Variant }) {
   const t = useTranslations("uiTheme");
   const current = useUiTheme();
-  const [pending, setPending] = useState<Ui | null>(null);
   const classic = variant === "classic" || variant === "classic-dark";
   const dark = variant === "classic-dark";
 
   function choose(v: Ui) {
-    if (v === current || pending) return;
+    if (v === current) return;
     saveUi(v);
-    if (UI_V2) {
-      // Bitta build: mavzu — faqat CSS o'zgaruvchilari va max: variantlari; useUiTheme MutationObserver orqali yangilanadi
-      applyUi(v);
-      return;
-    }
-    setPending(v);
-    location.reload();
+    // Mavzu — faqat CSS o'zgaruvchilari va max: variantlari; useUiTheme MutationObserver orqali yangilanadi
+    applyUi(v);
   }
 
   const opts: { id: Ui; label: string; hint: string }[] = [
@@ -71,7 +63,7 @@ export function ThemeSwitch({ className, variant = "default" }: { className?: st
       >
         {t("title")}
       </p>
-      <div role="radiogroup" aria-label={t("title")} className={cn("grid grid-cols-2 gap-2", pending && "opacity-60")}>
+      <div role="radiogroup" aria-label={t("title")} className="grid grid-cols-2 gap-2">
         {opts.map((o) => {
           const on = o.id === current;
           return (
@@ -80,7 +72,6 @@ export function ThemeSwitch({ className, variant = "default" }: { className?: st
               type="button"
               role="radio"
               aria-checked={on}
-              disabled={!!pending}
               onClick={() => choose(o.id)}
               className={cn(
                 "min-h-11 px-3 py-2 text-left transition-colors",

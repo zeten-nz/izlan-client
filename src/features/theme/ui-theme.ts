@@ -3,8 +3,7 @@
  * Manba — `izlan_ui` cookie'si; `<html data-theme>` atributi birinchi chizishdan oldin inline skript bilan qo'yiladi
  * (server cookie o'qimaydi → sahifalar statik/PPR bo'lib qoladi). Tailwind: `max:` varianti (globals.css).
  *
- * O'tish davri (M8.4 gacha): staging/production'da nginx `izlan_ui=max` ni eski build'ga (UI_V2=0) yuboradi.
- * Yangi terini o'sha yerda ko'rish uchun — `izlan_ui=maxnew` (nginx uni tanimaydi → yangi build, bu yerda "max").
+ * `maxnew` — o'tish davridan qolgan eski havolalar uchun "max" sinonimi.
  * Havola bilan ulashish: `?ui=maxnew` / `?ui=max` / `?ui=std` — skript cookie'ni yozadi va parametrni URL'dan olib tashlaydi.
  */
 export const UI_COOKIE = "izlan_ui";

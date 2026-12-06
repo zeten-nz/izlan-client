@@ -90,7 +90,7 @@ export function Gallery() {
           </div>
           <ThemeSwitch className="max-w-sm" />
           <div className="mt-4 space-y-3" data-testid="max-icons">
-            <p className="text-caption font-semibold uppercase text-fg-subtle">O'yin belgilari · yo'nalish monogrammalari · ikonkalar (16/20/24/32, faol/nofaol)</p>
+            <p className="text-caption font-semibold uppercase text-fg-subtle">O&apos;yin belgilari · yo&apos;nalish monogrammalari · ikonkalar (16/20/24/32, faol/nofaol)</p>
             <div className="flex flex-wrap items-center gap-3">
               {(["xp", "coins", "streak", "crown", "medal", "lock", "star", "gift"] as const).map((k) => (
                 <GameBadge key={k} kind={k} label={k} />

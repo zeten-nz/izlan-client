@@ -53,7 +53,7 @@ function WeekChart({ days }: { days: ProgressSummary["activity"]["days"] }) {
 }
 
 /**
- * "Profilim" — Izlan 2.0 (UI_V2). docs/izlan-2.0/07-QISM-6: avatar, daraja, statistika, haftalik faollik
+ * "Profilim" — Izlan 2.0. docs/izlan-2.0/07-QISM-6: avatar, daraja, statistika, haftalik faollik
  * (Jarayon shu yerga), yutuqlar, sozlamalar ro'yxati. Kolleksiya/bezaklar va yutuq vitrinasini tanlash —
  * "Mukofotlar va do'kon" da (eski panel), keyingi bosqichda v2 ga o'tadi.
  */
