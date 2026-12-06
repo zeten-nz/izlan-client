@@ -869,6 +869,7 @@
     "soonText": "We’re working on the platform. This button will work once it’s ready. Meanwhile, get to know Izlan.",
     "text": "The link may be outdated or the address mistyped. Continue from the home page.",
     "home": "To the home page",
-    "fit": "Is it for me?"
+    "fit": "Is it for me?",
+    "test": "Level test"
   }
 }

@@ -141,6 +141,7 @@ async function audit(browser, cookie, list, locale, width, out, theme = "std") {
     }
     const row = { name: theme === "std" ? name : `${theme}:${name}`, theme, url, locale, width, status: resp?.status() ?? 0, finalUrl: page.url().replace(BASE, ""), ...info, axe, errors: [...new Set(errors)] };
     out.push(row);
+    if (process.env.SMALL_DEBUG && info.small.length) console.log(JSON.stringify(info.small));
     const flag = [axe.length && `axe:${axe.length}`, info.small.length && `<44:${info.small.length}`, info.overflowX > 1 && `toshish:${info.overflowX}px`, row.errors.length && `xato:${row.errors.length}`].filter(Boolean).join(" ");
     console.log(`${flag ? "!" : "✓"} ${theme} ${locale} ${String(width).padStart(4)} ${name} ${flag}`);
   }

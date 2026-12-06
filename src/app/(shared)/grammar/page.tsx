@@ -50,7 +50,7 @@ export default function GrammarHome() {
         <div className="mx-auto max-w-[1480px] px-4 py-12 md:px-8 md:py-20">
           <Crumbs items={[{ label: "Grammatika" }]} />
           <Sticker tone="acid" rotate={-2} className="mt-8">Bepul bo‘lim</Sticker>
-          <h1 className="display mt-6 text-[clamp(44px,9vw,128px)]">Grammatika kutubxonasi</h1>
+          <h1 className="display mt-6 text-[clamp(44px,9vw,128px)] max:text-[clamp(32px,9vw,112px)] max:break-words">Grammatika kutubxonasi</h1>
           <p className="mt-6 max-w-2xl text-xl leading-snug">
             Qoidani qayta eslang yoki yangisini o‘rganing. Har bir qoidada tushuntirish, formula, misollar, istisnolar va
             ko‘p uchraydigan xatolar bor.
