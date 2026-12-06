@@ -46,9 +46,6 @@
   --animate-marquee: marquee 38s linear infinite;
   --animate-marquee-rev: marquee 46s linear infinite reverse;
   --animate-wobble: wobble 5s ease-in-out infinite;
-  --animate-spin-slow: spin 22s linear infinite;
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-coin: coin 8s linear infinite;
 
   @keyframes marquee {
     to { transform: translateX(-50%); }
@@ -56,13 +53,6 @@
   @keyframes wobble {
     0%, 100% { transform: rotate(-4deg); }
     50% { transform: rotate(4deg); }
-  }
-  @keyframes coin {
-    to { transform: rotateY(360deg); }
-  }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-14px); }
   }
 }
 
@@ -157,31 +147,6 @@ body::after {
   background-size: 14px 14px;
 }
 
-/* Rasm uchun brutalist ishlov (ikki rangli) */
-.img-mono { filter: grayscale(1) contrast(1.25); }
-
-/* 3D yordamchilar */
-.preserve-3d { transform-style: preserve-3d; }
-.perspective { perspective: 1200px; }
-.backface-hidden { backface-visibility: hidden; }
-
-/* ───────────── Preloader ─────────────
-   JS ishlamasa ham 3.5s dan keyin o‘zi yo‘qoladi (CSS fallback). */
-.preloader {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  background: var(--color-ink);
-  color: var(--color-paper);
-  animation: preloader-failsafe 0.01s linear 3.8s forwards;
-}
-html[data-preloaded="1"] .preloader { display: none; }
-@keyframes preloader-failsafe {
-  to { visibility: hidden; opacity: 0; pointer-events: none; }
-}
-
 /* Harakatni kamaytirishni so‘ragan foydalanuvchilar uchun */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -190,7 +155,6 @@ html[data-preloaded="1"] .preloader { display: none; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .preloader { display: none; }
 }
 
 /* Gorizontal skroll chizig'ini yashirish (mobil nav) */

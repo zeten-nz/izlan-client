@@ -119,7 +119,7 @@ function TopicPath({ dir, level, topics }: { dir: UserDirection; level: Level; t
 /* ------------------------------------------------------------------ Sahifa */
 
 /**
- * Izlan 2.0 "O'rganish" (UI_V2). docs/izlan-2.0/05-QISM-4-ORGANISH.md:
+ * Izlan 2.0 "O'rganish". docs/izlan-2.0/05-QISM-4-ORGANISH.md:
  * yo'nalish chiplari → davom ettirish kartasi → darajalar (LevelCard) → tanlangan darajaning mavzular yo'li.
  * Tanlov URL'da (?yonalish=slug&daraja=A1) — server komponent, orqaga tugmasi to'g'ri ishlaydi.
  */

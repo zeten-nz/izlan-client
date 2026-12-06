@@ -12,7 +12,7 @@ import type { PlacementQuestionView, PlacementResultView } from "@/features/stud
 import { Alert, LevelPath, PerLevelCard, QuestionScreen, WrongList } from "./placement-parts";
 
 /**
- * Daraja testi — Izlan 2.0 uslubida (UI_V2). Mantiq eski PlacementRunner bilan bir xil (o'sha endpoint'lar,
+ * Daraja testi — Izlan 2.0 uslubida. Mantiq eski PlacementRunner bilan bir xil (o'sha endpoint'lar,
  * 409 da qayta yuklash, A–D / 1–4 / Enter klaviaturasi); farqi — fokus rejimidagi ko'rinish:
  * yuqorida yopish + progress, pastda katta "Tasdiqlash" tugmasi (bir qo'l bilan bosiladi).
  */

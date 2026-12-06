@@ -13,7 +13,7 @@ import { RightRail } from "./RightRail";
 import { SideNav } from "./SideNav";
 
 /**
- * Izlan 2.0 talaba qobig'i (UI_V2 bayrog'i yoqilganda). docs/izlan-2.0/03-QISM-2-NAVIGATSIYA.md
+ * Izlan 2.0 talaba qobig'i. docs/izlan-2.0/03-QISM-2-NAVIGATSIYA.md
  *  - mobil/planshet: sarlavha (logo + streak/tanga/avatar) + pastki menyu (5) + "Yana" varag'i;
  *  - desktop (lg+): chap yon menyu + kontent; xl+ — o'ng ustun (Premium, daraja testi).
  * Dars/test (fokus rejimi) — yon ustunlar va pastki menyu yo'q, kontent to'liq kenglikda.

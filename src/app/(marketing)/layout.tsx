@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { SiteShell } from "@/components/layout/SiteShell";
-import { UI_V2 } from "@/config/flags";
 import { ShellV2 } from "@/features/student/shell-v2/ShellV2";
 import { SITE } from "@/config/site";
 
@@ -39,7 +37,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
       {/* Izlan 2.0: landing o'rniga mehmon rejimidagi ilova (docs/izlan-2.0/08-QISM-7) */}
-      {UI_V2 ? <ShellV2 guest>{children}</ShellV2> : <SiteShell>{children}</SiteShell>}
+      <ShellV2 guest>{children}</ShellV2>
     </>
   );
 }

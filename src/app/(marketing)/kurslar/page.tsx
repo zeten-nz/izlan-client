@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { UI_V2 } from "@/config/flags";
 import { GuestLearn } from "@/features/guest/GuestPages";
 import { GuestHomeSkeleton } from "@/features/guest/GuestSkeleton";
 
@@ -18,7 +16,6 @@ async function Content({ searchParams }: { searchParams: Promise<{ yonalish?: st
 
 /** Mehmon "O'rganish" (Qism 7.2). Kirgan foydalanuvchini proxy /student/directions ga yuboradi. */
 export default function Page({ searchParams }: { searchParams: Promise<{ yonalish?: string; daraja?: string }> }) {
-  if (!UI_V2) notFound();
   return (
     <Suspense fallback={<GuestHomeSkeleton />}>
       <Content searchParams={searchParams} />

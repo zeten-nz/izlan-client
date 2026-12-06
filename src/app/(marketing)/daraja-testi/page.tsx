@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { UI_V2 } from "@/config/flags";
 import { GuestPlacement } from "@/features/guest/GuestPlacement";
 import type { PublicDirection } from "@/features/guest/types";
 import { publicGet } from "@/server/api";
@@ -19,7 +17,6 @@ async function Content({ searchParams }: { searchParams: Promise<{ yonalish?: st
 
 /** Mehmon daraja testi (Qism 7.3) — fokus rejimi (qobiq menyusiz). */
 export default function Page({ searchParams }: { searchParams: Promise<{ yonalish?: string }> }) {
-  if (!UI_V2) notFound();
   return (
     <Suspense fallback={<p className="mx-auto max-w-[640px] px-4 py-12 text-small text-fg-muted">Test yuklanmoqda…</p>}>
       <Content searchParams={searchParams} />
