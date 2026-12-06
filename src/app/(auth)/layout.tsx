@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Wordmark } from "@/features/student/shell-v2/HeaderV2";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/Logo";
@@ -15,8 +16,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
     return (
       <div className="v2-root flex min-h-dvh flex-col bg-canvas font-v2 text-fg">
         <header className="mx-auto flex w-full max-w-[1040px] items-center justify-between px-4 py-4 sm:px-6">
-          <Link href={ROUTES.home} aria-label={t("homeAria")} className="inline-flex min-h-11 items-center text-[22px] font-extrabold tracking-tight">
-            izlan<span className="text-brand-600">.</span>
+          <Link href={ROUTES.home} aria-label={t("homeAria")} className="inline-flex min-h-11 items-center">
+            <Wordmark />
           </Link>
           <Link href={ROUTES.home} className="inline-flex h-11 items-center rounded-full px-4 text-small font-semibold text-fg-muted hover:bg-surface-2 hover:text-fg">
             {t("toHome")}

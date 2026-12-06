@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { Spot } from "@/components/illustrations/Spot";
 import { Card } from "@/components/ui-v2";
+import { Marquee } from "@/components/ui/Marquee";
 import { ROUTES, SECTIONS } from "@/config/routes";
 import { FAQ, FEATURES, STEPS } from "@/features/landing/content/copy";
 import { GUEST_ROUTES as G } from "@/features/student/shell-v2/nav";
@@ -11,7 +12,7 @@ import { getTranslations } from "next-intl/server";
 
 /**
  * /haqida — landing o'rnidagi qisqa, yengil sahifa (Qism 7.4): nima, qanday ishlaydi, narx, ustozlar uchun, FAQ, hujjatlar.
- * Eski brutalist bezaklar (qiyshiq kollaj, Tilt, Sticker, Marquee) yo'q — faqat matn va tokenlar, JS deyarli yo'q (3G).
+ * Eski brutalist bezaklar (qiyshiq kollaj, Tilt, Sticker) yo'q; Marquee — faqat Maksimalizmda (M6.2) — faqat matn va tokenlar, JS deyarli yo'q (3G).
  * Matnlar landing kontentidan (features/landing/content/copy.ts) — bitta manba.
  */
 
@@ -65,6 +66,10 @@ export async function AboutV2() {
           </Link>
         </div>
       </section>
+      {/* Maksimalizm (M6.2): eski landing lentasi qaytdi — faqat shu sahifada, Standart'da ko'rinmaydi, reduced-motion'da to'xtaydi */}
+      <div aria-hidden className="-mx-4 hidden overflow-hidden border-y-[3px] border-fg bg-brand-300 py-3 sm:-mx-6 max:block motion-reduce:[&_*]:animate-none">
+        <Marquee items={FEATURES.map((f) => t(`feat.${f.id}.title`))} className="font-max-display text-xl font-black uppercase italic" />
+      </div>
 
       <section aria-labelledby="h-how">
         <H2 id={SECTIONS.how}>{t("how")}</H2>
