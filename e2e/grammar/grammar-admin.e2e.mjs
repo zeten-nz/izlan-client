@@ -19,6 +19,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function login(username, w = 1280, h = 900) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, baseURL: BASE });
+  // Matnlar o‘zbekcha tekshiriladi: til cookie’siz brauzer tili (en-US) tanlanardi (U6 dan keyin 4 til)
+  await ctx.addCookies([{ name: "izlan_locale", value: "uz", url: BASE }]);
   const r = await ctx.request.post("/api/auth/login", { data: { identifier: username, password: PASS, remember: false } });
   if (!r.ok()) throw new Error(`login ${username}: ${r.status()} ${await r.text()}`);
   await ctx.addInitScript(() => sessionStorage.setItem("izlan:preloaded", "1"));
@@ -106,6 +108,8 @@ ok("qaytarib olish tugmasi bor", (await tp.getByTestId("withdraw").count()) === 
 const t2p = await teacher2.newPage();
 await t2p.goto(BASE + "/teacher/grammar", { waitUntil: "networkidle" });
 await t2p.getByLabel("Faqat meniki").uncheck();
+// Ro'yxat sahifalanadi (U5): import qilingan pilotlar ko'p bo'lsa E2E qoidasi 1-sahifada bo'lmasligi mumkin — oxirgi o'zgarish bo'yicha
+await t2p.locator("select:has(option[value=recent])").selectOption("recent");
 ok("teacher2: boshqa qoidani ko'radi (faqat o'qish belgisi)", await visible(t2p, "li:has-text('E2E Articles'):has-text('faqat o')"));
 await t2p.goto(BASE + "/teacher/grammar/" + ruleId, { waitUntil: "networkidle" });
 ok("teacher2: ochiq, lekin tahrir tugmalari yo'q", (await visible(t2p, "[data-testid=readonly-note]")) && (await t2p.getByTestId("save").count()) === 0 && (await t2p.getByTestId("submit").count()) === 0);
@@ -217,7 +221,12 @@ await ap2.goto(BASE + "/admin/grammar/" + r3.ruleId, { waitUntil: "networkidle" 
 for (const cb of await ap2.locator("[data-testid=review-panel] fieldset input[type=checkbox]").all()) await cb.check();
 await ap2.getByTestId("approve").click();
 ok("self-approve: 'o'zi tasdiqlagan' belgisi", await visible(ap2, "text=o'zi tasdiqlagan"));
-const hist = (await api(admin2, "GET", `/admin/grammar/rules/${r3.ruleId}/history`)).body;
+// "o'zi tasdiqlagan" yozuvi tasdiqdan oldin ham ko'rinishi mumkin — audit yozuvini qisqa kutib tekshiramiz
+let hist = [];
+for (let i = 0; i < 10 && !hist.some?.((e) => e.action === "revision.approve.self"); i++) {
+  if (i) await sleep(500);
+  hist = (await api(admin2, "GET", `/admin/grammar/rules/${r3.ruleId}/history`)).body ?? [];
+}
 ok("self-approve auditda", hist.some((e) => e.action === "revision.approve.self"));
 
 // ───────── H. Teacher o'z tasdiqlanmagan qoidasini o'chiradi (soft delete) ─────────

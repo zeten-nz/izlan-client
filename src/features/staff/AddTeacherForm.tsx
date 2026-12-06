@@ -68,7 +68,9 @@ export function AddTeacherForm({ onCreated }: { onCreated?: () => void }) {
       return;
     }
     setErrors(res.fieldErrors);
-    setFormError(Object.keys(res.fieldErrors).length ? "" : res.message);
+    // Formada maydoni yo'q xato (masalan server yangi talab qo'shsa) jim yo'qolmasin — umumiy xabar sifatida
+    const orphan = Object.entries(res.fieldErrors).find(([k]) => !(k in EMPTY));
+    setFormError(orphan ? orphan[1] : Object.keys(res.fieldErrors).length ? "" : res.message);
   }
 
   return (

@@ -56,20 +56,21 @@ await prisma.userDirection.upsert({
 });
 const studentId = (await prisma.user.findUnique({ where: { username: "student1" } })).id;
 
-// ── ustoz darsi
+// ── katalog darsi (Lesson.scope dan keyin ustoz darsi standart CLASS — sinfdan tashqari o'quvchiga 404; shuning uchun admin, CATALOG)
+const author = admin;
 const mk = async (title, ruleId) => {
-  const l = (await teacher("POST", "/staff/lessons", { topicId: topic.id, title })).body;
+  const l = (await author("POST", "/staff/lessons", { topicId: topic.id, title, scope: "CATALOG" })).body;
   const doc = { schemaVersion: 1, pages: [{ id: "p1", blocks: [{ id: "t", type: "text", text: "Salom", ...frame }, { id: "g", type: "grammarRef", grammarRuleId: ruleId, ...frame }] }] };
-  const full = (await teacher("GET", `/staff/lessons/${l.id}`)).body;
-  const sv = await teacher("PUT", `/staff/lessons/${l.id}/draft`, { rev: full.draft.rev, doc });
+  const full = (await author("GET", `/staff/lessons/${l.id}`)).body;
+  const sv = await author("PUT", `/staff/lessons/${l.id}/draft`, { rev: full.draft.rev, doc });
   return { id: l.id, sv };
 };
 const A = await mk("Regressiya: released qoida", relId);
 ok("draft saqlandi (grammarRef)", A.sv.status === 200, JSON.stringify(A.sv.body).slice(0, 120));
-const pubA = await teacher("POST", `/staff/lessons/${A.id}/publish`);
+const pubA = await author("POST", `/staff/lessons/${A.id}/publish`);
 ok("released qoida bilan nashr: 200", pubA.status === 200, JSON.stringify(pubA.body).slice(0, 140));
 const B = await mk("Regressiya: released EMAS", unrelId);
-const pubB = await teacher("POST", `/staff/lessons/${B.id}/publish`);
+const pubB = await author("POST", `/staff/lessons/${B.id}/publish`);
 ok("approved-lekin-released-emas qoida bilan nashr rad etiladi (422)", pubB.status === 422, `status=${pubB.status}`);
 
 // ── o'quvchi ko'rinishi va tugatish
@@ -98,7 +99,7 @@ const view2 = await student("GET", `/learning/lessons/${A.id}`);
 const g2 = view2.body?.pages?.[0]?.blocks?.find((b) => b.type === "grammarRef");
 ok("kill-switch: dars ochiladi, grammatika bloki fallback (available=false)", view2.status === 200 && g2?.rule?.available === false, JSON.stringify(g2?.rule));
 const C = await mk("Regressiya: yashirilgan", relId);
-ok("kill-switch: yashirilgan qoida bilan yangi nashr rad etiladi", (await teacher("POST", `/staff/lessons/${C.id}/publish`)).status === 422);
+ok("kill-switch: yashirilgan qoida bilan yangi nashr rad etiladi", (await author("POST", `/staff/lessons/${C.id}/publish`)).status === 422);
 await admin("POST", `/admin/grammar/rules/${relId}/unhide`, { reason: "tugadi" });
 
 console.log(`\nJAMI: ${pass} PASS, ${fail} FAIL`);

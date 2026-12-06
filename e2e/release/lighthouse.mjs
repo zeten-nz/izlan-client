@@ -10,6 +10,7 @@
 // ONLY=student-home (vergul bilan) — faqat shu sahifalar; THROTTLING=devtools — Lantern simulyatsiyasi o'rniga haqiqiy sekinlashtirish.
 // O'zgaruvchilar: BASE, CHROME (CHROME_PATH sifatida beriladi), SERVER_DIR (kirgan sahifalar uchun vaqtinchalik o'quvchi).
 // Natija: docs/izlan-2.0/qism-10/lighthouse.md + lighthouse/<nom>.json
+// ROLE=staff (U7.4) — ustoz/admin sahifalari, desktop profil, maqsad A11y ≥ 95 va BP 100; natija docs/ustoz-admin/lighthouse.md.
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -19,13 +20,14 @@ import path from "node:path";
 
 const BASE = process.env.BASE ?? "http://localhost:3100";
 const SERVER_DIR = path.resolve(process.env.SERVER_DIR ?? "../server");
-const OUT = path.resolve("../docs/izlan-2.0/qism-10");
+const ROLE = process.env.ROLE ?? "student";
+const OUT = path.resolve(ROLE === "staff" ? "../docs/ustoz-admin" : "../docs/izlan-2.0/qism-10");
 const LH = "lighthouse 13.7.0";
 const CLI = process.env.LIGHTHOUSE_CLI;
 if (!CLI || !existsSync(CLI)) throw new Error("LIGHTHOUSE_CLI=<.../lighthouse/cli/index.js> bering");
 const ONLY = process.env.ONLY?.split(",");
 const THROTTLING = process.env.THROTTLING ?? "simulate";
-const TARGET = { performance: 85, accessibility: 95, "best-practices": 95, seo: 95 };
+const TARGET = ROLE === "staff" ? { performance: 0, accessibility: 95, "best-practices": 100, seo: 0 } : { performance: 85, accessibility: 95, "best-practices": 95, seo: 95 };
 const require = createRequire(path.join(SERVER_DIR, "package.json"));
 const { PrismaClient } = require("@prisma/client");
 const { hashPassword } = require(path.join(SERVER_DIR, "dist/auth/crypto.util.js"));
@@ -71,6 +73,7 @@ function run(name, url, cookie) {
     "--disable-full-page-screenshot",
     `--throttling-method=${THROTTLING}`,
   ];
+  if (ROLE === "staff") args.push("--preset=desktop");
   // Preloader faqat sessiyadagi birinchi tashrifda; Lighthouse har safar toza profil — haqiqiy birinchi tashrif o'lchanadi
   // UI_THEME=max — Maksimalizm terisi (M8.2)
   const headers = { Cookie: ["izlan_locale=uz", process.env.UI_THEME && `izlan_ui=${process.env.UI_THEME}`, cookie].filter(Boolean).join("; ") };
@@ -87,7 +90,51 @@ function run(name, url, cookie) {
   return { name, url, score, lcp: m("largest-contentful-paint"), tbt: m("total-blocking-time"), cls: m("cumulative-layout-shift"), failing: [...new Set(failing)] };
 }
 
+const STAFF_TEACHER = [
+  ["teacher-home", "/teacher"],
+  ["teacher-lessons", "/teacher/lessons"],
+  ["teacher-questions", "/teacher/questions"],
+];
+const STAFF_ADMIN = [["admin-incomes", "/admin/incomes"]];
+const staffIds = [];
+
+async function staffLogin(role, suffix) {
+  const username = `${tag}${suffix}`;
+  const u = await prisma.user.create({
+    data: { username, email: `${username}@test.invalid`, firstName: "Lighthouse", lastName: "Staff", birthYear: 1990, role, emailVerifiedAt: new Date(), passwordHash: await hashPassword(PASS) },
+  });
+  staffIds.push(u.id);
+  const res = await fetch(`${BASE}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: username, password: PASS }) });
+  if (res.status !== 200) throw new Error(`login ${res.status}`);
+  return (res.headers.get("set-cookie") ?? "").split(";")[0];
+}
+
+async function mainStaff() {
+  mkdirSync(path.join(OUT, "lighthouse"), { recursive: true });
+  const rows = [];
+  const pick = (l) => (ONLY ? l.filter(([n]) => ONLY.includes(n)) : l);
+  const teacher = await staffLogin("TEACHER", "t");
+  for (const [n, u] of pick(STAFF_TEACHER)) rows.push(run(n, u, teacher));
+  const admin = await staffLogin("ADMIN", "a");
+  for (const [n, u] of pick(STAFF_ADMIN)) rows.push(run(n, u, admin));
+  const cell = (k, v) => (v >= TARGET[k] ? `${v}` : `**${v}** ✗`);
+  const md = [
+    "# U7.4 — Lighthouse (ustoz/admin, desktop)",
+    "",
+    `Sana: ${new Date().toISOString().slice(0, 16).replace("T", " ")} · ${LH} · production build, lokal server, desktop profil (--preset=desktop)${process.env.UI_THEME ? ` · teri: ${process.env.UI_THEME}` : ""}.`,
+    "Maqsad: Accessibility ≥ 95, Best Practices 100. Performance va SEO ma'lumot uchun (kirgan sahifalar, noindex).",
+    "",
+    "| Sahifa | Perf | A11y | BP | SEO | LCP | TBT | CLS | 0.9 dan past auditlar |",
+    "|---|---|---|---|---|---|---|---|---|",
+    ...rows.map((r) => `| ${r.name} | ${r.score.performance} | ${cell("accessibility", r.score.accessibility)} | ${cell("best-practices", r.score["best-practices"])} | ${r.score.seo} | ${r.lcp} | ${r.tbt} | ${r.cls} | ${r.failing.join(", ") || "—"} |`),
+    "",
+  ].join("\n");
+  if (!ONLY) writeFileSync(path.join(OUT, process.env.UI_THEME ? `lighthouse-${process.env.UI_THEME}.md` : "lighthouse.md"), md);
+  console.log(md);
+}
+
 async function main() {
+  if (ROLE === "staff") return mainStaff();
   mkdirSync(path.join(OUT, "lighthouse"), { recursive: true });
   const rows = [];
   const pick = (l) => (ONLY ? l.filter(([n]) => ONLY.includes(n)) : l);
@@ -132,5 +179,6 @@ main()
   })
   .finally(async () => {
     if (userId) await prisma.user.delete({ where: { id: userId } }).catch(() => {});
+    if (staffIds.length) await prisma.user.deleteMany({ where: { id: { in: staffIds } } }).catch(() => {});
     await prisma.$disconnect();
   });

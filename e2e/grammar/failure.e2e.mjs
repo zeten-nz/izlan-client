@@ -11,6 +11,8 @@ const ok = (n, c, x = "") => { c ? pass++ : fail++; console.log(`${c ? "PASS" : 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const login = async (u) => {
   const ctx = await browser.newContext({ baseURL: BASE });
+  // Matnlar o‘zbekcha tekshiriladi: til cookie’siz brauzer tili (en-US) tanlanardi (U6 dan keyin 4 til)
+  await ctx.addCookies([{ name: "izlan_locale", value: "uz", url: BASE }]);
   const r = await ctx.request.post("/api/auth/login", { data: { identifier: u, password: PASS, remember: false } });
   if (!r.ok()) throw new Error("login " + u);
   return ctx;

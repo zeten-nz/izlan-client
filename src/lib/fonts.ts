@@ -3,36 +3,8 @@ import localFont from "next/font/local";
 /**
  * Barcha shriftlar loyiha ichida (src/assets/fonts) saqlanadi, tashqi CDN yo‘q.
  * Litsenziyalar: src/assets/fonts/LICENSES.md
+ * U7.5: eski brutalist shriftlar (Archivo, Space Grotesk, Space Mono) olib tashlandi — hamma sahifa .v2-root ichida (Onest / Exo 2 / IBM Plex Mono).
  */
-export const archivo = localFont({
-  src: "../assets/fonts/archivo-latin-wdth-normal.woff2",
-  weight: "100 900",
-  variable: "--font-archivo",
-  display: "swap",
-  // M8.5: faqat .v2-root dan tashqaridagi eski sahifalarda (ustoz/admin, huquqiy) — har sahifada oldindan yuklanmaydi
-  preload: false,
-});
-
-export const spaceGrotesk = localFont({
-  src: "../assets/fonts/space-grotesk-latin-wght-normal.woff2",
-  weight: "300 700",
-  variable: "--font-space-grotesk",
-  display: "swap",
-  // M8.5: faqat .v2-root dan tashqaridagi eski sahifalarda (ustoz/admin, huquqiy) — har sahifada oldindan yuklanmaydi
-  preload: false,
-});
-
-export const spaceMono = localFont({
-  src: [
-    { path: "../assets/fonts/space-mono-latin-400-normal.woff2", weight: "400", style: "normal" },
-    { path: "../assets/fonts/space-mono-latin-700-normal.woff2", weight: "700", style: "normal" },
-  ],
-  variable: "--font-space-mono",
-  display: "swap",
-  // M8.5: faqat .v2-root dan tashqaridagi eski sahifalarda (ustoz/admin, huquqiy) — har sahifada oldindan yuklanmaydi
-  preload: false,
-});
-
 export const instrumentSerif = localFont({
   src: [
     { path: "../assets/fonts/instrument-serif-latin-400-normal.woff2", weight: "400", style: "normal" },
@@ -44,9 +16,4 @@ export const instrumentSerif = localFont({
   preload: false,
 });
 
-export const fontVariables = [
-  archivo.variable,
-  spaceGrotesk.variable,
-  spaceMono.variable,
-  instrumentSerif.variable,
-].join(" ");
+export const fontVariables = [instrumentSerif.variable].join(" ");
