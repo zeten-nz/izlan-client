@@ -3,7 +3,8 @@ import type { NavIconId } from "./NavIcon";
 
 const S = ROUTES.student;
 
-export type NavItem = { label: string; href: string; icon: NavIconId; match: (pathname: string) => boolean };
+/** `short` — tor telefonda (≤400px) pastki panel uchun qisqa nom: to'liq nom 5 ta katakka sig'maydi. */
+export type NavItem = { label: string; short?: string; href: string; icon: NavIconId; match: (pathname: string) => boolean };
 
 /**
  * Talaba navigatsiyasining YAGONA manbasi: desktop (AppNav) va mobil pastki panel (BottomNav) bir xil
@@ -17,10 +18,10 @@ export const PRIMARY_NAV: NavItem[] = [
     label: "O'qish",
     href: `${S}/directions`,
     icon: "learn",
-    match: (p) => [`${S}/directions`, `${S}/topic`, `${S}/lesson`, `${S}/test`].some((x) => p.startsWith(x)),
+    match: (p) => [`${S}/directions`, `${S}/topic`, `${S}/lesson`, `${S}/test`, `${S}/classes`, `${S}/questions`].some((x) => p.startsWith(x)),
   },
   { label: "Jarayon", href: `${S}/progress`, icon: "progress", match: (p) => p.startsWith(`${S}/progress`) },
-  { label: "Mukofotlar", href: `${S}/rewards`, icon: "rewards", match: (p) => p.startsWith(`${S}/rewards`) },
+  { label: "Mukofotlar", short: "Mukofot", href: `${S}/rewards`, icon: "rewards", match: (p) => p.startsWith(`${S}/rewards`) },
   {
     label: "Profil",
     href: `${S}/account`,

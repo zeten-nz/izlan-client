@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { NotebookTools } from "@/features/notebook/player/NotebookTools";
 import { XpResult } from "@/features/profile/xp";
 import type { XpAward } from "@/features/profile/types";
+import { AskQuestion } from "@/features/classroom/AskQuestion";
 import { LessonLocationContext } from "../blocks/grammar-context";
+import { Board, type BoardStrokes } from "../board/Board";
+import type { Stroke } from "../board/geometry";
 import { PageView } from "../PageView";
 import type { AnswerResult, PlayerView } from "../types";
 
@@ -23,6 +26,8 @@ type Props = {
   adapter: PlayerAdapter;
   /** "Mavzuga qaytish" havolasi */
   backHref: string;
+  /** Havola matni (standart: "Mavzuga qaytish") */
+  backLabel?: string;
   /** Preview rejimi: ustoz uchun belgi */
   preview?: boolean;
   /** Berilsa, "orqaga" havola emas, tugma bo'ladi (muharrir ichidagi preview) */
@@ -31,6 +36,15 @@ type Props = {
   notebook?: boolean;
   /** `?page=` orqali kelgan sahifa (Saqlanganlar/Daftardan qaytish). Faqat ochiq sahifalar ichida. */
   startPageId?: string;
+  /** Ustoz sinfda ko'rsatmoqda: eslatmalar paneli, doska yozuvlari saqlanadi, sahna har doim 16:9. */
+  presenter?: {
+    notes: Record<string, string>;
+    board?: BoardStrokes;
+    onSaveBoard: (pageId: string, strokes: Stroke[]) => Promise<boolean>;
+    /** Yuqori qatordagi qo'shimcha belgi (masalan: "Nashr versiyasi") */
+    badge?: ReactNode;
+    backLabel?: string;
+  };
 };
 
 const GATE_HINT = {
@@ -38,7 +52,7 @@ const GATE_HINT = {
   correct: "Davom etish uchun savol(lar)ga to'g'ri javob bering",
 } as const;
 
-export function LessonPlayer({ initial, adapter, backHref, preview, onBack, notebook, startPageId }: Props) {
+export function LessonPlayer({ initial, adapter, backHref, preview, onBack, notebook, startPageId, presenter, backLabel }: Props) {
   const [view, setView] = useState(initial);
   // Aniq sahifa so'ralgan bo'lsa shu sahifadan; aks holda oxirgi tasdiqlangan sahifadan davom etamiz (faqat ochiq sahifalar ichida)
   const [index, setIndex] = useState(() => {
@@ -51,6 +65,9 @@ export function LessonPlayer({ initial, adapter, backHref, preview, onBack, note
   const [completion, setCompletion] = useState<{ firstTime?: boolean; xp?: XpAward | null; achievements?: { slug: string; name: string }[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [visited, setVisited] = useState<Set<string>>(() => new Set(initial.visitedPageIds ?? []));
+  const [boardOn, setBoardOn] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const sent = useRef<Set<string>>(new Set(initial.visitedPageIds ?? []));
 
   const page = view.pages[Math.min(index, view.pages.length - 1)];
@@ -97,27 +114,31 @@ export function LessonPlayer({ initial, adapter, backHref, preview, onBack, note
   const seen = visited.size;
   const required = view.progress?.required;
 
+  const prevPage = () => setIndex((i) => Math.max(0, i - 1));
+  const nextPage = () => setIndex((i) => (i + 1 < view.unlocked ? i + 1 : i));
+  const note = presenter?.notes[page.id]?.trim() ?? "";
+
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-8">
+    <div ref={rootRef} className="mx-auto max-w-[1280px] px-3 py-5 min-[400px]:px-4 sm:px-8 sm:py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {onBack ? (
           <button type="button" onClick={onBack} className="font-bold underline decoration-[3px] underline-offset-4 hover:bg-acid">
-            ← Muharrirga qaytish
+            ← {presenter?.backLabel ?? "Muharrirga qaytish"}
           </button>
         ) : (
           <Link href={backHref} className="font-bold underline decoration-[3px] underline-offset-4 hover:bg-acid">
-            ← Mavzuga qaytish
+            ← {backLabel ?? "Mavzuga qaytish"}
           </Link>
         )}
-        {preview ? <span className="label border-[3px] border-ink bg-acid px-2.5 py-1.5">Ko&apos;rib chiqish</span> : null}
+        {presenter?.badge ?? (preview ? <span className="label border-[3px] border-ink bg-acid px-2.5 py-1.5">Ko&apos;rib chiqish</span> : null)}
         {!preview && view.review ? (
           <span className="label border-[3px] border-ink bg-sky px-2.5 py-1.5">Qayta ko&apos;rib chiqish · natija saqlangan</span>
         ) : null}
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <h1 className="display-cond text-2xl sm:text-4xl">{view.lesson.title}</h1>
-        <p className="label shrink-0">
+      <div className="mt-4 flex items-start justify-between gap-3">
+        <h1 className="display-cond min-w-0 break-words text-2xl sm:text-4xl">{view.lesson.title}</h1>
+        <p className="label mt-1 shrink-0 tabular-nums">
           {index + 1} / {view.totalPages}
         </p>
       </div>
@@ -144,10 +165,47 @@ export function LessonPlayer({ initial, adapter, backHref, preview, onBack, note
       ) : null}
       {notebook && !preview ? <NotebookTools lessonId={view.lesson.id} page={{ id: page.id, title: page.title }} /> : null}
 
+      {/* Dars vositalari: doska (hamma uchun), ustozga savol (sinf darsi), ustoz eslatmalari (taqdimot) */}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setBoardOn(true)}
+          data-testid="board-open"
+          className="inline-flex min-h-11 items-center gap-2 border-[3px] border-ink bg-acid px-3 py-2 text-sm font-black uppercase shadow-[3px_3px_0_0_var(--color-ink)] hover:-translate-y-0.5"
+          title="Darsni to'xtatib, ustidan chizish"
+        >
+          <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+            <path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
+          </svg>
+          Doska
+        </button>
+        {presenter ? (
+          <button
+            type="button"
+            aria-expanded={notesOpen}
+            onClick={() => setNotesOpen((v) => !v)}
+            data-testid="notes-toggle"
+            className={cn("inline-flex min-h-11 items-center border-[3px] border-ink px-3 py-2 text-sm font-black uppercase", notesOpen ? "bg-ink text-paper" : "bg-white hover:bg-paper-2")}
+          >
+            {notesOpen ? "Eslatmani yashirish" : "Ustoz eslatmasi"}
+            {note && !notesOpen ? <span className="ml-1.5 inline-block size-2.5 rounded-full bg-tomato" aria-label="(bor)" /> : null}
+          </button>
+        ) : null}
+        {!preview && view.classroom ? (
+          <AskQuestion lessonId={view.lesson.id} page={{ id: page.id, index, title: page.title }} classroom={view.classroom} />
+        ) : null}
+      </div>
+      {presenter && notesOpen ? (
+        <aside className="mt-3 border-[3px] border-dashed border-ink bg-white p-3" aria-label="Ustoz eslatmasi" data-testid="notes-panel">
+          <p className="label">Faqat sizga · {index + 1}-sahifa</p>
+          <p className="mt-1 whitespace-pre-line break-words">{note || "Bu sahifaga eslatma yozilmagan. Muharrirda sahifa sozlamalaridan qo'shing."}</p>
+        </aside>
+      ) : null}
+
       <div className="mt-5">
         {page.title ? <p className="label mb-2">{page.title}</p> : null}
         <LessonLocationContext.Provider value={{ lessonId: view.lesson.id, pageId: page.id, surface: preview ? "preview" : "student" }}>
-          <PageView key={page.id} blocks={page.blocks} mode="play" attempts={view.attempts} onAnswer={onAnswer} />
+          <PageView key={page.id} blocks={page.blocks} mode="play" attempts={view.attempts} onAnswer={onAnswer} forceStage={!!presenter} />
         </LessonLocationContext.Provider>
       </div>
 
@@ -161,7 +219,7 @@ export function LessonPlayer({ initial, adapter, backHref, preview, onBack, note
         <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)} className={cn(buttonClasses("paper"), "disabled:pointer-events-none disabled:opacity-40")}>
           ← Oldingi
         </button>
-        {!nextOpen && !isLast && page.gate !== "free" ? <p className="label max-w-xs text-right">{GATE_HINT[page.gate]}</p> : null}
+        {!nextOpen && !isLast && page.gate !== "free" ? <p className="label order-last w-full text-right sm:order-none sm:w-auto sm:max-w-xs">{GATE_HINT[page.gate]}</p> : null}
         {!isLast ? (
           <button type="button" disabled={!nextOpen} onClick={() => setIndex(index + 1)} className={cn(buttonClasses("acid"), "disabled:pointer-events-none disabled:opacity-40")}>
             Keyingi →
@@ -178,6 +236,20 @@ export function LessonPlayer({ initial, adapter, backHref, preview, onBack, note
       </div>
       {completion && <XpResult award={completion.xp} firstTime={completion.firstTime} kind="lesson" badges={completion.achievements} />}
       {isLast && !view.allDone && page.gate !== "free" ? <p className="label mt-3 text-right">{GATE_HINT[page.gate]}</p> : null}
+
+      <Board
+        active={boardOn}
+        onClose={() => setBoardOn(false)}
+        rootRef={rootRef}
+        pageId={page.id}
+        pageLabel={`${index + 1} / ${view.totalPages}`}
+        onPrev={prevPage}
+        onNext={nextPage}
+        canPrev={index > 0}
+        canNext={index + 1 < view.unlocked}
+        initial={presenter?.board}
+        onSave={presenter?.onSaveBoard}
+      />
     </div>
   );
 }

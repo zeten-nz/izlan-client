@@ -10,6 +10,8 @@ import { ReviewPanel } from "./components/ReviewPanel";
 import { LevelMini } from "@/features/profile/xp";
 import type { LevelInfo } from "@/features/profile/types";
 import type { CatalogDirection, MistakeGroup, NextLessons, Overview, ProgressSummary } from "./types";
+import type { StudentClass } from "@/features/classroom/types";
+import { JoinClassForm } from "@/features/classroom/JoinClassForm";
 
 const MAX_DIRECTIONS = 2;
 
@@ -50,17 +52,21 @@ function Stat({ value, label }: { value: number | string; label: string }) {
 export async function StudentHome() {
   // Avval rolni tekshiramiz: boshqa rol bo'lsa redirect, API 403 bilan to'qnashmasin
   const user = await requireRole("STUDENT");
-  const [overview, mistakes, catalog, next, progress, xpSummary] = await Promise.all([
+  const [overview, mistakes, catalog, next, progress, xpSummary, classesRes] = await Promise.all([
     apiGet<Overview>("/learning/overview"),
     apiGet<{ groups: MistakeGroup[] }>("/learning/mistakes"),
     apiGet<CatalogDirection[]>("/learning/catalog"),
     apiGet<NextLessons>("/learning/next-lessons"),
     apiGet<ProgressSummary>("/learning/progress"),
     apiGet<{ xpBalance: number; totalXpEarned: number; level: LevelInfo }>("/xp/summary"),
+    apiGet<{ classes: StudentClass[] }>("/learning/classes"),
   ]);
+  const classes = classesRes.classes;
+  const unreadReplies = classes.reduce((n, c) => n + c.unreadReplies, 0);
 
   const hasDirections = overview.directions.length > 0;
-  const autoOpen = !hasDirections && !overview.promptDismissed;
+  // Ustoz sinfidagi o'quvchiga yo'nalish tanlash oynasi o'zi ochilmaydi: uning asosiy yo'li — ustoz darslari
+  const autoOpen = !hasDirections && !overview.promptDismissed && classes.length === 0;
   const pendingDirection = overview.directions.find((d) => d.currentLevelOrd === null);
   const lessonsRow = next.next.filter((l) => l.lessonId !== next.continue?.lessonId);
   const lead = next.continue ?? next.next[0] ?? null;
@@ -86,6 +92,43 @@ export async function StudentHome() {
       </header>
 
       <LevelMini level={xpSummary.level} totalXp={xpSummary.totalXpEarned} />
+
+      {/* Ustoz sinflari: ustoz biriktirgan keyingi dars va yangi javoblar */}
+      {classes.length > 0 ? (
+        <section aria-labelledby="sinf-h" className="border-[3px] border-ink bg-white p-4 shadow-[6px_6px_0_0_var(--color-ink)] sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="sinf-h" className="display-cond text-2xl sm:text-3xl">Ustoz darslari</h2>
+            <div className="flex flex-wrap gap-2">
+              {unreadReplies ? (
+                <Link href={`${ROUTES.student}/questions`} className={`${btn} bg-sky`}>{unreadReplies} ta yangi javob →</Link>
+              ) : null}
+              <Link href={`${ROUTES.student}/classes`} className={`${btn} bg-white`}>Hammasi →</Link>
+            </div>
+          </div>
+          <ul className="mt-4 grid gap-3 md:grid-cols-2">
+            {classes.map((c) => {
+              const nextLesson = c.lessons.find((l) => !l.completed);
+              return (
+                <li key={c.id} className="border-[3px] border-ink bg-paper p-3">
+                  <p className="label break-words">{c.name} · {c.teacherName}</p>
+                  {nextLesson ? (
+                    <Link href={`${ROUTES.student}/lesson/${nextLesson.id}?from=class`} className="mt-2 block break-words font-display text-lg font-black leading-tight underline decoration-2 underline-offset-2 hover:bg-acid">
+                      {nextLesson.title} →
+                    </Link>
+                  ) : (
+                    <p className="mt-2 text-sm">{c.lessons.length ? "Barcha darslar tugatildi ✓" : "Ustoz hali dars biriktirmagan"}</p>
+                  )}
+                  <p className="label mt-1 text-[11px]">{c.completedLessons} / {c.lessons.length} dars</p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : (
+        <div className="max-w-xl">
+          <JoinClassForm compact />
+        </div>
+      )}
 
       {/* 4.2 Oxirgi dars / davom ettirish */}
       {!hasDirections ? (

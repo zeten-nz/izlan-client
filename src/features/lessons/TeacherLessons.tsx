@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { Pagination } from "@/components/ui/Pagination";
 import { apiPost, apiSend } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { LESSON_TEMPLATES } from "./editor/templates";
 
 export type CatalogDirection = { id: string; title: string; levels: { id: string; code: string; title: string; topics: { id: string; ord: number; title: string }[] }[] };
 export type LessonRow = {
@@ -14,6 +15,8 @@ export type LessonRow = {
   title: string;
   updatedAt: string;
   published: { rev: number; at: string } | null;
+  /** CATALOG = Izlan dasturi (hamma o'quvchi), CLASS = faqat sinflarim */
+  scope: "CATALOG" | "CLASS";
   topic: { id: string; title: string; ord: number; levelId: string; levelCode: string; levelOrd: number; directionId: string; directionTitle: string };
   /** Dastur tartibi: [yo'nalish, daraja, mavzu, dars] */
   order: number[];
@@ -92,7 +95,7 @@ const byOrder = (a: LessonRow, b: LessonRow) => {
   return a.title.localeCompare(b.title);
 };
 
-export function TeacherLessons({ lessons, directions }: { lessons: LessonRow[]; directions: CatalogDirection[] }) {
+export function TeacherLessons({ lessons, directions, canCatalog }: { lessons: LessonRow[]; directions: CatalogDirection[]; canCatalog: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState<Filters>(() => readFilters(new URLSearchParams(searchParams.toString())));
@@ -129,13 +132,16 @@ export function TeacherLessons({ lessons, directions }: { lessons: LessonRow[]; 
   const topics = useMemo(() => levels.find((l) => l.id === levelId)?.topics ?? [], [levels, levelId]);
   const [topicId, setTopicId] = useState(topics[0]?.id ?? "");
   const [title, setTitle] = useState("");
+  const [template, setTemplate] = useState("new-topic");
+  const [scope, setScope] = useState<"CLASS" | "CATALOG">("CLASS");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const create = async () => {
     setBusy("create");
     setError(null);
-    const r = await apiPost<{ id: string }>("/staff/lessons", { topicId, title });
+    const doc = LESSON_TEMPLATES.find((t) => t.id === template)?.build() ?? null;
+    const r = await apiPost<{ id: string }>("/staff/lessons", { topicId, title, ...(doc ? { doc } : {}), ...(canCatalog ? { scope } : {}) });
     if (r.ok) router.push(`/teacher/lessons/${r.data.id}`);
     else {
       setError(r.fieldErrors.title ?? r.fieldErrors.topicId ?? r.message);
@@ -160,7 +166,15 @@ export function TeacherLessons({ lessons, directions }: { lessons: LessonRow[]; 
         Darslarim<span className="text-tomato">.</span>
       </h1>
 
-      <section className="mt-8 border-[3px] border-ink bg-acid p-5 shadow-[8px_8px_0_0_var(--color-ink)]">
+      <Link
+        href="/teacher/library"
+        className="mt-6 flex flex-wrap items-center justify-between gap-2 border-[3px] border-ink bg-sky px-4 py-3 font-bold shadow-[4px_4px_0_0_var(--color-ink)] hover:-translate-y-0.5"
+      >
+        <span>Izlan kutubxonasi: tayyor darsdan nusxa olib, o&apos;zingizga moslang</span>
+        <span aria-hidden>→</span>
+      </Link>
+
+      <section className="mt-8 border-[3px] border-ink bg-acid p-4 shadow-[8px_8px_0_0_var(--color-ink)] sm:p-5">
         <p className="display-cond text-2xl">Yangi dars</p>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           <label>
@@ -210,8 +224,29 @@ export function TeacherLessons({ lessons, directions }: { lessons: LessonRow[]; 
             </select>
           </label>
         </div>
+        <fieldset className="mt-4">
+          <legend className="label mb-1">Shablon</legend>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {LESSON_TEMPLATES.map((t) => (
+              <label key={t.id} className={cn("cursor-pointer border-[3px] border-ink p-2.5", template === t.id ? "bg-white shadow-[3px_3px_0_0_var(--color-ink)]" : "bg-acid hover:bg-white/60")}>
+                <input type="radio" name="lesson-template" className="sr-only" checked={template === t.id} onChange={() => setTemplate(t.id)} />
+                <span className="block font-bold">{template === t.id ? "● " : ""}{t.label}</span>
+                <span className="mt-0.5 block text-xs leading-snug">{t.hint}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {canCatalog ? (
+          <label className="mt-3 block">
+            <span className="label mb-1 block">Kimga</span>
+            <select className={sel} value={scope} onChange={(e) => setScope(e.target.value as "CLASS" | "CATALOG")}>
+              <option value="CLASS">Faqat sinflarim (o&apos;quvchilarim)</option>
+              <option value="CATALOG">Izlan dasturi (hamma o&apos;quvchilar)</option>
+            </select>
+          </label>
+        ) : null}
         <div className="mt-3 flex flex-wrap gap-3">
-          <input className={cn(sel, "min-w-60 flex-1")} placeholder="Dars nomi" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} aria-label="Dars nomi" />
+          <input className={cn(sel, "min-w-0 flex-1 basis-60")} placeholder="Dars nomi" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} aria-label="Dars nomi" />
           <button type="button" className={cn(buttonClasses("ink"), "disabled:opacity-50")} disabled={!topicId || !title.trim() || busy === "create"} onClick={create}>
             {busy === "create" ? "…" : "Yaratish →"}
           </button>
@@ -319,8 +354,12 @@ export function TeacherLessons({ lessons, directions }: { lessons: LessonRow[]; 
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className={cn("label border-[3px] border-ink px-2.5 py-1.5", l.published ? "bg-acid" : "bg-paper")}>{l.published ? "Nashr qilingan" : "Qoralama"}</span>
+                {canCatalog ? <span className={cn("label border-[3px] border-ink px-2.5 py-1.5", l.scope === "CATALOG" ? "bg-sky" : "bg-white")}>{l.scope === "CATALOG" ? "Izlan dasturi" : "Sinf darsi"}</span> : null}
                 <Link href={`/teacher/lessons/${l.id}`} className={small}>
                   Tahrirlash
+                </Link>
+                <Link href={`/teacher/lessons/${l.id}/present${l.published ? "" : "?source=draft"}`} className={small}>
+                  Sinfda ko&apos;rsatish
                 </Link>
                 <Link href={`/teacher/quiz/${l.topic.id}`} className={small}>
                   Mavzu testi

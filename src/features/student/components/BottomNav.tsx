@@ -68,7 +68,14 @@ export function BottomNav() {
                 )}
               >
                 <NavIcon id={item.icon} className="size-6" />
-                <span className="max-w-full truncate px-0.5">{item.label}</span>
+                {item.short ? (
+                  <>
+                    <span className="max-w-full truncate px-0.5 min-[401px]:hidden">{item.short}</span>
+                    <span className="hidden max-w-full truncate px-0.5 min-[401px]:block">{item.label}</span>
+                  </>
+                ) : (
+                  <span className="max-w-full truncate px-0.5">{item.label}</span>
+                )}
               </Link>
             </li>
           );

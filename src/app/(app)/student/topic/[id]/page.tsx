@@ -21,7 +21,7 @@ async function TopicContent({ params, searchParams }: { params: Promise<{ id: st
   const quiz = await apiGet<QuizView>(`/learning/topics/${id}/quiz`);
 
   // Mavzuda bitta dars bo'lsa, oraliq sahifa kerak emas. Playerdan "Mavzuga qaytish" (?stay=1) bu qoidani o'tkazadi.
-  if (lessons.length === 1 && !stay && !quiz.available) redirect(`${ROUTES.student}/lesson/${lessons[0].id}`);
+  if (lessons.length === 1 && !stay && !quiz.available) redirect(`${ROUTES.student}/lesson/${lessons[0].id}?from=topic`);
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-8 sm:px-8 sm:py-12">
@@ -45,7 +45,7 @@ async function TopicContent({ params, searchParams }: { params: Promise<{ id: st
           {lessons.map((l, i) => (
             <li key={l.id}>
               <Link
-                href={`${ROUTES.student}/lesson/${l.id}`}
+                href={`${ROUTES.student}/lesson/${l.id}?from=topic`}
                 className="flex items-center justify-between gap-4 border-[3px] border-ink bg-white p-5 shadow-[5px_5px_0_0_var(--color-ink)] transition-transform hover:-translate-y-0.5"
               >
                 <span className="flex items-center gap-4">

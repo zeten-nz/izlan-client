@@ -7,7 +7,7 @@ export const uid = (prefix: string) => `${prefix}${Math.random().toString(36).sl
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 export function newPage(): Page {
-  return { id: uid("p"), title: "", gate: "free", blocks: [] };
+  return { id: uid("p"), title: "", gate: "free", notes: "", blocks: [] };
 }
 
 /** Yangi blok: mavjudlarning tagiga joylanadi (sig'masa ozgina siljitib ustiga). */

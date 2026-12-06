@@ -60,7 +60,8 @@ export function BlockView({ block, mode, attempt, onAnswer }: Props) {
         <h2
           className="display h-full w-full"
           // .display qatlamsiz CSS'da uppercase qiladi — Tailwind klassi uni bosolmaydi, shuning uchun inline
-          style={{ fontSize: u(size), textAlign: block.align, lineHeight: 1.02, textTransform: block.caps === false ? "none" : undefined }}
+          // --hmax: telefon (ustun) rejimida ekran kengligiga bog'liq yuqori chegara; sahnada o'rnatilmaydi (ta'sirsiz)
+          style={{ fontSize: `min(${u(size)}, var(--hmax, 9999px))`, textAlign: block.align, lineHeight: 1.02, textTransform: block.caps === false ? "none" : undefined }}
           {...selectable(mode, block.id)}
         >
           {block.text || (mode === "design" ? "Sarlavha" : "")}

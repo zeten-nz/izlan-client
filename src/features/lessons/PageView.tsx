@@ -3,7 +3,8 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { BlockView, type OnAnswer } from "./blocks/BlockView";
 import { u } from "./blocks/units";
-import { stageFrameHeight, stageLayerStyle, stageScale, useDevicePixelRatio } from "./stage";
+import { STAGE_FRAME, stageFrameHeight, stageLayerStyle, stageScale, useDevicePixelRatio } from "./stage";
+import { BOARD_ANCHOR_ATTR } from "./board/geometry";
 import { STAGE_H, STAGE_W, type AttemptView, type Block, type PlayerBlock } from "./types";
 
 /** Shu kenglikdan tor bo'lsa sahna o'rniga ustun (reflow) ko'rinishi: telefonda matn o'qiladigan bo'lib qoladi. */
@@ -29,12 +30,14 @@ type Props = {
   mode: "design" | "play";
   attempts?: Record<string, AttemptView>;
   onAnswer?: OnAnswer;
+  /** Har doim 16:9 sahna (taqdimot/doska: chiziqlar sahna koordinatasida saqlanadi, ustun ko'rinishi kerak emas) */
+  forceStage?: boolean;
 };
 
 /** Sahifani ko'rsatadi: keng ekranda 16:9 sahna (masshtablanadi), tor ekranda ustun. */
-export function PageView({ blocks, mode, attempts, onAnswer }: Props) {
+export function PageView({ blocks, mode, attempts, onAnswer, forceStage }: Props) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
-  const reflow = mode === "play" && width > 0 && width < REFLOW_BELOW;
+  const reflow = !forceStage && mode === "play" && width > 0 && width < REFLOW_BELOW;
   const dpr = useDevicePixelRatio();
   const scale = stageScale(width, dpr);
 
@@ -43,7 +46,9 @@ export function PageView({ blocks, mode, attempts, onAnswer }: Props) {
       {width === 0 ? (
         <div style={{ aspectRatio: "16 / 9" }} />
       ) : reflow ? (
-        <div className="flex flex-col gap-5" style={{ "--u": `${REFLOW_UNIT}px` } as CSSProperties}>
+        // Telefon: uzun so'z (katta harfli sarlavha, havola) ekrandan chiqmasin — sig'masa qatorga bo'linadi;
+        // sarlavha shrifti ekran kengligining 9% idan oshmaydi
+        <div className="flex flex-col gap-5 [overflow-wrap:anywhere]" style={{ "--u": `${REFLOW_UNIT}px`, "--hmax": "9vw" } as CSSProperties} {...{ [BOARD_ANCHOR_ATTR]: "" }} data-unit={REFLOW_UNIT} data-inset={0}>
           {[...blocks]
             .sort((a, b) => a.y - b.y || a.x - b.x)
             .map((b) => (
@@ -56,6 +61,9 @@ export function PageView({ blocks, mode, attempts, onAnswer }: Props) {
         <div
           className="relative overflow-hidden border-[3px] border-ink bg-white"
           style={{ width, height: stageFrameHeight(STAGE_H, scale, dpr) }}
+          {...{ [BOARD_ANCHOR_ATTR]: "" }}
+          data-unit={scale}
+          data-inset={STAGE_FRAME / 2}
         >
           <div
             className="absolute left-0 top-0"

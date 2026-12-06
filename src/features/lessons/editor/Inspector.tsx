@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { assetUrl, BLANK_RE, STAGE_H, STAGE_W, type Align, type Block, type Blank, type CalloutTone, type ChoiceBlock, type FillBlankBlock, type Gate, type GrammarRefBlock, type Page } from "../types";
 import { useGrammarRules } from "../blocks/grammar-context";
 import { fitBlock, uid } from "./ops";
+import { TEACHING_IDEAS } from "./templates";
 
 export type Update = (f: (b: Block) => Block, key?: string) => void;
 
@@ -113,6 +114,27 @@ export function Inspector({ page, block, onUpdate, onPage, onDelete, onDuplicate
           </select>
         </Field>
         <p className="text-sm leading-snug opacity-70">Shart bo&apos;lsa, o&apos;quvchi shu sahifadagi savol bloklariga javob bermaguncha keyingi sahifa unga ochilmaydi. Elementni tanlash uchun uni bosing.</p>
+        <Field label="Ustoz eslatmasi (o'quvchi ko'rmaydi)">
+          <textarea
+            className={cn(input, "min-h-28")}
+            value={page.notes ?? ""}
+            maxLength={2000}
+            data-testid="page-notes"
+            placeholder="Nimani aytish, qaysi misolni berish, qayerda qiynalishadi…"
+            onChange={(e) => onPage((p) => ({ ...p, notes: e.target.value }), `pnotes:${page.id}`)}
+          />
+        </Field>
+        <p className="text-sm leading-snug opacity-70">&quot;Sinfda ko&apos;rsatish&quot; rejimida faqat sizga chiqadi. Har yili qayta tayyorlanish shart emas.</p>
+        <details className="border-[3px] border-ink bg-white p-2.5">
+          <summary className="label cursor-pointer">Dars g&apos;oyalari</summary>
+          <ul className="mt-2 space-y-2">
+            {TEACHING_IDEAS.map((i) => (
+              <li key={i.title} className="text-sm leading-snug">
+                <b>{i.title}.</b> {i.text}
+              </li>
+            ))}
+          </ul>
+        </details>
       </div>
     );
   }

@@ -8,7 +8,7 @@ import type { AnswerResult, PlayerView } from "../types";
 import { LessonPlayer, type PlayerAdapter } from "./LessonPlayer";
 
 /** O'quvchi: javoblar serverda tekshiriladi, ochilgan sahifalar va ko'rilgan sahifalar serverdan keladi. */
-export function StudentLessonRunner({ initial, backHref, startPageId }: { initial: PlayerView; backHref: string; startPageId?: string }) {
+export function StudentLessonRunner({ initial, backHref, backLabel, startPageId }: { initial: PlayerView; backHref: string; backLabel?: string; startPageId?: string }) {
   const router = useRouter();
   const lessonId = initial.lesson.id;
   const adapter = useMemo<PlayerAdapter>(
@@ -29,5 +29,5 @@ export function StudentLessonRunner({ initial, backHref, startPageId }: { initia
     }),
     [lessonId, router],
   );
-  return <LessonPlayer initial={initial} adapter={adapter} backHref={backHref} notebook startPageId={startPageId} />;
+  return <LessonPlayer initial={initial} adapter={adapter} backHref={backHref} backLabel={backLabel} notebook startPageId={startPageId} />;
 }

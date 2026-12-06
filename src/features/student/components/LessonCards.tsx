@@ -6,7 +6,7 @@ import type { LessonItem } from "../types";
 export const btn =
   "inline-flex items-center justify-center border-[3px] border-ink px-5 py-3 font-display text-[15px] font-black uppercase tracking-tight shadow-[4px_4px_0_0_var(--color-ink)] transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-ink)]";
 
-const lessonHref = (id: string) => `${ROUTES.student}/lesson/${id}`;
+const lessonHref = (id: string) => `${ROUTES.student}/lesson/${id}?from=topic`;
 
 /** Asosiy sahifaning eng muhim bloki: yo'nalish → daraja → mavzu → dars, progress va davom ettirish. */
 export function ContinueCard({ item }: { item: LessonItem }) {
