@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useState, type SyntheticEvent } from "react";
 import { AuthFrame, TextLink } from "@/features/auth/components/AuthFrame";
 import { Field, FieldError, FormAlert, PasswordField, SubmitButton } from "@/features/auth/components/fields";
@@ -16,6 +17,7 @@ import { isPasswordValid } from "@/lib/password";
 type Step = "email" | "reset" | "done";
 
 export function ForgotPasswordForm() {
+  const t = useTranslations("auth");
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -30,7 +32,7 @@ export function ForgotPasswordForm() {
     e.preventDefault();
     setFormError("");
     if (!EMAIL_RE.test(email.trim())) {
-      setErrors({ email: "Email manzil noto'g'ri" });
+      setErrors({ email: t("err.email") });
       return;
     }
     setErrors({});
@@ -61,9 +63,9 @@ export function ForgotPasswordForm() {
     e.preventDefault();
     setFormError("");
     const next: FieldErrors = {};
-    if (code.length !== 6) next.code = "6 ta raqamni kiriting";
-    if (!isPasswordValid(password)) next.password = "Parol talablarga javob bermaydi";
-    if (!confirmPassword || confirmPassword !== password) next.confirmPassword = "Parollar mos kelmadi";
+    if (code.length !== 6) next.code = t("err.code");
+    if (!isPasswordValid(password)) next.password = t("err.weak");
+    if (!confirmPassword || confirmPassword !== password) next.confirmPassword = t("err.mismatch");
     setErrors(next);
     if (Object.keys(next).length) return;
 
@@ -81,18 +83,18 @@ export function ForgotPasswordForm() {
   if (step === "done") {
     return (
       <AuthFrame
-        sticker="Tayyor"
+        sticker={t("forgot.doneSticker")}
         title={
           <>
-            Parol
+            {t("forgot.d1")}
             <br />
-            <span className="serif-i normal-case">yangilandi.</span>
+            <span className="serif-i normal-case">{t("forgot.d2")}</span>
           </>
         }
-        lead="Xavfsizlik uchun barcha qurilmalardan chiqarildingiz. Yangi parol bilan kiring."
+        lead={t("forgot.doneLead")}
       >
         <Link href={ROUTES.login} className={buttonClasses("acid", "lg", "w-full")}>
-          Kirishga o&apos;tish →
+          {t("forgot.toLogin")}
         </Link>
       </AuthFrame>
     );
@@ -101,18 +103,16 @@ export function ForgotPasswordForm() {
   if (step === "reset") {
     return (
       <AuthFrame
-        sticker="Yangi parol"
+        sticker={t("forgot.resetSticker")}
         title={
           <>
-            Kod va
+            {t("forgot.r1")}
             <br />
-            <span className="serif-i normal-case">yangi parol.</span>
+            <span className="serif-i normal-case">{t("forgot.r2")}</span>
           </>
         }
         lead={
-          <>
-            <b className="break-all">{email}</b> manzili ro&apos;yxatdan o&apos;tgan bo&apos;lsa, unga 6 xonali kod yubordik.
-          </>
+          <>{t.rich("forgot.resetLead", { email, b: (ch) => <b className="break-all">{ch}</b> })}</>
         }
         footer={
           <button
@@ -124,14 +124,14 @@ export function ForgotPasswordForm() {
             }}
             className="font-bold underline decoration-[3px] underline-offset-4 hover:bg-acid"
           >
-            ← Emailni o&apos;zgartirish
+            {t("forgot.changeEmail")}
           </button>
         }
       >
         <form onSubmit={reset} noValidate className="space-y-6">
           <FormAlert>{formError}</FormAlert>
           <div>
-            <span className="label mb-2 block">Tasdiqlash kodi</span>
+            <span className="label mb-2 block">{t("forgot.code")}</span>
             <OtpInput
               value={code}
               onChange={(v) => {
@@ -146,7 +146,7 @@ export function ForgotPasswordForm() {
           </div>
           <div>
             <PasswordField
-              label="Yangi parol"
+              label={t("forgot.newPassword")}
               name="password"
               autoComplete="new-password"
               value={password}
@@ -159,7 +159,7 @@ export function ForgotPasswordForm() {
             <StrengthMeter password={password} />
           </div>
           <PasswordField
-            label="Yangi parolni qayta kiriting"
+            label={t("forgot.confirm")}
             name="confirmPassword"
             autoComplete="new-password"
             value={confirmPassword}
@@ -169,7 +169,7 @@ export function ForgotPasswordForm() {
             }}
             error={errors.confirmPassword}
           />
-          <SubmitButton pending={pending}>Parolni yangilash →</SubmitButton>
+          <SubmitButton pending={pending}>{t("forgot.update")}</SubmitButton>
           <ResendCode initialSeconds={resendSeconds} onResend={resend} />
         </form>
       </AuthFrame>
@@ -178,25 +178,25 @@ export function ForgotPasswordForm() {
 
   return (
     <AuthFrame
-      sticker="Parolni tiklash"
+      sticker={t("forgot.sticker")}
       title={
         <>
-          Parolni
+          {t("forgot.t1")}
           <br />
-          <span className="serif-i normal-case">unutdingizmi?</span>
+          <span className="serif-i normal-case">{t("forgot.t2")}</span>
         </>
       }
-      lead="Emailingizni kiriting, 6 xonali kod yuboramiz. Kod bilan yangi parol o'rnatasiz."
+      lead={t("forgot.lead")}
       footer={
         <p>
-          Esladingizmi? <TextLink href={ROUTES.login}>Kirishga qaytish</TextLink>
+          {t("forgot.remembered")} <TextLink href={ROUTES.login}>{t("forgot.backToLogin")}</TextLink>
         </p>
       }
     >
       <form onSubmit={sendCode} noValidate className="space-y-6">
         <FormAlert>{formError}</FormAlert>
         <Field
-          label="Email"
+          label={t("forgot.email")}
           name="email"
           type="email"
           autoComplete="email"
@@ -210,7 +210,7 @@ export function ForgotPasswordForm() {
           error={errors.email}
           autoFocus
         />
-        <SubmitButton pending={pending}>Kod yuborish →</SubmitButton>
+        <SubmitButton pending={pending}>{t("forgot.send")}</SubmitButton>
       </form>
     </AuthFrame>
   );

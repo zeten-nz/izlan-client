@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { ButtonLink, Arrow } from "@/components/ui/Button";
@@ -13,6 +14,7 @@ import { ROUTES, SECTIONS, UPCOMING_ROUTES, sectionHref } from "@/config/routes"
  */
 export function NotFoundView() {
   const pathname = usePathname();
+  const t = useTranslations("notFound");
   // Statik 404 serverda haqiqiy yo‘lni bilmaydi: hydration mos kelishi uchun mount'dan keyin aniqlaymiz.
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -30,7 +32,7 @@ export function NotFoundView() {
       <div className="mx-auto grid min-h-[calc(100vh-var(--header-h))] max-w-[1480px] items-center gap-10 px-4 py-16 md:px-8 lg:grid-cols-[1.2fr_1fr]">
         <div>
           <Sticker tone={upcoming ? "acid" : "tomato"} rotate={-3}>
-            {upcoming ? "Tez orada" : "Xato 404"}
+            {upcoming ? t("soon") : t("err")}
           </Sticker>
 
           <p className="display mt-6 text-[clamp(100px,16vw,250px)] leading-[0.75] [-webkit-text-stroke:4px_var(--color-ink)] text-transparent">
@@ -40,23 +42,23 @@ export function NotFoundView() {
           <h1 className="display-cond mt-8 text-[clamp(36px,5vw,72px)]">
             {upcoming
               ? isRegister
-                ? "Ro‘yxatdan o‘tish hali ochilmagan"
-                : "Kirish sahifasi hali ochilmagan"
-              : "Bunday sahifa topilmadi"}
+                ? t("regSoon")
+                : t("loginSoon")
+              : t("title")}
           </h1>
           <p className="mt-4 max-w-lg text-xl leading-snug">
             {upcoming
-              ? "Platforma ustida ishlayapmiz. Tayyor bo‘lishi bilan shu tugma ishlaydi. Hozircha Izlan bilan tanishib chiqing."
-              : "Havola eskirgan bo‘lishi yoki manzil noto‘g‘ri yozilgan bo‘lishi mumkin. Bosh sahifadan davom eting."}
+              ? t("soonText")
+              : t("text")}
           </p>
 
           <div className="mt-10 flex flex-wrap items-center gap-4">
             <ButtonLink href={ROUTES.home} size="lg" variant="acid">
-              Bosh sahifaga <Arrow />
+              {t("home")} <Arrow />
             </ButtonLink>
             {upcoming && (
               <ButtonLink href={sectionHref(SECTIONS.fit)} size="lg" variant="paper">
-                Menga mosmi?
+                {t("fit")}
               </ButtonLink>
             )}
           </div>

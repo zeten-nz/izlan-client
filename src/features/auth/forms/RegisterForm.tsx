@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type SyntheticEvent } from "react";
 import { AuthFrame, TextLink } from "@/features/auth/components/AuthFrame";
 import { Field, FieldError, FormAlert, PasswordField, SubmitButton } from "@/features/auth/components/fields";
@@ -22,24 +23,25 @@ type Values = {
 };
 const EMPTY: Values = { firstName: "", lastName: "", username: "", birthYear: "", email: "", password: "", confirmPassword: "" };
 
-const CONSENT_MSG = "Davom etish uchun ommaviy oferta va maxfiylik siyosatiga rozilik bering";
+type T = ReturnType<typeof useTranslations<"auth">>;
 
-function validate(v: Values): FieldErrors {
+function validate(v: Values, t: T): FieldErrors {
   const e: FieldErrors = {};
-  if (v.firstName.trim().length < 2) e.firstName = "Ismni kiriting";
-  if (v.lastName.trim().length < 2) e.lastName = "Familyani kiriting";
+  if (v.firstName.trim().length < 2) e.firstName = t("err.firstName");
+  if (v.lastName.trim().length < 2) e.lastName = t("err.lastName");
   if (!USERNAME_RE.test(v.username.trim().toLowerCase()))
-    e.username = "3-24 belgi: kichik lotin harf, raqam, nuqta yoki _";
+    e.username = t("err.username");
   const y = Number(v.birthYear);
   if (!Number.isInteger(y) || y < BIRTH_YEAR_MIN || y > BIRTH_YEAR_MAX)
-    e.birthYear = `${BIRTH_YEAR_MIN} - ${BIRTH_YEAR_MAX} oralig'ida yil kiriting`;
-  if (!EMAIL_RE.test(v.email.trim())) e.email = "Email manzil noto'g'ri";
-  if (!isPasswordValid(v.password)) e.password = "Parol talablarga javob bermaydi";
-  if (v.confirmPassword !== v.password || !v.confirmPassword) e.confirmPassword = "Parollar mos kelmadi";
+    e.birthYear = t("err.birthYear", { min: BIRTH_YEAR_MIN, max: BIRTH_YEAR_MAX });
+  if (!EMAIL_RE.test(v.email.trim())) e.email = t("err.email");
+  if (!isPasswordValid(v.password)) e.password = t("err.weak");
+  if (v.confirmPassword !== v.password || !v.confirmPassword) e.confirmPassword = t("err.mismatch");
   return e;
 }
 
 export function RegisterForm() {
+  const t = useTranslations("auth");
   const [step, setStep] = useState<"form" | "code">("form");
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -57,8 +59,8 @@ export function RegisterForm() {
 
   async function onSubmitForm(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
-    const next = validate(values);
-    if (!accepted) next.acceptTerms = CONSENT_MSG;
+    const next = validate(values, t);
+    if (!accepted) next.acceptTerms = t("err.consent");
     setErrors(next);
     setFormError("");
     if (Object.keys(next).length) return;
@@ -117,18 +119,16 @@ export function RegisterForm() {
   if (step === "code") {
     return (
       <AuthFrame
-        sticker="Email tasdiqlash"
+        sticker={t("register.codeSticker")}
         title={
           <>
-            Kodni
+            {t("register.codeT1")}
             <br />
-            <span className="serif-i normal-case">kiriting.</span>
+            <span className="serif-i normal-case">{t("register.codeT2")}</span>
           </>
         }
         lead={
-          <>
-            <b className="break-all">{values.email}</b> manziliga 6 xonali kod yubordik. Xat kelmasa, &quot;Spam&quot; papkasini ham tekshiring.
-          </>
+          <>{t.rich("register.codeLead", { email: values.email, b: (ch) => <b className="break-all">{ch}</b> })}</>
         }
         footer={
           <button
@@ -140,7 +140,7 @@ export function RegisterForm() {
             }}
             className="font-bold underline decoration-[3px] underline-offset-4 hover:bg-acid"
           >
-            ← Email yoki ma&apos;lumotlarni o&apos;zgartirish
+            {t("register.change")}
           </button>
         }
       >
@@ -148,7 +148,7 @@ export function RegisterForm() {
           onSubmit={(e) => {
             e.preventDefault();
             if (code.length === 6) void verify(code);
-            else setErrors({ code: "6 ta raqamni kiriting" });
+            else setErrors({ code: t("err.code") });
           }}
           className="space-y-6"
         >
@@ -167,7 +167,7 @@ export function RegisterForm() {
             />
             <FieldError>{errors.code}</FieldError>
           </div>
-          <SubmitButton pending={pending}>Tasdiqlash va kirish →</SubmitButton>
+          <SubmitButton pending={pending}>{t("register.verify")}</SubmitButton>
           <ResendCode initialSeconds={resendSeconds} onResend={resend} />
         </form>
       </AuthFrame>
@@ -176,29 +176,29 @@ export function RegisterForm() {
 
   return (
     <AuthFrame
-      sticker="Ro'yxatdan o'tish"
+      sticker={t("register.sticker")}
       title={
         <>
-          Boshlaymiz
+          {t("register.title")}
           <span className="text-tomato">.</span>
         </>
       }
-      lead="Ma'lumotlaringizni kiriting. Emailingizga 6 xonali tasdiqlash kodi yuboramiz."
+      lead={t("register.lead")}
       footer={
         <p>
-          Hisobingiz bormi? <TextLink href={ROUTES.login}>Kiring</TextLink>
+          {t("register.hasAccount")} <TextLink href={ROUTES.login}>{t("register.logIn")}</TextLink>
         </p>
       }
     >
       <form onSubmit={onSubmitForm} noValidate className="space-y-6">
         <FormAlert>{formError}</FormAlert>
         <div className="grid gap-6 sm:grid-cols-2">
-          <Field label="Ism" name="firstName" autoComplete="given-name" value={values.firstName} onChange={set("firstName")} error={errors.firstName} autoFocus />
-          <Field label="Familya" name="lastName" autoComplete="family-name" value={values.lastName} onChange={set("lastName")} error={errors.lastName} />
+          <Field label={t("register.firstName")} name="firstName" autoComplete="given-name" value={values.firstName} onChange={set("firstName")} error={errors.firstName} autoFocus />
+          <Field label={t("register.lastName")} name="lastName" autoComplete="family-name" value={values.lastName} onChange={set("lastName")} error={errors.lastName} />
         </div>
         <div className="grid gap-6 sm:grid-cols-[1fr_150px]">
           <Field
-            label="Username"
+            label={t("register.username")}
             name="username"
             autoComplete="username"
             autoCapitalize="none"
@@ -206,10 +206,10 @@ export function RegisterForm() {
             value={values.username}
             onChange={set("username")}
             error={errors.username}
-            hint="Kirishda ishlatiladi. Masalan: ali.valiyev"
+            hint={t("register.usernameHint")}
           />
           <Field
-            label="Tug'ilgan yil"
+            label={t("register.birthYear")}
             name="birthYear"
             type="number"
             inputMode="numeric"
@@ -222,12 +222,12 @@ export function RegisterForm() {
             error={errors.birthYear}
           />
         </div>
-        <Field label="Email" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={values.email} onChange={set("email")} error={errors.email} />
+        <Field label={t("register.email")} name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={values.email} onChange={set("email")} error={errors.email} />
         <div>
-          <PasswordField label="Parol" name="password" autoComplete="new-password" value={values.password} onChange={set("password")} error={errors.password} />
+          <PasswordField label={t("register.password")} name="password" autoComplete="new-password" value={values.password} onChange={set("password")} error={errors.password} />
           <StrengthMeter password={values.password} />
         </div>
-        <PasswordField label="Parolni qayta kiriting" name="confirmPassword" autoComplete="new-password" value={values.confirmPassword} onChange={set("confirmPassword")} error={errors.confirmPassword} />
+        <PasswordField label={t("register.confirm")} name="confirmPassword" autoComplete="new-password" value={values.confirmPassword} onChange={set("confirmPassword")} error={errors.confirmPassword} />
         <div>
           <label className="flex cursor-pointer items-start gap-3">
             <input
@@ -243,19 +243,20 @@ export function RegisterForm() {
               className="mt-0.5 size-6 shrink-0 accent-ink"
             />
             <span className="leading-snug">
+              {t("register.consentHead") && <>{t("register.consentHead")} </>}
               <a href="/oferta" target="_blank" rel="noopener" className="font-semibold underline decoration-[2px] underline-offset-2 hover:bg-acid">
-                Ommaviy oferta
+                {t("register.offer")}
               </a>{" "}
-              va{" "}
+              {t("register.and")}{" "}
               <a href="/maxfiylik" target="_blank" rel="noopener" className="font-semibold underline decoration-[2px] underline-offset-2 hover:bg-acid">
-                maxfiylik siyosati
+                {t("register.privacy")}
               </a>{" "}
-              bilan tanishdim va shaxsiy ma&apos;lumotlarim shu shartlarda qayta ishlanishiga roziman. 18 yoshgacha bo&apos;lsam — ota-onam (qonuniy vakilim) rozi.
+              {t("register.consentTail")}
             </span>
           </label>
           <FieldError id="acceptTerms-error">{errors.acceptTerms}</FieldError>
         </div>
-        <SubmitButton pending={pending}>Kod yuborish →</SubmitButton>
+        <SubmitButton pending={pending}>{t("register.send")}</SubmitButton>
       </form>
     </AuthFrame>
   );

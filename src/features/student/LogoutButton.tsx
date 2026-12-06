@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { ROUTES } from "@/config/routes";
@@ -13,7 +14,9 @@ const btn =
  * Hisobdan chiqish: avval tasdiqlash oynasi (tasodifiy bosishdan himoya), so'ng server sessiyasi o'chiriladi.
  * Server javob bermasa foydalanuvchiga aytiladi — sessiya serverda qolib ketgan bo'lishi mumkin (SEC-13).
  */
-export function LogoutButton({ className, label = "Chiqish" }: { className?: string; label?: string }) {
+export function LogoutButton({ className, label }: { className?: string; label?: string }) {
+  const t = useTranslations("logout");
+  const tc = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,13 +36,13 @@ export function LogoutButton({ className, label = "Chiqish" }: { className?: str
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={cn(btn, "bg-white hover:bg-acid", className)}>
-        {label}
+        {label ?? t("label")}
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} labelledBy="logout-title" busy={pending}>
         <h2 id="logout-title" className="display-cond text-3xl">
-          Hisobdan chiqasizmi?
+          {t("title")}
         </h2>
-        <p className="mt-3">Keyingi safar kirish uchun username/email va parol kerak bo&apos;ladi.</p>
+        <p className="mt-3">{t("text")}</p>
         {error && (
           <p role="alert" className="mt-3 border-l-[6px] border-tomato pl-3 font-semibold">
             {error}
@@ -47,10 +50,10 @@ export function LogoutButton({ className, label = "Chiqish" }: { className?: str
         )}
         <div className="mt-6 flex flex-wrap gap-3">
           <button type="button" onClick={logout} disabled={pending} className={cn(btn, "bg-tomato")}>
-            {pending ? "Chiqilmoqda..." : "Ha, chiqish"}
+            {pending ? t("pending") : t("yes")}
           </button>
           <button type="button" onClick={() => setOpen(false)} disabled={pending} className={cn(btn, "bg-white")} autoFocus>
-            Bekor qilish
+            {tc("cancel")}
           </button>
         </div>
       </Dialog>

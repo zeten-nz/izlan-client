@@ -31,4 +31,5 @@ export const SECTIONS = {
   faq: "savollar",
 } as const;
 
-export const sectionHref = (id: (typeof SECTIONS)[keyof typeof SECTIONS]) => `/#${id}`;
+/** UI_V2: landing bo'limlari /haqida da (Qism 7.4); aks holda "/" da. */
+export const sectionHref = (id: (typeof SECTIONS)[keyof typeof SECTIONS]) => `${process.env.NEXT_PUBLIC_UI_V2 === "1" ? "/haqida" : "/"}#${id}`;

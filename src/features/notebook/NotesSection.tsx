@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiPost, apiSend, type FieldErrors } from "@/lib/api";
@@ -25,6 +26,7 @@ function NoteForm({
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
+  const t = useTranslations("notebook");
 
   const submit = async () => {
     setBusy(true);
@@ -48,12 +50,12 @@ function NoteForm({
         void submit();
       }}
       className="space-y-4 border-[3px] border-ink bg-paper p-4 shadow-[6px_6px_0_0_var(--color-ink)] sm:p-5"
-      aria-label={initial ? "Eslatmani tahrirlash" : "Yangi eslatma"}
+      aria-label={initial ? t("notes.editAria") : t("notes.newAria")}
     >
-      <Field label="Sarlavha (ixtiyoriy)" error={errors.title}>
+      <Field label={t("notes.titleOpt")} error={errors.title}>
         <input value={title} onChange={(e) => setTitle(e.target.value)} className={inputCls} maxLength={120} />
       </Field>
-      <Field label="Matn *" error={errors.body}>
+      <Field label={t("notes.body")} error={errors.body}>
         <textarea value={body} onChange={(e) => setBody(e.target.value)} className={inputCls} rows={6} maxLength={5000} autoFocus required />
       </Field>
       {!initial ? <SourcePicker options={options} directionId={dir} topicId={topic} onDirection={setDir} onTopic={setTopic} /> : null}
@@ -64,10 +66,10 @@ function NoteForm({
       ) : null}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={busy || !body.trim()} className={primaryBtn}>
-          {busy ? "Saqlanmoqda…" : "Saqlash"}
+          {busy ? t("saving") : t("save")}
         </button>
         <button type="button" onClick={onCancel} className={smallBtn}>
-          Bekor qilish
+          {t("cancel")}
         </button>
       </div>
     </form>
@@ -89,6 +91,7 @@ export function NotesSection({ options }: { options: FilterOptions }) {
   const dq = useDebounced(q);
   const list = usePagedList<NoteItem>("/notebook/notes", { q: dq.trim() || undefined, directionId: directionId || undefined, topicId: topicId || undefined, sort });
   const filtered = !!(dq.trim() || directionId || topicId);
+  const t = useTranslations("notebook");
 
   const remove = async (id: string) => {
     setBusyId(id);
@@ -97,13 +100,13 @@ export function NotesSection({ options }: { options: FilterOptions }) {
     setBusyId(null);
     if (r.ok) {
       list.remove(id);
-      setNotice("Eslatma o'chirildi");
+      setNotice(t("notes.removed"));
       router.refresh();
     } else setDelError(r.message);
   };
 
   return (
-    <section aria-label="Eslatmalar" className="space-y-4">
+    <section aria-label={t("sec.eslatma")} className="space-y-4">
       <Toolbar
         options={options}
         directionId={directionId}
@@ -112,11 +115,11 @@ export function NotesSection({ options }: { options: FilterOptions }) {
         onTopic={setTopicId}
         sort={sort}
         onSort={setSort}
-        search={{ value: q, onChange: setQ, placeholder: "Sarlavha yoki matn bo'yicha qidirish" }}
+        search={{ value: q, onChange: setQ, placeholder: t("notes.searchPh") }}
         extra={
           !adding ? (
             <button type="button" onClick={() => setAdding(true)} className={primaryBtn}>
-              + Eslatma yozish
+              {t("notes.write")}
             </button>
           ) : null
         }
@@ -134,7 +137,7 @@ export function NotesSection({ options }: { options: FilterOptions }) {
           onCancel={() => setAdding(false)}
           onSaved={() => {
             setAdding(false);
-            setNotice("Eslatma saqlandi ✓");
+            setNotice(t("notes.saved"));
             void list.reload();
             router.refresh();
           }}
@@ -145,19 +148,19 @@ export function NotesSection({ options }: { options: FilterOptions }) {
 
       {list.status === "ready" && list.items.length === 0 ? (
         filtered ? (
-          <EmptyState title="Hech narsa topilmadi">Qidiruv yoki filtrni o&apos;zgartirib ko&apos;ring.</EmptyState>
+          <EmptyState title={t("nothing")}>{t("changeFilter")}</EmptyState>
         ) : (
           <EmptyState
-            title="Eslatmalar hozircha yo'q"
+            title={t("notes.empty")}
             action={
               !adding ? (
                 <button type="button" onClick={() => setAdding(true)} className={primaryBtn}>
-                  + Birinchi eslatmani yozish
+                  {t("notes.writeFirst")}
                 </button>
               ) : null
             }
           >
-            O&apos;zingiz tushungan qoidalar va fikrlarni shu yerda yozib boring. Dars ichida ham «Eslatma» tugmasi bor.
+            {t("notes.emptyText")}
           </EmptyState>
         )
       ) : null}
@@ -174,7 +177,7 @@ export function NotesSection({ options }: { options: FilterOptions }) {
                   onSaved={(next) => {
                     list.patch(n.id, next);
                     setEditing(null);
-                    setNotice("O'zgarishlar saqlandi ✓");
+                    setNotice(t("changesSaved"));
                   }}
                 />
               ) : (
@@ -182,21 +185,21 @@ export function NotesSection({ options }: { options: FilterOptions }) {
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="display-cond text-xl leading-tight sm:text-2xl">{n.title || n.body.split("\n")[0].slice(0, 60)}</h3>
                     <span className="label shrink-0 text-[10px]">
-                      {n.updatedAt !== n.createdAt ? `Yangilangan ${fmtDate(n.updatedAt)}` : fmtDate(n.createdAt)}
+                      {n.updatedAt !== n.createdAt ? t("notes.updated", { date: fmtDate(n.updatedAt) }) : fmtDate(n.createdAt)}
                     </span>
                   </div>
                   <p className={`mt-2 whitespace-pre-wrap text-[17px] leading-snug ${open === n.id ? "" : "line-clamp-4"}`}>{n.body}</p>
                   {n.body.length > 220 || n.body.split("\n").length > 4 ? (
                     <button type="button" onClick={() => setOpen(open === n.id ? null : n.id)} className="mt-1 text-sm font-bold underline" aria-expanded={open === n.id}>
-                      {open === n.id ? "Yig'ish" : "To'liq o'qish"}
+                      {open === n.id ? t("notes.collapse") : t("notes.readAll")}
                     </button>
                   ) : null}
                   <SourceLine source={n.source} />
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <button type="button" onClick={() => setEditing(n.id)} className={smallBtn}>
-                      Tahrirlash
+                      {t("edit")}
                     </button>
-                    <ConfirmDelete what="Eslatma" busy={busyId === n.id} onConfirm={() => void remove(n.id)} />
+                    <ConfirmDelete what={t("notes.what")} busy={busyId === n.id} onConfirm={() => void remove(n.id)} />
                   </div>
                 </article>
               )}

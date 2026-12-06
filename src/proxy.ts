@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { UI_V2 } from "@/config/flags";
 import { ROUTES } from "@/config/routes";
 import { getGrammar } from "@/lib/grammar/data";
 import { decideGrammarRoute } from "@/lib/grammar/routing";
@@ -13,7 +14,23 @@ const COOKIE = process.env.SESSION_COOKIE_NAME ?? "izlan_session";
  * - noma'lum til/slug → haqiqiy 404 (qobiqsiz statik sahifa).
  * Cookie'ning haqiqiyligi bu yerda emas, layout'dagi requireUser() da tekshiriladi.
  */
+/**
+ * Mehmon sahifalari (UI_V2, Qism 7): kirmaganga ochiq; sessiya cookie'si bor bo'lsa — kirgan foydalanuvchining
+ * shu bo'limiga (Asosiy → /student va h.k.). Cookie eskirgan bo'lsa /student layout'i /login ga yuboradi.
+ */
+const GUEST_TO_APP: Record<string, string> = {
+  "/": ROUTES.student,
+  "/kurslar": `${ROUTES.student}/directions`,
+  "/daraja-testi": `${ROUTES.student}/directions`,
+  "/reyting": `${ROUTES.student}/compete/reyting`,
+};
+
 export async function proxy(request: NextRequest) {
+  const guestTarget = GUEST_TO_APP[request.nextUrl.pathname];
+  if (guestTarget !== undefined) {
+    if (UI_V2 && request.cookies.get(COOKIE)?.value) return NextResponse.redirect(new URL(guestTarget, request.url));
+    return NextResponse.next();
+  }
   if (!request.cookies.get(COOKIE)?.value) {
     return NextResponse.redirect(new URL(ROUTES.login, request.url));
   }
@@ -41,6 +58,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
+    "/kurslar",
+    "/daraja-testi",
+    "/reyting",
     "/grammar",
     "/grammar/:path*",
     "/student",

@@ -13,3 +13,12 @@ Barcha rasmlar CC0 / Public Domain (Openverse orqali topilgan), `public/images` 
 | study-desk.webp | Working Laptop | Startup Stock Photos | CC0 | https://stocksnap.io/photo/working-laptop-7FQSNWO04W |
 | study-hand.webp | Office Work | energepic.com | CC0 | https://stocksnap.io/photo/office-work-42H3JH8QI5 |
 | study-orange.webp | Macbook Laptop | Negative Space | CC0 | https://stocksnap.io/photo/macbook-laptop-7ULJ7GRFDB |
+
+## Izlan 2.0 (Qism 9)
+
+| Fayl / komponent | Nima | Muallif | Litsenziya |
+| --- | --- | --- | --- |
+| `src/components/illustrations/Spot.tsx` | 11 ta tekis illyustratsiya (premium, compete, contest, grammar, rewards, teachers, test, search, board-empty, soon, notebook) | Izlan jamoasi (kodda chizilgan, 2026-12) | Izlan mulki — tashqi manba yo'q |
+| `src/components/icons/Icon.tsx` | UI ikonlari | lucide-react | ISC |
+
+Maskot va sahna illyustratsiyalari (Qism 9.2) illyustratordan kelgach shu yerga qo'shiladi; shartnomada mualliflik huquqi Izlan'ga o'tishi yozilsin.

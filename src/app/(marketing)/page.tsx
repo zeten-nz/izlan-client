@@ -1,3 +1,7 @@
+import { Suspense } from "react";
+import { UI_V2 } from "@/config/flags";
+import { GuestHome } from "@/features/guest/GuestPages";
+import { GuestHomeSkeleton } from "@/features/guest/GuestSkeleton";
 import { ScrollToTop } from "@/features/landing/ScrollToTop";
 import { Contrast } from "@/features/landing/sections/Contrast";
 import { Faq } from "@/features/landing/sections/Faq";
@@ -10,6 +14,13 @@ import { Prices } from "@/features/landing/sections/Prices";
 import { Rewards } from "@/features/landing/sections/Rewards";
 
 export default function LandingPage() {
+  if (UI_V2) {
+    return (
+      <Suspense fallback={<GuestHomeSkeleton />}>
+        <GuestHome />
+      </Suspense>
+    );
+  }
   return (
     <>
       <ScrollToTop />

@@ -27,7 +27,7 @@ export function CopyUsername({ username, className }: { username: string; classN
       title="Nusxalash"
       aria-label={`@${username} — nusxalash`}
       className={cn(
-        "group inline-flex items-center gap-1.5 border-2 border-transparent px-1 py-0.5 font-mono text-sm text-ink/70 transition hover:border-ink hover:bg-acid hover:text-ink focus-visible:outline-[3px] focus-visible:outline-cobalt",
+        "tap group relative inline-flex items-center gap-1.5 border-2 border-transparent px-1 py-0.5 font-mono text-sm text-ink/70 transition hover:border-ink hover:bg-acid hover:text-ink focus-visible:outline-[3px] focus-visible:outline-cobalt",
         copied && "border-ink bg-acid text-ink",
         className,
       )}

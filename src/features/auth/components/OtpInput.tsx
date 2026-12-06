@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRef, type ClipboardEvent, type KeyboardEvent } from "react";
 import { cn } from "@/lib/cn";
 
@@ -17,6 +18,7 @@ type Props = {
 /** 6 xonali raqamli kod. Qo'yish (paste), orqaga o'chirish va email'dan avtomatik to'ldirishni qo'llaydi. */
 export function OtpInput({ value, onChange, onComplete, error, disabled, autoFocus }: Props) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
+  const t = useTranslations("auth.field");
   const digits = Array.from({ length: LEN }, (_, i) => value[i] ?? "");
 
   const commit = (next: string) => {
@@ -52,7 +54,7 @@ export function OtpInput({ value, onChange, onComplete, error, disabled, autoFoc
   };
 
   return (
-    <div className="grid grid-cols-6 gap-2 sm:gap-3" role="group" aria-label="6 xonali tasdiqlash kodi">
+    <div className="grid grid-cols-6 gap-2 sm:gap-3" role="group" aria-label={t("otpGroup")}>
       {digits.map((d, i) => (
         <input
           key={i}
@@ -66,7 +68,7 @@ export function OtpInput({ value, onChange, onComplete, error, disabled, autoFoc
           autoComplete={i === 0 ? "one-time-code" : "off"}
           autoFocus={autoFocus && i === 0}
           disabled={disabled}
-          aria-label={`${i + 1}-raqam`}
+          aria-label={t("otpDigit", { n: i + 1 })}
           aria-invalid={error || undefined}
           onChange={(e) => setAt(i, e.target.value)}
           onKeyDown={(e) => onKeyDown(i, e)}

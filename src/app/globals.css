@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+/* Maksimalizm terisi (docs/maksimalizm): <html data-theme="max"> ostida — `max:border-[3px]` kabi. */
+@custom-variant max (&:where([data-theme="max"], [data-theme="max"] *));
+
+/* Qism 10.4: ko'rinishi kichik (36px), lekin bosiladigan maydoni ≥ 44×44 element. Egasida relative/absolute bo'lishi kerak. */
+@utility tap {
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+/* Izlan 2.0 tokenlari (avtomatik: src/design/tokens.json → npm run tokens:build) */
+@import "../design/tokens.css";
+
 /* ───────────── Dizayn tokenlari ─────────────
    Brutalizm (qalin chiziq, qattiq soya, xom grid) + Maksimalizm (ko‘p rang,
    katta tipografika, stikerlar, qatlamlar). Rang va shrift shu yerda o‘zgaradi. */
@@ -17,6 +35,9 @@
   --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
   --font-mono: var(--font-space-mono), ui-monospace, monospace;
   --font-serif: var(--font-instrument-serif), Georgia, serif;
+  /* Maksimalizm terisi (M0.4): Exo 2 + IBM Plex Mono — kirill va o'zbek kirili to'liq; @font-face — assets/fonts/max.css */
+  --font-max-display: "Exo 2 Variable", "Onest Variable", system-ui, sans-serif;
+  --font-max-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --shadow-hard: 6px 6px 0 0 var(--color-ink);
   --shadow-hard-sm: 3px 3px 0 0 var(--color-ink);
@@ -179,11 +200,13 @@ html[data-preloaded="1"] .preloader { display: none; }
 /* ───────────── Grammatika: kirill va yapon yozuvi ─────────────
    Qo'shimcha shrift fayli YUKLANMAYDI (global bundle kattalashmaydi, CLS yo'q): faqat `lang` atributli
    elementlarga tizim shriftlari beriladi. Lotin glifi uchun Izlan shrifti birinchi turadi, yetishmagan
-   glif (kirill/kana/kanji) keyingi fallback'dan olinadi. */
-:lang(ru) {
+   glif (kirill/kana/kanji) keyingi fallback'dan olinadi.
+   Faqat atributning o'zi bor elementlar (:lang emas): Qism 8 dan <html lang="ru"> butun sahifani ruscha qiladi,
+   :lang(ru) esa shunda butun interfeys shriftini almashtirib yuborardi. */
+[lang="ru"]:where(:not(html)) {
   font-family: var(--font-sans), "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", "DejaVu Sans", sans-serif;
 }
-:lang(ja) {
+[lang="ja"]:where(:not(html)) {
   font-family: var(--font-sans), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic",
     "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
   line-height: 1.9; /* furigana (rt) qator oralig'iga sig'ishi uchun */
@@ -200,4 +223,138 @@ rt {
 [data-furigana="off"] rt,
 [data-furigana="off"] rp {
   display: none;
+}
+
+/* ───────────── Izlan 2.0 qobig'i ─────────────
+   Yangi sahifalar `.v2-root` ichida: oq/och fon, Onest, qog'oz shovqini va brutalist fokus o'chadi.
+   Eski sahifalarga ta'sir qilmaydi (body:has — faqat .v2-root bor sahifada). */
+/* Onest kirillni o'zi qo'llaydi — 2.0 qobig'ida ruscha bo'laklar (til tanlagich va h.k.) shriftni almashtirmaydi. */
+body:has(.v2-root) [lang="ru"] {
+  font-family: inherit;
+}
+body:has(.v2-root) {
+  background: var(--color-canvas);
+  color: var(--color-fg);
+  font-family: var(--font-v2);
+  font-size: 16px;
+  line-height: 1.5;
+}
+html:has(.v2-root) { background: var(--color-canvas); }
+body:has(.v2-root)::after { display: none; }
+.v2-root ::selection { background: var(--color-brand-200); color: var(--color-fg); }
+/* Maksimalizm terisi (docs/maksimalizm/02-M1): sarlavhalar Exo 2, fokus — qalin cobalt, tanlash — acid */
+[data-theme="max"] .v2-root :where(h1, h2, .text-display, .text-h1, .text-h2) {
+  font-family: var(--font-max-display);
+  letter-spacing: -0.01em;
+}
+[data-theme="max"] .v2-root ::selection { background: var(--color-brand-300); color: var(--color-fg); }
+[data-theme="max"] .v2-root :focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 0;
+}
+/* M2: ikonkalar Maksimalizm "ovozida" — qalinroq chiziq, kvadrat uchlar, o'tkir burchak (CSS atributdan ustun) */
+[data-theme="max"] svg.lucide {
+  stroke-width: 2.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+/* M4: Maksimalizmda radius 0 hamma joyda (sahifalardagi qo'lda yozilgan rounded-[..]/rounded-full ham).
+   Qatlamsiz qoida — Tailwind utilities qatlamidan ustun. Istisno: data-round (avatar). */
+[data-theme="max"] .v2-root :where([class*="rounded-["], .rounded-full, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl):not([data-round]) {
+  border-radius: 0;
+}
+/* M4: sahifalardagi karta/blok (rounded-card) — Maksimalizmda 3px ink ramka + qattiq soya.
+   Punktir (qo'shish) kartalari, skeleton va data-flat istisno. */
+[data-theme="max"] .v2-root :where(.rounded-card):not(.border-dashed, .animate-pulse, [data-flat]) {
+  border: 3px solid var(--color-fg);
+  box-shadow: var(--shadow-card);
+}
+[data-theme="max"] .v2-root :where(.rounded-card) :where(.rounded-card):not(.border-dashed, .animate-pulse, [data-flat]) {
+  border-width: 2px;
+  box-shadow: none;
+}
+/* Sahifa "qahramon" bloklari: Standart'da hech narsa qilmaydi */
+[data-theme="max"] .max-box {
+  border: 3px solid var(--color-fg);
+  box-shadow: var(--shadow-card);
+}
+[data-theme="max"] .max-box-thin {
+  border: 2px solid var(--color-fg);
+}
+/* M7.1: Maksimalizm harakati — tez (120ms) va ozgina "sakrovchi"; reduced-motion umumiy qoidasi baribir o'chiradi */
+[data-theme="max"] .v2-root :where([class*="transition"]) {
+  transition-duration: 120ms;
+  transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+/* M7.3: illyustratsiyalar Maksimalizmda — pufak va yer soyasi yo'q, qalin ink kontur + qattiq soya */
+[data-theme="max"] [data-spot-bubble],
+[data-theme="max"] [data-spot-ground] { display: none; }
+[data-theme="max"] [data-spot-art] {
+  filter: drop-shadow(2px 0 0 var(--color-fg)) drop-shadow(-2px 0 0 var(--color-fg)) drop-shadow(0 2px 0 var(--color-fg)) drop-shadow(0 -2px 0 var(--color-fg)) drop-shadow(4px 4px 0 var(--color-fg));
+}
+/* M7.2: mikro-interaksiyalar — "+XP" stiker sakrashi va xato silkinishi (sinf orqali chaqiriladi) */
+@keyframes max-pop { 0% { transform: scale(0.6) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.12) rotate(3deg); opacity: 1; } 100% { transform: none; } }
+@keyframes max-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+[data-theme="max"] .max-pop { animation: max-pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+[data-theme="max"] .max-shake { animation: max-shake 240ms steps(4) 1; }
+/* ───────────── M5: eski (brutalist) sahifalar uchun mavzu ko'prigi ─────────────
+   Daftar, Jarayon, Mukofotlar, Grammatika, Sinflarim/Savollarim, dars pleeri hali eski sinflarda (border-[3px] border-ink,
+   qattiq soya, display-cond, label). Ular Maksimalizmda o'z-o'zidan mos; Standart'da esa shu qoidalar ularni sokin
+   uslubga o'giradi — komponent kodi o'zgarmaydi. Faqat .v2-root ichida (eski build/landing'ga ta'sir yo'q).
+   Qatlamsiz + [data-theme] → Tailwind utilities va eski .display/.label sinflaridan ustun. */
+[data-theme="std"] .v2-root :where(.display, .display-cond, .font-display) {
+  font-family: var(--font-v2);
+  font-variation-settings: normal;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-transform: none;
+}
+[data-theme="std"] .v2-root :where(.label) {
+  font-family: var(--font-v2);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Ramka qalinligi saqlanadi (o'lcham, ≥ 44px bosish maydoni o'zgarmasin) — ko'rinadigan chiziq 1px, qolgani shaffof */
+[data-theme="std"] .v2-root :where(.border-\[3px\], .bordered) {
+  border-color: transparent;
+  border-radius: 14px;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+[data-theme="std"] .v2-root :where(.border-ink, .bordered) { border-color: var(--color-line); }
+/* Shrift almashgach balandlik kichrayadi (mono 12px → Onest 13px) — ramkali tugma/havolalar ≥ 44px qoladi */
+[data-theme="std"] .v2-root :where(a, button):where(.label, .border-\[3px\]):not(.sr-only) { min-height: 44px; }
+[data-theme="std"] .v2-root :where(.border-ink\/60, .border-ink\/40) { border-color: var(--color-line-strong); }
+[data-theme="std"] .v2-root :where([class*="var(--color-ink)]"], [class*="var(--color-acid)]"], .shadow-hard, .shadow-hard-sm, .shadow-hard-lg) {
+  box-shadow: var(--shadow-card);
+}
+[data-theme="std"] .v2-root :where(.border-\[3px\], .bordered):where([class*="var(--color-ink)]"], [class*="var(--color-acid)]"], .shadow-hard, .shadow-hard-sm, .shadow-hard-lg) {
+  box-shadow: inset 0 0 0 1px var(--color-line), var(--shadow-card);
+}
+[data-theme="std"] .v2-root :where(.bg-paper, .bg-paper-2) { background-color: var(--color-surface-2); }
+[data-theme="std"] .v2-root :where(.bg-ink) { background-color: var(--color-fg); }
+[data-theme="std"] .v2-root :where(.bg-grid, .bg-dots) { background-image: none; }
+[data-theme="std"] .v2-root :where([class*="rotate-"]):not(svg, svg *, .animate-spin) { rotate: none; }
+/* Maksimalizm: eski Archivo/Space Mono faqat lotin — kirill (ru, ўзбекча) uchun Exo 2 / IBM Plex Mono */
+[data-theme="max"] .v2-root :where(.display, .display-cond, .font-display) {
+  font-family: var(--font-max-display);
+  font-variation-settings: normal;
+}
+[data-theme="max"] .v2-root :where(.label, .font-mono) { font-family: var(--font-max-mono); }
+/* Mono CAPS yorliq (Maksimalizm): "1-QADAM", "YANGI" */
+@utility max-label {
+  font-family: var(--font-max-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.v2-root :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
 }

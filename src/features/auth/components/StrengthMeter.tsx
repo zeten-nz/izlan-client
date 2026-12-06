@@ -1,4 +1,5 @@
-import { PASSWORD_RULES, STRENGTH_LEVELS, passwordStrength } from "@/lib/password";
+import { useTranslations } from "next-intl";
+import { PASSWORD_RULES, passwordStrength } from "@/lib/password";
 import { cn } from "@/lib/cn";
 
 const BAR_TONES = ["bg-tomato", "bg-tomato", "bg-bubble", "bg-sky", "bg-acid"] as const;
@@ -6,6 +7,7 @@ const BAR_TONES = ["bg-tomato", "bg-tomato", "bg-bubble", "bg-sky", "bg-acid"] a
 /** Parol mustahkamligi: 5 bo'lakli chiziq + talablar ro'yxati. */
 export function StrengthMeter({ password }: { password: string }) {
   const level = passwordStrength(password);
+  const t = useTranslations("auth.field");
   const filled = password ? level + 1 : 0;
   return (
     <div className="mt-3" aria-live="polite">
@@ -18,7 +20,7 @@ export function StrengthMeter({ password }: { password: string }) {
             />
           ))}
         </div>
-        <span className="label w-[92px] shrink-0 text-right">{password ? STRENGTH_LEVELS[level] : "Parol yo'q"}</span>
+        <span className="label min-w-[92px] shrink-0 whitespace-nowrap text-right">{password ? t(`levels.l${level as 0 | 1 | 2 | 3 | 4}`) : t("noPassword")}</span>
       </div>
       <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5">
         {PASSWORD_RULES.map((r) => {
@@ -32,8 +34,8 @@ export function StrengthMeter({ password }: { password: string }) {
                 {ok ? "✓" : ""}
               </span>
               <span>
-                {r.label}
-                <span className="sr-only">{ok ? " — bajarilgan" : " — bajarilmagan"}</span>
+                {t(`rules.${r.id}`)}
+                <span className="sr-only">{ok ? t("done") : t("notDone")}</span>
               </span>
             </li>
           );
