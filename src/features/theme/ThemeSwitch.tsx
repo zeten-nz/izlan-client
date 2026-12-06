@@ -1,20 +1,31 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { UI_V2 } from "@/config/flags";
 import { cn } from "@/lib/cn";
+import { UI_COOKIE, type UiTheme } from "./ui-theme";
 
 /**
- * Dizayn tanlash: "Standart" (Izlan 2.0, UI_V2=1 build) va "Maksimalizm" (avvalgi brutalist, UI_V2=0 build).
- * Ikkala ko'rinish — bitta branch'ning ikki build'i, alohida jarayonlarda. Nginx `izlan_ui` cookie'siga qarab
- * so'rovni kerakli jarayonga yuboradi (`max` → maksimalizm, boshqa har qanday qiymat → standart).
- * Shuning uchun tanlovdan keyin sahifa to'liq qayta yuklanadi (boshqa build'ning JS/CSS'i kerak).
- * Lokal dev'da nginx yo'q — cookie yoziladi, lekin ko'rinish NEXT_PUBLIC_UI_V2 bo'yicha qoladi.
+ * Dizayn tanlash: "Standart" (Izlan 2.0) va "Maksimalizm". Mavzu mexanizmi — ./ui-theme.ts (docs/maksimalizm/01-M0).
+ * O'tish davri: nginx `izlan_ui=max` ni eski build'ga (UI_V2=0) yuboradi, shuning uchun tanlovdan keyin sahifa qayta yuklanadi.
+ * Lokal dev'da (nginx yo'q) "max" — yangi Maksimalizm terisi.
  */
-export const UI_COOKIE = "izlan_ui";
-type Ui = "std" | "max";
-const CURRENT: Ui = UI_V2 ? "std" : "max";
+type Ui = UiTheme;
+
+/** Joriy mavzu: eski build (UI_V2=0) — har doim "max"; yangi build — `<html data-theme>` (boot skript qo'ygan). */
+function subscribe(cb: () => void) {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => mo.disconnect();
+}
+export function useUiTheme(): Ui {
+  return useSyncExternalStore(
+    subscribe,
+    () => (UI_V2 ? (document.documentElement.dataset.theme === "max" ? "max" : "std") : "max"),
+    () => (UI_V2 ? "std" : "max"),
+  );
+}
 
 function saveUi(v: Ui) {
   document.cookie = `${UI_COOKIE}=${v}; path=/; max-age=31536000; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
@@ -24,14 +35,16 @@ type Variant = "default" | "compact" | "classic" | "classic-dark";
 
 export function ThemeSwitch({ className, variant = "default" }: { className?: string; variant?: Variant }) {
   const t = useTranslations("uiTheme");
+  const current = useUiTheme();
   const [pending, setPending] = useState<Ui | null>(null);
   const classic = variant === "classic" || variant === "classic-dark";
   const dark = variant === "classic-dark";
 
   function choose(v: Ui) {
-    if (v === CURRENT || pending) return;
+    if (v === current || pending) return;
     saveUi(v);
     setPending(v);
+    // M8.4 gacha qayta yuklash shart: server'da "max" hali eski build'ga yo'naltiriladi (nginx)
     location.reload();
   }
 
@@ -51,7 +64,7 @@ export function ThemeSwitch({ className, variant = "default" }: { className?: st
       </p>
       <div role="radiogroup" aria-label={t("title")} className={cn("grid grid-cols-2 gap-2", pending && "opacity-60")}>
         {opts.map((o) => {
-          const on = o.id === CURRENT;
+          const on = o.id === current;
           return (
             <button
               key={o.id}

@@ -34,6 +34,7 @@ import {
   Toaster,
 } from "@/components/ui-v2";
 import tokens from "@/design/tokens.json";
+import { ThemeSwitch, useUiTheme } from "@/features/theme/ThemeSwitch";
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -55,6 +56,7 @@ export function Gallery() {
   const [dir, setDir] = useState("en");
   const [chip, setChip] = useState("all");
   const [xp, setXp] = useState(0);
+  const theme = useUiTheme();
 
   return (
     <div className="v2-root min-h-dvh bg-canvas font-v2 text-fg">
@@ -73,6 +75,16 @@ export function Gallery() {
       </header>
 
       <motion.main variants={stagger} initial="hidden" animate="show" className="mx-auto max-w-3xl space-y-10 px-4 py-6 pb-24">
+        <Block title="Dizayn mavzusi (Maksimalizm M0)">
+          <p className="mb-3 text-small text-fg-muted" data-testid="ui-theme">
+            Joriy: <b>{theme}</b> · <code>{"<html data-theme>"}</code> · tez havola: <code>?ui=max</code> / <code>?ui=std</code>
+          </p>
+          <div className="mb-3 rounded-[12px] bg-surface p-3 ring-1 ring-line max:rounded-none max:border-[3px] max:border-fg max:shadow-[5px_5px_0_0_var(--color-fg)] max:ring-0">
+            `max:` varianti namunasi — Maksimalizmda qalin chegara va qattiq soya.
+          </div>
+          <ThemeSwitch className="max-w-sm" />
+        </Block>
+
         <Block title="Illyustratsiyalar (Qism 9.1, vaqtinchalik)">
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4" data-testid="spot-gallery">
             {SPOT_NAMES.map((n) => (

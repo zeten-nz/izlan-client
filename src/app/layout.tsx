@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import { Preloader, preloaderBootScript } from "@/components/loader/Preloader";
 import { UI_V2 } from "@/config/flags";
+import { uiThemeBootScript } from "@/features/theme/ui-theme";
 import { SITE } from "@/config/site";
 import { IntlRoot } from "@/i18n/IntlRoot";
 import { fontVariables } from "@/lib/fonts";
@@ -36,8 +37,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="uz" className={fontVariables} suppressHydrationWarning>
+    <html lang="uz" data-theme="std" className={fontVariables} suppressHydrationWarning>
       <head>
+        {/* Maksimalizm M0: mavzu cookie'dan, birinchi chizishdan oldin (server cookie o'qimaydi — PPR saqlanadi) */}
+        <script dangerouslySetInnerHTML={{ __html: uiThemeBootScript }} />
         {!UI_V2 && <script dangerouslySetInnerHTML={{ __html: preloaderBootScript }} />}
       </head>
       <body>

@@ -7,7 +7,7 @@
 //   node e2e/release/audit.e2e.mjs                 → hammasi
 //   node e2e/release/audit.e2e.mjs --no-shots      → faqat tekshiruvlar (surat yo'q)
 //   ONLY=student-home,login node e2e/release/audit.e2e.mjs
-// O'zgaruvchilar: BASE (http://localhost:3000), SERVER_DIR (../server), CHROME, LOCALES (uz,ru), WIDTHS (320,402,768,1440).
+// O'zgaruvchilar: BASE (http://localhost:3000), SERVER_DIR (../server), CHROME, LOCALES (uz,ru), THEMES (std; std,max — Maksimalizm terisi), WIDTHS (320,402,768,1440).
 // Vaqtinchalik o'quvchi bazada yaratiladi va oxirida o'chiriladi (email yuborilmaydi).
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -20,6 +20,7 @@ const BASE = process.env.BASE ?? "http://localhost:3000";
 const SHOTS = !process.argv.includes("--no-shots");
 const ONLY = process.env.ONLY?.split(",");
 const LOCALES = (process.env.LOCALES ?? "uz,ru").split(",");
+const THEMES = (process.env.THEMES ?? "std").split(","); // std | max (izlan_ui cookie → <html data-theme>)
 const WIDTHS = (process.env.WIDTHS ?? "320,402,768,1440").split(",").map(Number);
 const HEIGHT = { 320: 690, 402: 874, 768: 1024, 1440: 900 };
 const SERVER_DIR = path.resolve(process.env.SERVER_DIR ?? "../server");
@@ -96,7 +97,7 @@ function inspect() {
   return { small, overflowX: de.scrollWidth - window.innerWidth, lang: de.lang, title: document.title };
 }
 
-async function audit(browser, cookie, list, locale, width, out) {
+async function audit(browser, cookie, list, locale, width, out, theme = "std") {
   const pages = ONLY ? list.filter(([n]) => ONLY.includes(n)) : list;
   if (!pages.length) return;
   const mobile = width < 768;
@@ -107,7 +108,10 @@ async function audit(browser, cookie, list, locale, width, out) {
     hasTouch: mobile,
     locale: locale === "ru" ? "ru-RU" : "uz-UZ",
   });
-  const cookies = [{ name: "izlan_locale", value: locale, url: BASE }];
+  const cookies = [
+    { name: "izlan_locale", value: locale, url: BASE },
+    { name: "izlan_ui", value: theme, url: BASE },
+  ];
   if (cookie) cookies.push({ ...cookie, url: BASE });
   await ctx.addCookies(cookies);
   await ctx.addInitScript(() => {
@@ -131,14 +135,14 @@ async function audit(browser, cookie, list, locale, width, out) {
       return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map((n) => n.target.join(" ")) }));
     });
     if (SHOTS) {
-      const dir = path.join(SHOT_DIR, locale);
+      const dir = path.join(theme === "std" ? SHOT_DIR : `${SHOT_DIR}-${theme}`, locale);
       mkdirSync(dir, { recursive: true });
       await page.screenshot({ path: path.join(dir, `${name}--${width}.jpg`), type: "jpeg", quality: 72, fullPage: true });
     }
-    const row = { name, url, locale, width, status: resp?.status() ?? 0, finalUrl: page.url().replace(BASE, ""), ...info, axe, errors: [...new Set(errors)] };
+    const row = { name: theme === "std" ? name : `${theme}:${name}`, theme, url, locale, width, status: resp?.status() ?? 0, finalUrl: page.url().replace(BASE, ""), ...info, axe, errors: [...new Set(errors)] };
     out.push(row);
     const flag = [axe.length && `axe:${axe.length}`, info.small.length && `<44:${info.small.length}`, info.overflowX > 1 && `toshish:${info.overflowX}px`, row.errors.length && `xato:${row.errors.length}`].filter(Boolean).join(" ");
-    console.log(`${flag ? "!" : "✓"} ${locale} ${String(width).padStart(4)} ${name} ${flag}`);
+    console.log(`${flag ? "!" : "✓"} ${theme} ${locale} ${String(width).padStart(4)} ${name} ${flag}`);
   }
   await ctx.close();
 }
@@ -197,17 +201,19 @@ async function main() {
   const rows = [];
   const browser = await chromium.launch({ executablePath: findChrome() });
   try {
-    for (const locale of LOCALES)
-      for (const w of WIDTHS) {
-        await audit(browser, null, GUEST, locale, w, rows);
-        await audit(browser, { name, value }, STUDENT, locale, w, rows);
-      }
+    for (const theme of THEMES)
+      for (const locale of LOCALES)
+        for (const w of WIDTHS) {
+          await audit(browser, null, GUEST, locale, w, rows, theme);
+          await audit(browser, { name, value }, STUDENT, locale, w, rows, theme);
+        }
   } finally {
     await browser.close();
   }
-  writeFileSync(path.join(REPORT_DIR, "audit.json"), JSON.stringify(rows, null, 1));
-  writeFileSync(path.join(REPORT_DIR, "audit.md"), summarize(rows));
-  console.log(`\n${rows.length} o'lchov → ${path.relative(process.cwd(), REPORT_DIR)}/audit.md`);
+  const base = THEMES.join(",") === "std" ? "audit" : `audit-${THEMES.join("-")}`;
+  writeFileSync(path.join(REPORT_DIR, `${base}.json`), JSON.stringify(rows, null, 1));
+  writeFileSync(path.join(REPORT_DIR, `${base}.md`), summarize(rows));
+  console.log(`\n${rows.length} o'lchov → ${path.relative(process.cwd(), REPORT_DIR)}/${base}.md`);
 }
 
 main()

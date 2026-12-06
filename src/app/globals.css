@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Maksimalizm terisi (docs/maksimalizm): <html data-theme="max"> ostida — `max:border-[3px]` kabi. */
+@custom-variant max (&:where([data-theme="max"], [data-theme="max"] *));
+
 /* Qism 10.4: ko'rinishi kichik (36px), lekin bosiladigan maydoni ≥ 44×44 element. Egasida relative/absolute bo'lishi kerak. */
 @utility tap {
   &::after {
