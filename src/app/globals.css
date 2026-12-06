@@ -282,6 +282,22 @@ body:has(.v2-root)::after { display: none; }
 [data-theme="max"] .max-box-thin {
   border: 2px solid var(--color-fg);
 }
+/* M7.1: Maksimalizm harakati — tez (120ms) va ozgina "sakrovchi"; reduced-motion umumiy qoidasi baribir o'chiradi */
+[data-theme="max"] .v2-root :where([class*="transition"]) {
+  transition-duration: 120ms;
+  transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+/* M7.3: illyustratsiyalar Maksimalizmda — pufak va yer soyasi yo'q, qalin ink kontur + qattiq soya */
+[data-theme="max"] [data-spot-bubble],
+[data-theme="max"] [data-spot-ground] { display: none; }
+[data-theme="max"] [data-spot-art] {
+  filter: drop-shadow(2px 0 0 var(--color-fg)) drop-shadow(-2px 0 0 var(--color-fg)) drop-shadow(0 2px 0 var(--color-fg)) drop-shadow(0 -2px 0 var(--color-fg)) drop-shadow(4px 4px 0 var(--color-fg));
+}
+/* M7.2: mikro-interaksiyalar — "+XP" stiker sakrashi va xato silkinishi (sinf orqali chaqiriladi) */
+@keyframes max-pop { 0% { transform: scale(0.6) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.12) rotate(3deg); opacity: 1; } 100% { transform: none; } }
+@keyframes max-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+[data-theme="max"] .max-pop { animation: max-pop 260ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+[data-theme="max"] .max-shake { animation: max-shake 240ms steps(4) 1; }
 /* Mono CAPS yorliq (Maksimalizm): "1-QADAM", "YANGI" */
 @utility max-label {
   font-family: var(--font-max-mono);

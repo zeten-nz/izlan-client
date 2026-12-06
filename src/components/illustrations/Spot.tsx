@@ -247,9 +247,10 @@ const ART: Record<SpotName, ReactNode> = {
 export function Spot({ name, size = 128, bubble = true, className }: { name: SpotName; size?: number; bubble?: boolean; className?: string }) {
   return (
     <svg viewBox="0 0 160 160" width={size} height={size} className={cn("shrink-0", className)} aria-hidden focusable="false">
-      {bubble && <circle cx="80" cy="84" r="66" fill={P.white} fillOpacity=".6" />}
-      <ellipse cx="80" cy="140" rx="52" ry="5" fill={P.shadow} />
-      {ART[name]}
+      {bubble && <circle data-spot-bubble cx="80" cy="84" r="66" fill={P.white} fillOpacity=".6" />}
+      <ellipse data-spot-ground cx="80" cy="140" rx="52" ry="5" fill={P.shadow} />
+      {/* Maksimalizm (M7.3): globals.css — pufak/soya yo'q, rasm atrofida qalin ink kontur (stiker/kollaj uslubi) */}
+      <g data-spot-art>{ART[name]}</g>
     </svg>
   );
 }

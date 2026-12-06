@@ -16,7 +16,7 @@ const V2 = {
     " max:border-[3px] max:border-fg max:bg-surface max:shadow-[var(--max-shadow-sm)] max:ring-0 max:focus:ring-0 max:focus:bg-brand-50 max:focus:shadow-[4px_4px_0_0_var(--color-accent)]",
   inputErr: "bg-danger/5 ring-2 ring-danger max:ring-0 max:shadow-[4px_4px_0_0_var(--color-danger)]",
   label: "mb-1.5 block text-small font-semibold text-fg",
-  error: "mt-1.5 flex items-center gap-1.5 text-small font-medium text-danger-700",
+  error: "mt-1.5 flex items-center gap-1.5 text-small font-medium text-danger-700 max-shake",
   hint: "mt-1.5 text-small text-fg-muted",
 };
 

@@ -124,7 +124,7 @@ export function EmptyState({
   return (
     <div className={cn("flex flex-col items-center rounded-card bg-surface px-6 py-10 text-center ring-1 ring-inset ring-line max:border-[3px] max:border-fg max:shadow-card max:ring-0", className)}>
       {art ?? (
-        <span className="mb-4 inline-grid size-16 place-items-center rounded-full bg-brand-50 text-brand-700 max:-rotate-3 max:rounded-none max:border-[3px] max:border-fg max:bg-brand-300 max:text-fg max:shadow-[var(--max-shadow-sm)]">
+        <span className="max-pop mb-4 inline-grid size-16 place-items-center rounded-full bg-brand-50 text-brand-700 max:-rotate-3 max:rounded-none max:border-[3px] max:border-fg max:bg-brand-300 max:text-fg max:shadow-[var(--max-shadow-sm)]">
           <Icon name={icon} size={30} />
         </span>
       )}
