@@ -23,7 +23,7 @@ function saveUi(v: Ui) {
 type Variant = "default" | "compact" | "classic" | "classic-dark";
 
 export function ThemeSwitch({ className, variant = "default" }: { className?: string; variant?: Variant }) {
-  const t = useTranslations("ui");
+  const t = useTranslations("uiTheme");
   const [pending, setPending] = useState<Ui | null>(null);
   const classic = variant === "classic" || variant === "classic-dark";
   const dark = variant === "classic-dark";

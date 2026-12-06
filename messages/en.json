@@ -335,6 +335,11 @@
     "retakeText": "If you’ve improved, move up a level"
   },
   "ui": {
+    "locked": "Locked",
+    "currentLevel": "Current level",
+    "topics": "{n, plural, one {# topic} other {# topics}}"
+  },
+  "uiTheme": {
     "title": "Design",
     "std": "Standard",
     "stdHint": "Calm and light",

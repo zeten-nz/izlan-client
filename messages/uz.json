@@ -335,6 +335,11 @@
     "retakeText": "Bilimingiz oshgan bo‘lsa — yuqoriroq darajaga o‘ting"
   },
   "ui": {
+    "locked": "Yopiq",
+    "currentLevel": "Hozirgi daraja",
+    "topics": "{n, plural, other {# ta mavzu}}"
+  },
+  "uiTheme": {
     "title": "Dizayn",
     "std": "Standart",
     "stdHint": "Sokin, yengil",
