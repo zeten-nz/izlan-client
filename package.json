@@ -17,7 +17,7 @@
     "grammar:hash": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/grammar.mjs hash",
     "grammar:report": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/grammar.mjs report",
     "grammar:compat": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/grammar.mjs compat",
-    "lint:grammar": "eslint src/lib/grammar src/features/grammar src/features/lessons \"src/app/(shared)\" src/app/grammar-missing \"src/app/(staff)\" scripts src/proxy.ts",
+    "lint:grammar": "eslint src/lib/grammar src/features/grammar src/features/lessons \"src/app/(shared)\" src/app/not-found.tsx src/components/layout/NotFoundSwitch.tsx \"src/app/(staff)\" scripts src/proxy.ts",
     "ci:local": "npm run grammar:validate && npm run tokens:check && npm run test:grammar && npx tsc --noEmit && npm run lint:grammar && npm run build",
     "tokens:build": "node scripts/design-tokens.mjs build",
     "tokens:check": "node scripts/design-tokens.mjs check",
