@@ -5,6 +5,8 @@ let pass = 0, fail = 0;
 const ok = (n, c, x = "") => { c ? pass++ : fail++; console.log(`${c ? "PASS" : "FAIL"}  ${n} ${x}`); };
 const login = async (u) => {
   const ctx = await browser.newContext({ baseURL: BASE });
+  // Matnlar o‘zbekcha tekshiriladi: til cookie’siz brauzer tili (en-US) tanlanardi (U6 dan keyin 4 til)
+  await ctx.addCookies([{ name: "izlan_locale", value: "uz", url: BASE }]);
   const r = await ctx.request.post("/api/auth/login", { data: { identifier: u, password: process.env.E2E_PASSWORD ?? "Grm-Test-2026!", remember: false } });
   if (!r.ok()) throw new Error("login " + u + r.status());
   return ctx;

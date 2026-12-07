@@ -1,9 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui-v2";
 import { apiGetJson, apiSend } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { LoadState, smallBtn } from "@/features/notebook/ui";
+import { LoadState, smallBtn } from "@/features/staff/kit";
 import { BadgeArt } from "./badges";
 
 type Row = {
@@ -16,21 +19,19 @@ type Row = {
   rule: { metric: string; target: number; requirement: string } | null;
 };
 
-const METRIC: Record<string, string> = {
-  completedLessons: "Yakunlangan darslar",
-  completedTopics: "Yakunlangan mavzular",
-  quiz90Topics: "90%+ test natijali mavzular",
-  activeDays: "Faol kunlar (Asia/Tashkent)",
-};
+const METRICS = new Set(["completedLessons", "completedTopics", "quiz90Topics", "activeDays"]);
 
-/** Admin: achievement ro'yxati, qoidalar (faqat ko'rish) va faollik. Qoidani admin tahrirlay olmaydi. */
+/**
+ * Admin: yutuqlar (docs/ustoz-admin U5.5) — kartalar to'ri: nishon, nom, shart (faqat ko'rish), egalari, faollik.
+ * Qoidani admin tahrirlay olmaydi.
+ */
 export function AchievementsAdmin() {
+  const t = useTranslations("staff.admin.achievements");
   const [rows, setRows] = useState<Row[]>([]);
   const [version, setVersion] = useState("");
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [msg, setMsg] = useState("");
 
   function load() {
     return apiGetJson<{ ruleVersion: string; items: Row[] }>("/admin/achievements").then((r) => {
@@ -51,11 +52,12 @@ export function AchievementsAdmin() {
 
   async function toggle(r: Row) {
     setBusy(r.id);
-    setMsg("");
     const res = await apiSend("PATCH", `/admin/achievements/${r.id}`, { active: !r.active });
     setBusy(null);
-    if (res.ok) await load();
-    else setMsg(res.message);
+    if (res.ok) {
+      toast.success(r.active ? t("stopped", { name: r.name }) : t("enabled", { name: r.name }));
+      await load();
+    } else toast.error(res.message);
   }
 
   return (
@@ -70,36 +72,54 @@ export function AchievementsAdmin() {
       />
       {status === "ready" && (
         <>
-          <p className="label">Qoidalar versiyasi: {version}</p>
-          {msg && (
-            <p role="alert" className="label mt-3 border-2 border-ink bg-tomato px-2 py-1 text-paper">
-              {msg}
-            </p>
-          )}
-          <ul className="mt-4 space-y-3">
+          <p className="flex flex-wrap items-center gap-2 text-small text-fg-muted">
+            <Badge>{t("version", { v: version })}</Badge>
+            <span>
+              {t("activeOf", { a: rows.filter((r) => r.active).length, n: rows.length })}
+            </span>
+          </p>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="achievements-grid">
             {rows.map((r) => (
-              <li key={r.id} className={cn("flex flex-wrap items-center gap-4 border-[3px] border-ink p-4", r.active ? "bg-white" : "bg-paper-2")}>
-                <BadgeArt slug={r.slug} locked={!r.active} className="size-14 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="font-display text-lg font-black [overflow-wrap:anywhere]">{r.name}</p>
-                  <p className="text-sm text-ink/75 [overflow-wrap:anywhere]">{r.description}</p>
-                  {r.rule ? (
-                    <p className="label mt-1 [overflow-wrap:anywhere]">
-                      {r.rule.requirement} · {METRIC[r.rule.metric] ?? r.rule.metric} ≥ {r.rule.target}
-                    </p>
-                  ) : (
-                    <p className="label mt-1">Qoida yo&apos;q</p>
-                  )}
-                  <p className="label mt-1 text-[11px]">Egalari: {r.holders}</p>
+              <li
+                key={r.id}
+                className={cn(
+                  "flex flex-col rounded-card p-4 ring-1 ring-inset max:border-[3px] max:border-fg max:ring-0",
+                  r.active ? "bg-surface shadow-card ring-line/70" : "bg-surface-2 ring-line max:bg-surface-2",
+                )}
+              >
+                <div className="flex items-start gap-3">
+                  <BadgeArt slug={r.slug} locked={!r.active} className="size-14 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-body font-semibold [overflow-wrap:anywhere]">{r.name}</p>
+                    <Badge tone={r.active ? "success" : "neutral"} className="mt-1">
+                      {r.active ? t("active") : t("inactive")}
+                    </Badge>
+                  </div>
                 </div>
-                <button type="button" className={smallBtn} disabled={busy === r.id} onClick={() => toggle(r)} aria-pressed={r.active}>
-                  {r.active ? "Faol — to'xtatish" : "Nofaol — yoqish"}
-                </button>
+                <p className="mt-3 text-small text-fg-muted [overflow-wrap:anywhere]">{r.description}</p>
+                <p className="mt-2 text-small [overflow-wrap:anywhere]">
+                  <span className="font-semibold">{t("rule")}</span>{" "}
+                  {r.rule ? (
+                    <>
+                      {r.rule.requirement} · {METRICS.has(r.rule.metric) ? t(`metric.${r.rule.metric}`) : r.rule.metric} ≥ <span className="tabular-nums">{r.rule.target}</span>
+                    </>
+                  ) : (
+                    t("noRule")
+                  )}
+                </p>
+                <p className="mt-1 text-small text-fg-muted">
+                  {t("holders")} <span className="font-semibold tabular-nums text-fg">{r.holders}</span>
+                </p>
+                <div className="mt-auto pt-3">
+                  <button type="button" className={smallBtn} disabled={busy === r.id} onClick={() => toggle(r)}>
+                    {r.active ? t("stop") : t("enable")}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-sm text-ink/70">
-            Achievement shartlari serverda boshqariladi va bu yerda tahrirlanmaydi. To&apos;xtatilsa, yangi badge berilmaydi; olinganlari qoladi.
+          <p className="mt-4 text-small text-fg-muted">
+            {t("note")}
           </p>
         </>
       )}

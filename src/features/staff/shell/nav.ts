@@ -30,10 +30,11 @@ const TEACHER_MAIN: StaffNavItem[] = [
   { id: "grammarRules", href: `${T}/grammar`, icon: "test", match: starts(`${T}/grammar`) },
 ];
 
-/** Admin: U5 gacha bosh sahifa = "Ustoz qo'shish" (/admin). */
+/** Admin (U5): bosh sahifa — kutayotgan ishlar va raqamlar; ustozlar — alohida bo'lim. */
 const ADMIN_MAIN: StaffNavItem[] = [
-  { id: "teachers", href: A, icon: "teacher", match: (p) => p === A },
+  { id: "home", href: A, icon: "home", match: (p) => p === A },
   { id: "incomes", href: `${A}/incomes`, icon: "wallet", match: starts(`${A}/incomes`) },
+  { id: "teachers", href: `${A}/teachers`, icon: "teacher", match: starts(`${A}/teachers`) },
   { id: "catalog", href: `${A}/catalog`, icon: "tree", match: starts(`${A}/catalog`) },
   { id: "cosmetics", href: `${A}/cosmetics`, icon: "palette", match: starts(`${A}/cosmetics`) },
   { id: "achievements", href: `${A}/achievements`, icon: "medal", match: starts(`${A}/achievements`) },

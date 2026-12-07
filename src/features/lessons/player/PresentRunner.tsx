@@ -1,7 +1,9 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import { Badge } from "@/components/ui-v2";
 import { apiPost, apiSend } from "@/lib/api";
 import type { BoardStrokes } from "../board/Board";
 import type { Stroke } from "../board/geometry";
@@ -25,6 +27,7 @@ export type PresentData = {
  * doska yozuvlari har sahifa uchun serverga saqlanadi (keyingi safar shu darsni ochganda turadi).
  */
 export function PresentRunner({ data }: { data: PresentData }) {
+  const t = useTranslations("staff.editor.presentMode");
   const router = useRouter();
   const { initial, adapter } = useMemo(() => {
     const attempts: Record<string, AttemptView> = {};
@@ -55,11 +58,13 @@ export function PresentRunner({ data }: { data: PresentData }) {
   const onSaveBoard = async (pageId: string, strokes: Stroke[]) => (await apiSend("PUT", `/staff/lessons/${data.id}/board/${encodeURIComponent(pageId)}`, { strokes })).ok;
 
   const badge = (
-    <span className="label flex flex-wrap items-center gap-2">
-      <span className="border-[3px] border-ink bg-ink px-2.5 py-1.5 text-paper">Sinfda ko&apos;rsatish</span>
-      <span className="border-[3px] border-ink bg-white px-2.5 py-1.5">
-        {data.source === "published" ? (data.draftAhead ? "Nashr versiyasi · qoralamada yangi o'zgarish bor" : "Nashr versiyasi") : "Qoralama (hali nashr qilinmagan)"}
-      </span>
+    <span className="flex flex-wrap items-center gap-2">
+      <Badge tone="brand" icon="present">
+        {t("badge")}
+      </Badge>
+      <Badge tone={data.source === "published" && !data.draftAhead ? "success" : "warning"}>
+        {data.source === "published" ? (data.draftAhead ? t("pubAhead") : t("pub")) : t("draft")}
+      </Badge>
     </span>
   );
 
@@ -70,7 +75,7 @@ export function PresentRunner({ data }: { data: PresentData }) {
       backHref={`/teacher/lessons/${data.id}`}
       onBack={() => router.push(`/teacher/lessons/${data.id}`)}
       preview
-      presenter={{ notes: data.notes, board: data.board, onSaveBoard, badge, backLabel: "Muharrirga qaytish" }}
+      presenter={{ notes: data.notes, board: data.board, onSaveBoard, badge, backLabel: t("back") }}
     />
   );
 }

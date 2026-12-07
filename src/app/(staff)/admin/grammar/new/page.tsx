@@ -1,23 +1,27 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import type { LanguageCfg } from "@/features/grammar-admin/gapi";
 import { NewRuleForm } from "@/features/grammar-admin/NewRuleForm";
 import { GrammarLoading } from "@/features/grammar-admin/RulePage";
+import { PageHeader, StaffPage } from "@/features/staff/ui";
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
-export const metadata: Metadata = { title: "Admin: yangi qoida", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("staff.grammar");
+  return { title: t("admin.newMeta"), robots: { index: false } };
+}
 
 async function New() {
   await requireRole("ADMIN");
+  const t = await getTranslations("staff.grammar");
   const languages = await apiGet<LanguageCfg[]>("/staff/grammar/languages");
   return (
-    <div className="mx-auto max-w-[1000px] px-4 py-8 sm:px-8 sm:py-10">
-      <h1 className="display-cond text-[clamp(30px,5vw,52px)]">Yangi qoida</h1>
-      <div className="mt-8">
-        <NewRuleForm languages={languages} base="/admin/grammar" />
-      </div>
-    </div>
+    <StaffPage>
+      <PageHeader back={{ href: "/admin/grammar", label: t("rules") }} title={t("newRule")} description={t("newDesc")} />
+      <NewRuleForm languages={languages} base="/admin/grammar" />
+    </StaffPage>
   );
 }
 

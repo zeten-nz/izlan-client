@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -20,6 +21,8 @@ const iconBtn =
 
 /** Ustoz: bitta sinf (U3.3) — kod kartasi tepada; yorliqlar: Darslar · O'quvchilar · Sozlamalar. */
 export function TeacherClassDetailView({ data, myLessons }: { data: TeacherClassDetail; myLessons: MyLesson[] }) {
+  const t = useTranslations("staff.classes.d");
+  const tl = useTranslations("staff.classes");
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [ask, confirmDialog] = useConfirm();
@@ -29,7 +32,7 @@ export function TeacherClassDetailView({ data, myLessons }: { data: TeacherClass
     setBusy(key);
     const r = await f();
     setBusy(null);
-    if (!r.ok) toast.error(r.message ?? "Xatolik");
+    if (!r.ok) toast.error(r.message ?? t("error"));
     else {
       if (done) toast.success(done);
       router.refresh();
@@ -41,20 +44,20 @@ export function TeacherClassDetailView({ data, myLessons }: { data: TeacherClass
     <StaffPage>
       {confirmDialog}
       <PageHeader
-        back={{ href: "/teacher/classes", label: "Sinflarim" }}
+        back={{ href: "/teacher/classes", label: tl("title") }}
         title={data.name}
         meta={
           <>
             {data.room ? <Badge icon="home">{data.room}</Badge> : null}
-            <Badge icon="classes">{data.members.length} o&apos;quvchi</Badge>
-            {data.archived ? <Badge tone="warning">Arxivda</Badge> : null}
+            <Badge icon="classes">{tl("students", { n: data.members.length })}</Badge>
+            {data.archived ? <Badge tone="warning">{tl("archived")}</Badge> : null}
           </>
         }
         actions={
           <Button asChild variant={data.openQuestions ? "primary" : "secondary"}>
             <Link href={`/teacher/questions?classId=${data.id}`}>
               <Icon name="questions" size={20} />
-              Savollar{data.openQuestions ? ` · ${data.openQuestions}` : ""}
+              {t("questions")}{data.openQuestions ? ` · ${data.openQuestions}` : ""}
             </Link>
           </Button>
         }
@@ -62,30 +65,30 @@ export function TeacherClassDetailView({ data, myLessons }: { data: TeacherClass
 
       {data.archived ? (
         <p className="mb-5 rounded-[14px] bg-tint-sun px-4 py-3 text-small font-medium text-ink-sun max:rounded-none max:border-2 max:border-fg">
-          Sinf arxivlangan: yangi o&apos;quvchi qo&apos;shilmaydi va savol yuborilmaydi.
+          {t("archivedNote")}
         </p>
       ) : null}
 
       <CodeCard data={data} busy={busy} onNewCode={async () => {
-        if (await ask({ title: "Yangi kod yaratilsinmi?", text: "Eski kod bilan endi qo'shilib bo'lmaydi. Sinfdagi o'quvchilar qoladi.", confirm: "Yangi kod" }))
-          void run("code", () => apiPost(`/staff/classes/${data.id}/code`, {}), "Yangi kod yaratildi");
+        if (await ask({ title: t("newCodeAsk"), text: t("newCodeText"), confirm: t("newCodeOk") }))
+          void run("code", () => apiPost(`/staff/classes/${data.id}/code`, {}), t("newCodeDone"));
       }} />
 
       <Tabs
         className="mt-6"
-        label="Sinf bo'limlari"
+        label={t("sections")}
         items={[
           {
             value: "lessons",
-            label: `Darslar (${data.lessons.length})`,
+            label: t("tabLessons", { n: data.lessons.length }),
             content: <LessonsTab data={data} myLessons={myLessons} busy={busy} run={run} ask={ask} />,
           },
           {
             value: "members",
-            label: `O'quvchilar (${data.members.length})`,
+            label: t("tabMembers", { n: data.members.length }),
             content:
               data.members.length === 0 ? (
-                <EmptyState icon="classes" title="Hali hech kim qo'shilmagan" text="Yuqoridagi kodni o'quvchilarga bering." />
+                <EmptyState icon="classes" title={t("noMembers")} text={t("noMembersText")} />
               ) : (
                 <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card ring-1 ring-inset ring-line/70 max:divide-y-2 max:divide-fg max:border-[3px] max:border-fg max:ring-0">
                   {data.members.map((m) => (
@@ -97,24 +100,24 @@ export function TeacherClassDetailView({ data, myLessons }: { data: TeacherClass
                       </div>
                       <div className="hidden w-40 shrink-0 sm:block">
                         <p className="mb-1 text-right text-caption tabular-nums text-fg-muted">
-                          {m.completedLessons} / {publishedCount} dars
+                          {t("progress", { done: m.completedLessons, total: publishedCount })}
                         </p>
-                        <ProgressBar size="sm" value={publishedCount ? (m.completedLessons / publishedCount) * 100 : 0} label={`${m.name}: ${m.completedLessons} / ${publishedCount} dars tugatgan`} />
+                        <ProgressBar size="sm" value={publishedCount ? (m.completedLessons / publishedCount) * 100 : 0} label={t("progressAria", { name: m.name, done: m.completedLessons, total: publishedCount })} />
                       </div>
                       <span className="text-small tabular-nums text-fg-muted sm:hidden">
                         {m.completedLessons}/{publishedCount}
                       </span>
                       <ActionMenu
-                        label={`${m.name} — amallar`}
+                        label={t("memberActions", { name: m.name })}
                         items={[
                           {
-                            label: "Sinfdan chiqarish",
+                            label: t("kick"),
                             icon: "logout",
                             danger: true,
                             disabled: !!busy,
                             onSelect: async () => {
-                              if (await ask({ title: "Sinfdan chiqarilsinmi?", text: `${m.name} bu sinf darslari va savollariga kira olmay qoladi.`, confirm: "Chiqarish", danger: true }))
-                                void run("member", () => apiSend("DELETE", `/staff/classes/${data.id}/members/${m.id}`), "O'quvchi chiqarildi");
+                              if (await ask({ title: t("kickAsk"), text: t("kickText", { name: m.name }), confirm: t("kickOk"), danger: true }))
+                                void run("member", () => apiSend("DELETE", `/staff/classes/${data.id}/members/${m.id}`), t("kicked"));
                             },
                           },
                         ]}
@@ -124,7 +127,7 @@ export function TeacherClassDetailView({ data, myLessons }: { data: TeacherClass
                 </ul>
               ),
           },
-          { value: "settings", label: "Sozlamalar", content: <SettingsTab data={data} busy={busy} run={run} /> },
+          { value: "settings", label: t("tabSettings"), content: <SettingsTab data={data} busy={busy} run={run} /> },
         ]}
       />
     </StaffPage>
@@ -132,6 +135,7 @@ export function TeacherClassDetailView({ data, myLessons }: { data: TeacherClass
 }
 
 function CodeCard({ data, busy, onNewCode }: { data: TeacherClassDetail; busy: string | null; onNewCode: () => void }) {
+  const t = useTranslations("staff.classes.d");
   const [copied, setCopied] = useState(false);
   const [board, setBoard] = useState(false);
   const copyCode = async () => {
@@ -140,35 +144,35 @@ function CodeCard({ data, busy, onNewCode }: { data: TeacherClassDetail; busy: s
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast.error("Nusxalab bo'lmadi — kodni qo'lda yozing");
+      toast.error(t("copyFail"));
     }
   };
   return (
-    <Panel tone="brand" aria-label="Qo'shilish kodi">
+    <Panel tone="brand" aria-label={t("codeAria")}>
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
-          <p className="text-small font-semibold text-fg-muted max:text-fg">O&apos;quvchilar uchun kod</p>
+          <p className="text-small font-semibold text-fg-muted max:text-fg">{t("codeFor")}</p>
           <p className="mt-1 break-all font-mono text-[clamp(34px,8vw,52px)] font-black leading-none tracking-[0.15em]" data-testid="join-code">
             {data.joinCode}
           </p>
           <p className="mt-2 text-small">
-            O&apos;quvchi: <b>Izlan → Yana → Sinflarim</b> → kodni yozadi.
+            {t.rich("howJoin", { b: (c) => <b>{c}</b> })}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button variant="secondary" className="flex-1 md:flex-none" onClick={copyCode}>
             <Icon name={copied ? "check" : "copy"} size={20} />
-            {copied ? "Nusxalandi" : "Nusxalash"}
+            {copied ? t("copied") : t("copy")}
           </Button>
           <Button variant="secondary" className="flex-1 md:flex-none" onClick={() => setBoard(true)}>
             <Icon name="present" size={20} />
-            Doskaga
+            {t("toBoard")}
           </Button>
-          <ActionMenu label="Kod — boshqa amallar" items={[{ label: "Yangi kod yaratish", icon: "refresh", onSelect: onNewCode, disabled: busy === "code" }]} />
+          <ActionMenu label={t("codeMore")} items={[{ label: t("newCode"), icon: "refresh", onSelect: onNewCode, disabled: busy === "code" }]} />
         </div>
       </div>
       <Dialog open={board} onOpenChange={setBoard} title={data.name} className="max-w-[min(1100px,calc(100%-32px))] text-center">
-        <p className="text-h2 text-fg-muted">Izlan → Yana → Sinflarim → kod:</p>
+        <p className="text-h2 text-fg-muted">{t("boardHow")}</p>
         <p className="my-6 break-all font-mono text-[clamp(56px,14vw,180px)] font-black leading-none tracking-[0.15em]">{data.joinCode}</p>
       </Dialog>
     </Panel>
@@ -188,6 +192,7 @@ function LessonsTab({
   run: (key: string, f: () => Promise<Res>, done?: string) => Promise<boolean>;
   ask: ReturnType<typeof useConfirm>[0];
 }) {
+  const t = useTranslations("staff.classes.d");
   const [pick, setPick] = useState("");
   const [q, setQ] = useState("");
   const assigned = useMemo(() => new Set(data.lessons.map((l) => l.id)), [data.lessons]);
@@ -199,27 +204,27 @@ function LessonsTab({
 
   return (
     <div className="space-y-4">
-      <Panel title="Dars biriktirish">
+      <Panel title={t("assign")}>
         {myLessons.length === 0 ? (
           <p className="text-small">
-            Hali darsingiz yo&apos;q.{" "}
+            {t("noLessons")}{" "}
             <Link href="/teacher/lessons" className="font-semibold text-accent underline">
-              Dars yarating
+              {t("createLesson")}
             </Link>{" "}
-            yoki{" "}
+            {t("or")}{" "}
             <Link href="/teacher/library" className="font-semibold text-accent underline">
-              kutubxonadan nusxa oling
+              {t("copyLibrary")}
             </Link>
             .
           </p>
         ) : (
           <div className="grid gap-2 md:grid-cols-[1fr_1.6fr_auto]">
-            <SearchInput label="Darslarim ichidan qidirish" placeholder="Qidirish…" value={q} onChange={(e) => setQ(e.target.value)} />
-            <SelectField compact hideLabel label="Biriktiriladigan dars" value={pick} onChange={(e) => setPick(e.target.value)}>
-              <option value="">Dars tanlang ({candidates.length})</option>
+            <SearchInput label={t("searchMine")} placeholder={t("searchPh")} value={q} onChange={(e) => setQ(e.target.value)} />
+            <SelectField compact hideLabel label={t("toAssign")} value={pick} onChange={(e) => setPick(e.target.value)}>
+              <option value="">{t("pick", { n: candidates.length })}</option>
               {candidates.slice(0, 300).map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.title} · {l.topic.levelCode} {l.published ? "" : "(qoralama)"}
+                  {l.title} · {l.topic.levelCode} {l.published ? "" : t("draftMark")}
                 </option>
               ))}
             </SelectField>
@@ -230,18 +235,18 @@ function LessonsTab({
               disabled={!pick}
               loading={busy === "add"}
               onClick={async () => {
-                if (await run("add", () => apiPost(`/staff/classes/${data.id}/lessons`, { lessonId: pick }), "Dars biriktirildi")) setPick("");
+                if (await run("add", () => apiPost(`/staff/classes/${data.id}/lessons`, { lessonId: pick }), t("assigned"))) setPick("");
               }}
             >
-              Biriktirish
+              {t("assignBtn")}
             </Button>
           </div>
         )}
-        <p className="mt-2 text-caption text-fg-muted">Qoralama dars o&apos;quvchilarga nashr qilingandan keyin ko&apos;rinadi.</p>
+        <p className="mt-2 text-caption text-fg-muted">{t("draftNote")}</p>
       </Panel>
 
       {data.lessons.length === 0 ? (
-        <EmptyState icon="lesson" title="Sinfga hali dars biriktirilmagan" text="Yuqorida darsingizni tanlab biriktiring." />
+        <EmptyState icon="lesson" title={t("emptyLessons")} text={t("emptyLessonsText")} />
       ) : (
         <ol className="space-y-2.5">
           {data.lessons.map((l, i) => (
@@ -261,25 +266,25 @@ function LessonsTab({
                 </p>
                 {l.published ? (
                   <div className="mt-1.5 flex items-center gap-2">
-                    <ProgressBar size="sm" className="max-w-48" value={n ? (l.completedBy / n) * 100 : 0} label={`${l.completedBy} / ${n} o'quvchi tugatgan`} tone="success" />
+                    <ProgressBar size="sm" className="max-w-48" value={n ? (l.completedBy / n) * 100 : 0} label={t("doneAria", { done: l.completedBy, n })} tone="success" />
                     <span className="shrink-0 text-caption tabular-nums text-fg-muted">
-                      {l.completedBy} / {n} tugatgan
+                      {t("done", { done: l.completedBy, n })}
                     </span>
                   </div>
                 ) : (
-                  <Badge className="mt-1.5">Qoralama — o&apos;quvchilar ko&apos;rmaydi</Badge>
+                  <Badge className="mt-1.5">{t("draftBadge")}</Badge>
                 )}
               </div>
               <div className="flex w-full items-center gap-1 sm:w-auto">
                 <Button asChild variant="ghost" size="sm" className="mr-auto h-11 px-3 sm:mr-1">
                   <Link href={`/teacher/lessons/${l.id}/present${l.published ? "" : "?source=draft"}`}>
                     <Icon name="present" size={16} />
-                    Sinfda ko&apos;rsatish
+                    {t("present")}
                   </Link>
                 </Button>
                 <button
                   type="button"
-                  aria-label={`"${l.title}" — yuqoriga`}
+                  aria-label={t("up", { title: l.title })}
                   className={iconBtn}
                   disabled={i === 0 || !!busy}
                   onClick={() => run("mv", () => apiPost(`/staff/classes/${data.id}/lessons/${l.id}/move/up`, {}))}
@@ -288,7 +293,7 @@ function LessonsTab({
                 </button>
                 <button
                   type="button"
-                  aria-label={`"${l.title}" — pastga`}
+                  aria-label={t("down", { title: l.title })}
                   className={iconBtn}
                   disabled={i === data.lessons.length - 1 || !!busy}
                   onClick={() => run("mv", () => apiPost(`/staff/classes/${data.id}/lessons/${l.id}/move/down`, {}))}
@@ -296,18 +301,18 @@ function LessonsTab({
                   <Icon name="arrow-down" size={18} />
                 </button>
                 <ActionMenu
-                  label={`"${l.title}" — boshqa amallar`}
+                  label={t("more", { title: l.title })}
                   items={[
-                    { label: "Tahrirlash", icon: "edit", href: `/teacher/lessons/${l.id}` },
+                    { label: t("edit"), icon: "edit", href: `/teacher/lessons/${l.id}` },
                     "separator",
                     {
-                      label: "Sinfdan olib tashlash",
+                      label: t("remove"),
                       icon: "trash",
                       danger: true,
                       disabled: !!busy,
                       onSelect: async () => {
-                        if (await ask({ title: "Sinfdan olib tashlansinmi?", text: `"${l.title}" bu sinfdan olinadi. Dars o'zi o'chmaydi.`, confirm: "Olib tashlash", danger: true }))
-                          void run("rm", () => apiSend("DELETE", `/staff/classes/${data.id}/lessons/${l.id}`), "Dars sinfdan olindi");
+                        if (await ask({ title: t("removeAsk"), text: t("removeText", { title: l.title }), confirm: t("removeOk"), danger: true }))
+                          void run("rm", () => apiSend("DELETE", `/staff/classes/${data.id}/lessons/${l.id}`), t("removed"));
                       },
                     },
                   ]}
@@ -322,44 +327,46 @@ function LessonsTab({
 }
 
 function SettingsTab({ data, busy, run }: { data: TeacherClassDetail; busy: string | null; run: (key: string, f: () => Promise<Res>, done?: string) => Promise<boolean> }) {
+  const t = useTranslations("staff.classes.d");
+  const tl = useTranslations("staff.classes");
   const [name, setName] = useState(data.name);
   const [room, setRoom] = useState(data.room);
   const [helpLink, setHelpLink] = useState(data.helpLink);
   const dirty = name !== data.name || room !== data.room || helpLink !== data.helpLink;
   return (
     <div className="space-y-4">
-      <Panel title="Sinf ma'lumotlari">
+      <Panel title={t("info")}>
         <form
           className="grid gap-4 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void run("settings", () => apiSend("PUT", `/staff/classes/${data.id}`, { name, room, helpLink }), "Saqlandi");
+            void run("settings", () => apiSend("PUT", `/staff/classes/${data.id}`, { name, room, helpLink }), t("saved"));
           }}
         >
-          <Field label="Sinf nomi" value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} />
-          <Field label="Xona" value={room} maxLength={60} placeholder="109-xona" onChange={(e) => setRoom(e.target.value)} />
+          <Field label={tl("name")} value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} />
+          <Field label={t("room")} value={room} maxLength={60} placeholder={tl("roomPh")} onChange={(e) => setRoom(e.target.value)} />
           <Field
             className="sm:col-span-2"
-            label="Onlayn guruh havolasi (ixtiyoriy)"
+            label={t("helpLink")}
             value={helpLink}
             maxLength={300}
             inputMode="url"
             placeholder="https://t.me/…"
             onChange={(e) => setHelpLink(e.target.value)}
-            hint="Faqat https havola. Discord 13 yoshdan kichiklarga ruxsat bermaydi — kichik sinflar uchun Telegram guruh yoki maktab chatini qo'ying."
+            hint={t("helpHint")}
           />
           <div className="sm:col-span-2">
             <Button type="submit" loading={busy === "settings"} disabled={!dirty || !name.trim()}>
-              Saqlash
+              {t("save")}
             </Button>
           </div>
         </form>
       </Panel>
-      <Panel tone="danger" title={data.archived ? "Arxivdan chiqarish" : "Arxivlash"}>
+      <Panel tone="danger" title={data.archived ? t("unarchive") : t("archive")}>
         <p className={cn("text-small text-fg-muted")}>
           {data.archived
-            ? "Sinf yana faol bo'ladi: kod bilan qo'shilish va savol yuborish ochiladi."
-            : "Arxivlangan sinfga yangi o'quvchi qo'shilmaydi va savol yuborilmaydi. Ma'lumotlar saqlanadi, istalgan vaqt qaytarasiz."}
+            ? t("unarchiveText")
+            : t("archiveText")}
         </p>
         <Button
           variant={data.archived ? "secondary" : "danger"}
@@ -367,10 +374,10 @@ function SettingsTab({ data, busy, run }: { data: TeacherClassDetail; busy: stri
           iconLeft="archive"
           loading={busy === "arch"}
           onClick={() =>
-            run("arch", () => apiPost(`/staff/classes/${data.id}/${data.archived ? "unarchive" : "archive"}`, {}), data.archived ? "Sinf arxivdan chiqarildi" : "Sinf arxivlandi")
+            run("arch", () => apiPost(`/staff/classes/${data.id}/${data.archived ? "unarchive" : "archive"}`, {}), data.archived ? t("unarchived") : t("archivedDone"))
           }
         >
-          {data.archived ? "Arxivdan chiqarish" : "Sinfni arxivlash"}
+          {data.archived ? t("unarchive") : t("archiveBtn")}
         </Button>
       </Panel>
     </div>

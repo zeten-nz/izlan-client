@@ -1,20 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
-import { Badge, type BadgeTone } from "@/components/ui-v2";
+import { Badge } from "@/components/ui-v2";
 import { Checkbox } from "@/features/auth/components/fields";
 import { ChipGroup, Pager, SearchInput, SelectField } from "@/features/staff/ui";
 import { EmptyState, smallBtn } from "@/features/staff/kit";
 import { cn } from "@/lib/cn";
-import { STATUS_LABEL, type RuleRow } from "./gapi";
+import { STATUS_TONE, type RuleRow } from "./gapi";
 
 const FILTERS = ["ALL", "DRAFT", "IN_REVIEW", "CHANGES_REQUESTED", "APPROVED", "REJECTED"] as const;
 type StatusFilter = (typeof FILTERS)[number];
 type Sort = "level" | "recent";
 const PAGE_SIZE = 15;
-const STATUS_TONE: Record<Exclude<StatusFilter, "ALL">, BadgeTone> = { DRAFT: "neutral", IN_REVIEW: "accent", CHANGES_REQUESTED: "danger", APPROVED: "success", REJECTED: "neutral" };
 const LEVEL_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2", "N5", "N4", "N3", "N2", "N1"];
 
 type Filters = { q: string; status: StatusFilter; mine: boolean; lang: string; level: string; cat: string; sort: Sort; page: number };
@@ -75,6 +75,8 @@ export function RuleList({
   role: "TEACHER" | "ADMIN";
   categories?: Record<string, string>;
 }) {
+  const t = useTranslations("staff.grammar");
+  const tc = useTranslations("staff.common");
   const searchParams = useSearchParams();
   const mineDefault = role === "TEACHER";
   const [f, setF] = useState<Filters>(() => readFilters(new URLSearchParams(searchParams.toString()), mineDefault));
@@ -117,16 +119,16 @@ export function RuleList({
 
   return (
     <div>
-      <section aria-label="Qidiruv va filtr" className="space-y-3">
+      <section aria-label={t("list.filterAria")} className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <SearchInput label="Qoidalardan qidirish" className="flex-1" value={f.q} onChange={(e) => update({ q: e.target.value })} placeholder="Sarlavha, slug, kategoriya yoki ID" />
-          <Checkbox label="Faqat meniki" checked={f.mine} onChange={(e) => update({ mine: e.target.checked })} className="shrink-0" />
+          <SearchInput label={t("list.searchLabel")} className="flex-1" value={f.q} onChange={(e) => update({ q: e.target.value })} placeholder={t("list.searchPh")} />
+          <Checkbox label={t("list.mine")} checked={f.mine} onChange={(e) => update({ mine: e.target.checked })} className="shrink-0" />
         </div>
 
         <div className={cn("grid grid-cols-2 gap-3", langs.length > 1 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
           {langs.length > 1 ? (
-            <SelectField compact label="Til" value={f.lang} onChange={(e) => update({ lang: e.target.value, level: "", cat: "" })}>
-              <option value="">Hammasi</option>
+            <SelectField compact label={t("list.lang")} value={f.lang} onChange={(e) => update({ lang: e.target.value, level: "", cat: "" })}>
+              <option value="">{tc("all")}</option>
               {langs.map((l) => (
                 <option key={l} value={l}>
                   {l}
@@ -134,42 +136,42 @@ export function RuleList({
               ))}
             </SelectField>
           ) : null}
-          <SelectField compact label="Daraja" value={f.level} onChange={(e) => update({ level: e.target.value })}>
-            <option value="">Hammasi</option>
+          <SelectField compact label={t("list.level")} value={f.level} onChange={(e) => update({ level: e.target.value })}>
+            <option value="">{tc("all")}</option>
             {levels.map((l) => (
               <option key={l} value={l}>
                 {l}
               </option>
             ))}
           </SelectField>
-          <SelectField compact label="Kategoriya" value={f.cat} onChange={(e) => update({ cat: e.target.value })}>
-            <option value="">Hammasi</option>
+          <SelectField compact label={t("list.category")} value={f.cat} onChange={(e) => update({ cat: e.target.value })}>
+            <option value="">{tc("all")}</option>
             {cats.map((c) => (
               <option key={c} value={c}>
                 {categories[c] ?? c}
               </option>
             ))}
           </SelectField>
-          <SelectField compact label="Tartib" value={f.sort} onChange={(e) => update({ sort: e.target.value as Sort })}>
-            <option value="level">Daraja bo&apos;yicha</option>
-            <option value="recent">Oxirgi o&apos;zgarish</option>
+          <SelectField compact label={t("list.sort")} value={f.sort} onChange={(e) => update({ sort: e.target.value as Sort })}>
+            <option value="level">{t("list.sortLevel")}</option>
+            <option value="recent">{t("list.sortRecent")}</option>
           </SelectField>
         </div>
 
         <ChipGroup
-          label="Holat bo'yicha filtr"
+          label={t("list.statusFilter")}
           value={f.status}
           onChange={(status) => update({ status })}
-          options={FILTERS.map((s) => ({ value: s, label: s === "ALL" ? "Hammasi" : STATUS_LABEL[s] }))}
+          options={FILTERS.map((s) => ({ value: s, label: s === "ALL" ? tc("all") : t(`status.${s}`) }))}
         />
 
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
           <p className="text-small text-fg-muted" aria-live="polite">
-            {rows.length === rules.length ? `${rules.length} ta qoida` : `${rules.length} tadan ${rows.length} tasi topildi`}
+            {rows.length === rules.length ? t("list.count", { n: rules.length }) : t("list.found", { total: rules.length, n: rows.length })}
           </p>
           {hasFilter ? (
             <button type="button" className={smallBtn} onClick={() => update({ q: "", lang: "", level: "", cat: "", status: "ALL", mine: mineDefault })}>
-              Filtrni tozalash
+              {t("list.clear")}
             </button>
           ) : null}
         </div>
@@ -177,8 +179,8 @@ export function RuleList({
 
       {rows.length === 0 ? (
         <div className="mt-4">
-          <EmptyState title="Qoida topilmadi">
-            {f.mine && rules.length > 0 ? "«Faqat meniki» belgisini olib tashlab ko'ring — boshqa mualliflarning qoidalari yashirilgan." : "Filtrlarni o'zgartiring yoki yangi qoida yarating."}
+          <EmptyState title={t("list.notFound")}>
+            {f.mine && rules.length > 0 ? t("list.notFoundMine") : t("list.notFoundText")}
           </EmptyState>
         </div>
       ) : (
@@ -194,16 +196,16 @@ export function RuleList({
                 </h2>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   {r.level?.value ? <Badge tone="brand">{r.level.value}</Badge> : null}
-                  {v && <Badge tone={STATUS_TONE[v.status]}>{STATUS_LABEL[v.status]}</Badge>}
-                  {r.hidden && <Badge tone="warning">yashirilgan</Badge>}
-                  {r.state === "RETIRED" && <Badge>nafaqada</Badge>}
-                  {v?.selfApproved && <Badge tone="danger">o&apos;zi tasdiqlagan</Badge>}
+                  {v && <Badge tone={STATUS_TONE[v.status]}>{t(`status.${v.status}`)}</Badge>}
+                  {r.hidden && <Badge tone="warning">{t("list.hidden")}</Badge>}
+                  {r.state === "RETIRED" && <Badge>{t("list.retired")}</Badge>}
+                  {v?.selfApproved && <Badge tone="danger">{t("list.selfApproved")}</Badge>}
                   {!r.mine && role === "TEACHER" && (
-                    <Badge icon="lock">faqat o&apos;qish</Badge>
+                    <Badge icon="lock">{t("list.readOnly")}</Badge>
                   )}
                 </div>
                 <p className="mt-2 break-words text-small text-fg-muted">
-                  {categories[r.category] ?? r.category} · {r.id} · {r.lang}/{r.slug} · {v?.authorLabel ?? (r.mine ? "siz" : "ustoz")} · {v?.provenance}
+                  {categories[r.category] ?? r.category} · {r.id} · {r.lang}/{r.slug} · {v?.authorLabel ?? (r.mine ? t("list.you") : t("list.teacher"))} · {v?.provenance}
                 </p>
               </li>
             );

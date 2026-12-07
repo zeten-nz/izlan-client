@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { LoadingText } from "@/features/staff/ui";
 import { LessonEditor, type EditorInitial } from "@/features/lessons/editor/LessonEditor";
 import registry from "@/generated/grammar-registry.json";
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
-export const metadata: Metadata = { title: "Dars muharriri", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("staff.teacher");
+  return { title: t("meta.editor"), robots: { index: false } };
+}
 
 async function Editor({ params }: { params: Promise<{ id: string }> }) {
   await requireRole(["TEACHER", "ADMIN"]);
@@ -22,7 +27,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
 
 export default function LessonEditorPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<div className="label grid min-h-[60vh] place-items-center">Yuklanmoqda...</div>}>
+    <Suspense fallback={<LoadingText />}>
       <Editor params={params} />
     </Suspense>
   );

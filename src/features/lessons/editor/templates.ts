@@ -206,14 +206,3 @@ export const LESSON_TEMPLATES: LessonTemplate[] = [
   },
 ];
 
-/** Ustoz uchun dars g'oyalari (muharrirdagi "G'oyalar" bo'limi). */
-export const TEACHING_IDEAS: { title: string; text: string }[] = [
-  { title: "Bir sahifa — bir fikr", text: "Har sahifada bitta yangi narsa bo'lsin. Ko'p matn bo'lsa, ikkiga bo'ling." },
-  { title: "Avval misol, keyin qoida", text: "Misollarni ko'rsatib, qoidani o'quvchilarning o'zi topsin — keyin qoida qutisini oching." },
-  { title: "Ustoz eslatmasi", text: "Sahifa sozlamalarida nimani aytishni yozing. Sinfda ko'rsatganda faqat sizga chiqadi — har yili qayta tayyorlanish shart emas." },
-  { title: "Doskadan foydalaning", text: "Sinfda \"Doska\" bilan strelka chizing, muhim so'zni belgilang. Yozuvlar saqlanadi, keyingi safar ham turadi." },
-  { title: "Har 3–4 sahifada mashq", text: "Tushuntirishdan keyin darhol kichik savol: o'quvchi tushunganini o'zi tekshiradi." },
-  { title: "O'tish sharti", text: "Mashq sahifasiga \"javob berilishi shart\" qo'ying — o'quvchi uyda sahifalarni shunchaki varaqlab o'tib ketmaydi." },
-  { title: "Xatolar sahifasi", text: "O'quvchilar ko'p savol bergan sahifalarni (Savollar bo'limi) keyingi yil uchun aniqroq qiling." },
-  { title: "Yakunda savol", text: "Dars oxirida 1–2 savol: kim tushunmaganini darhol ko'rasiz." },
-];

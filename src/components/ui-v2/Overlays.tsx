@@ -122,6 +122,7 @@ export function Tabs({
   onValueChange,
   label,
   className,
+  listClassName,
 }: {
   items: Array<{ value: string; label: ReactNode; content: ReactNode }>;
   defaultValue?: string;
@@ -129,10 +130,15 @@ export function Tabs({
   onValueChange?: (v: string) => void;
   label: string;
   className?: string;
+  /** Ro'yxat joylashuvi (masalan mobilda 2×2 to'r: "grid grid-cols-2 sm:flex") */
+  listClassName?: string;
 }) {
   return (
     <RTabs.Root defaultValue={defaultValue ?? items[0]?.value} value={value} onValueChange={onValueChange} className={className}>
-      <RTabs.List aria-label={label} className="no-scrollbar flex gap-1 overflow-x-auto rounded-[14px] bg-surface-2 p-1 max:rounded-none max:border-2 max:border-fg max:bg-surface">
+      <RTabs.List
+        aria-label={label}
+        className={cn("no-scrollbar flex gap-1 overflow-x-auto rounded-[14px] bg-surface-2 p-1 max:rounded-none max:border-2 max:border-fg max:bg-surface", listClassName)}
+      >
         {items.map((it) => (
           <RTabs.Trigger
             key={it.value}

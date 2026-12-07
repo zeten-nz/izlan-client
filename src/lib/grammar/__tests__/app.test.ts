@@ -141,7 +141,6 @@ describe("izolyatsiya: XP/progress/API'ga tegmaslik", () => {
     join(process.cwd(), "src", "lib", "grammar"),
     join(process.cwd(), "src", "features", "grammar"),
     join(process.cwd(), "src", "app", "(shared)"),
-    join(process.cwd(), "src", "app", "grammar-missing"),
   ];
   const files = (p: string): string[] =>
     statSync(p).isDirectory()

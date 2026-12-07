@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { DropdownMenu } from "radix-ui";
 import { useCallback, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
@@ -182,6 +183,7 @@ type ConfirmOpts = { title: string; text?: string; confirm: string; danger?: boo
  * `dialog` JSX'da bir marta joylanadi.
  */
 export function useConfirm(): [(o: ConfirmOpts) => Promise<boolean>, ReactNode] {
+  const t = useTranslations("staff.common");
   const [opts, setOpts] = useState<ConfirmOpts | null>(null);
   const resolver = useRef<((v: boolean) => void) | null>(null);
   const ask = useCallback((o: ConfirmOpts) => {
@@ -207,7 +209,7 @@ export function useConfirm(): [(o: ConfirmOpts) => Promise<boolean>, ReactNode] 
       footer={
         <>
           <Button variant="secondary" onClick={() => close(false)}>
-            Bekor qilish
+            {t("cancel")}
           </Button>
           <Button variant={opts?.danger ? "danger" : "primary"} onClick={() => close(true)} data-testid="confirm-ok">
             {opts?.confirm}
@@ -315,6 +317,7 @@ export function ChipGroup<T extends string>({
 
 /** Sahifalash: oldingi/keyingi + raqamlar (44px). */
 export function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
+  const t = useTranslations("staff.common");
   if (pages <= 1) return null;
   const shown = (p: number) => p <= 2 || p >= pages - 1 || Math.abs(p - page) <= 1;
   const nums: (number | "…")[] = [];
@@ -329,8 +332,8 @@ export function Pager({ page, pages, onPage }: { page: number; pages: number; on
   const btn =
     "inline-grid h-11 min-w-11 place-items-center rounded-[12px] px-3 text-small font-semibold text-fg ring-1 ring-inset ring-line hover:bg-surface-2 disabled:opacity-40 max:rounded-none max:border-2 max:border-fg max:ring-0";
   return (
-    <nav className="mt-6 flex flex-wrap items-center justify-center gap-2" aria-label="Sahifalar">
-      <button type="button" className={btn} disabled={page === 1} onClick={() => go(page - 1)} aria-label="Oldingi sahifa">
+    <nav className="mt-6 flex flex-wrap items-center justify-center gap-2" aria-label={t("pages")}>
+      <button type="button" className={btn} disabled={page === 1} onClick={() => go(page - 1)} aria-label={t("prevPage")}>
         <Icon name="chevron-left" size={18} />
       </button>
       {nums.map((n, i) =>
@@ -344,7 +347,7 @@ export function Pager({ page, pages, onPage }: { page: number; pages: number; on
           </button>
         ),
       )}
-      <button type="button" className={btn} disabled={page === pages} onClick={() => go(page + 1)} aria-label="Keyingi sahifa">
+      <button type="button" className={btn} disabled={page === pages} onClick={() => go(page + 1)} aria-label={t("nextPage")}>
         <Icon name="chevron-right" size={18} />
       </button>
     </nav>
@@ -352,11 +355,18 @@ export function Pager({ page, pages, onPage }: { page: number; pages: number; on
 }
 
 /** Sahifa yuklanayotganda (Suspense fallback). */
+/** Oddiy markazlashgan «Yuklanmoqda…» (to‘liq ekranli muharrir/taqdimot sahifalari uchun). */
+export function LoadingText() {
+  const t = useTranslations("staff.common");
+  return <div className="grid min-h-[60vh] place-items-center text-small text-fg-muted">{t("loading")}</div>;
+}
+
 export function StaffLoading() {
+  const t = useTranslations("staff.common");
   return (
     <StaffPage>
       <div aria-busy className="animate-pulse">
-        <span className="sr-only">Yuklanmoqda…</span>
+        <span className="sr-only">{t("loading")}</span>
         <div className="h-10 w-56 rounded-[12px] bg-surface-2" />
         <div className="mt-3 h-5 w-80 max-w-full rounded-[10px] bg-surface-2" />
         <div className="mt-8 space-y-3">

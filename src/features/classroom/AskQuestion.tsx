@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 import { ROUTES } from "@/config/routes";
 import { apiGetJson, apiPost } from "@/lib/api";
+import { Icon } from "@/components/icons/Icon";
 import { cn } from "@/lib/cn";
 import { KIND_LABEL, type QuestionKind, type StudentQuestion } from "./types";
 
@@ -89,12 +90,14 @@ export function AskQuestion({
         }}
         data-testid="ask-open"
         className={cn(
-          "relative inline-flex min-h-11 items-center gap-2 border-[3px] border-ink px-3 py-2 text-sm font-black uppercase hover:bg-acid",
-          unreadHere ? "bg-sky" : "bg-white",
+          // v2 (pleer qobig'i bilan bir xil): Doska / Ustoz eslatmasi yonida
+          "relative inline-flex min-h-11 items-center gap-2 rounded-[12px] px-4 text-small font-semibold text-fg ring-1 ring-inset transition-colors max:rounded-none max:border-2 max:border-fg max:ring-0",
+          unreadHere ? "bg-tint-sky ring-accent hover:brightness-95" : "bg-surface ring-line-strong hover:bg-surface-2 max:hover:bg-brand-100",
         )}
       >
-        <span aria-hidden>?</span> Ustozga savol
-        {here.length ? <span className="border-2 border-ink bg-paper px-1.5 text-xs tabular-nums">{here.length}</span> : null}
+        <Icon name="questions" size={18} />
+        Ustozga savol
+        {here.length ? <span className="rounded-full bg-surface-2 px-1.5 text-caption tabular-nums max:rounded-none max:border-2 max:border-fg">{here.length}</span> : null}
         {unreadHere ? <span className="sr-only">(yangi javob bor)</span> : null}
       </button>
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/icons/Icon";
@@ -10,10 +11,14 @@ import { PageHeader, StaffPage } from "@/features/staff/ui";
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
-export const metadata: Metadata = { title: "Grammatika qoidalarim", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("staff.grammar");
+  return { title: t("teacher.metaTitle"), robots: { index: false } };
+}
 
 async function TeacherGrammar() {
   await requireRole("TEACHER");
+  const t = await getTranslations("staff.grammar");
   const [rules, languages] = await Promise.all([
     apiGet<RuleRow[]>("/staff/grammar/manage/rules"),
     apiGet<LanguageCfg[]>("/staff/grammar/languages"),
@@ -21,13 +26,13 @@ async function TeacherGrammar() {
   return (
     <StaffPage>
       <PageHeader
-        title="Grammatika qoidalari"
-        description="Yangi qoida yozing va tekshiruvga yuboring. Tasdiqlangan qoida o'quvchilarga keyingi relizdan keyin ko'rinadi. Boshqa ustozlarning qoidalarini faqat o'qishingiz mumkin."
+        title={t("teacher.title")}
+        description={t("teacher.description")}
         actions={
           <Button asChild>
             <Link href="/teacher/grammar/new">
               <Icon name="plus" size={20} />
-              Yangi qoida
+              {t("newRule")}
             </Link>
           </Button>
         }

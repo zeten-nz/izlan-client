@@ -90,12 +90,14 @@ export function categoryTitles(languages: LanguageCfg[]): Record<string, string>
   return out;
 }
 
-export const STATUS_LABEL: Record<RevisionView["status"], string> = {
-  DRAFT: "Qoralama",
-  IN_REVIEW: "Tekshiruvda",
-  CHANGES_REQUESTED: "Tuzatish kerak",
-  REJECTED: "Rad etilgan",
-  APPROVED: "Tasdiqlangan",
+
+/** Holat nishonlari ranglari: ro'yxat, muharrir va ko'rib chiqishda bir xil (docs/ustoz-admin U5.6). */
+export const STATUS_TONE: Record<RevisionView["status"], "neutral" | "accent" | "danger" | "success"> = {
+  DRAFT: "neutral",
+  IN_REVIEW: "accent",
+  CHANGES_REQUESTED: "danger",
+  APPROVED: "success",
+  REJECTED: "neutral",
 };
 
 export const LEVELS: Record<string, string[]> = {

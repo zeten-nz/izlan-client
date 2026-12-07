@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { GrammarLoading, RulePage } from "@/features/grammar-admin/RulePage";
 import { requireRole } from "@/server/session";
 
-export const metadata: Metadata = { title: "Admin: qoida", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("staff.grammar");
+  return { title: t("admin.ruleMeta"), robots: { index: false } };
+}
 
 type Props = { params: Promise<{ ruleId: string }>; searchParams: Promise<{ rev?: string }> };
 

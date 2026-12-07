@@ -31,9 +31,10 @@
   --color-bubble: #ff9bdc;
   --color-sky: #9fd8ff;
 
-  --font-display: var(--font-archivo), "Arial Black", system-ui, sans-serif;
-  --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
-  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+  /* U7.5: eski Archivo / Space Grotesk / Space Mono o'chirildi — eski sinflar (.display, .label, font-mono) 2.0 shriftlariga tushadi */
+  --font-display: var(--font-v2);
+  --font-sans: var(--font-v2);
+  --font-mono: var(--font-max-mono);
   --font-serif: var(--font-instrument-serif), Georgia, serif;
   /* Maksimalizm terisi (M0.4): Exo 2 + IBM Plex Mono — kirill va o'zbek kirili to'liq; @font-face — assets/fonts/max.css */
   --font-max-display: "Exo 2 Variable", "Onest Variable", system-ui, sans-serif;

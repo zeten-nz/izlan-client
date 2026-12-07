@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { StaffLoading } from "@/features/staff/ui";
 import { TeacherInbox } from "@/features/classroom/TeacherInbox";
@@ -6,7 +7,10 @@ import type { QuestionGroup, TeacherClassRow, TeacherQuestion } from "@/features
 import { apiGet } from "@/server/api";
 import { requireRole } from "@/server/session";
 
-export const metadata: Metadata = { title: "Savollar", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("staff.teacher");
+  return { title: t("meta.questions"), robots: { index: false } };
+}
 
 type Search = Promise<{ classId?: string; status?: string }>;
 const STATUSES = new Set(["open", "answered", "resolved", "all"]);

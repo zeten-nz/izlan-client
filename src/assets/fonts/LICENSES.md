@@ -5,9 +5,6 @@ Fayllar `@fontsource` paketlaridan olingan (Google Fonts manbasi).
 
 | Shrift | Mualliflar | Fayl |
 | --- | --- | --- |
-| Archivo (variable, wdth+wght) | The Archivo Project Authors (Omnibus-Type) | archivo-latin-wdth-normal.woff2 |
-| Space Grotesk (variable) | The Space Grotesk Project Authors (Florian Karsten) | space-grotesk-latin-wght-normal.woff2 |
-| Space Mono | Colophon Foundry | space-mono-latin-{400,700}-normal.woff2 |
 | Instrument Serif | Rodrigo Fuenzalida, Jordan Egstad | instrument-serif-latin-400-{normal,italic}.woff2 |
 
 Litsenziya matni: https://openfontlicense.org
@@ -30,4 +27,4 @@ Manba: `@fontsource-variable/onest@5.3.1`, SIL OFL 1.1. Kirill subsetlari uz-Cyr
 | IBM Plex Mono (400, 700) | IBM Corp. | ibm-plex-mono-{latin,latin-ext,cyrillic,cyrillic-ext}-{400,700}-normal.woff2 |
 
 Manba: `@fontsource-variable/exo-2@5.3.0`, `@fontsource/ibm-plex-mono@5.3.0`, SIL OFL 1.1. `@font-face` — `max.css`.
-O'zbek kirili (Қ Ғ Ҳ Ў) ikkalasida ham bor; Archivo/Space Grotesk/Space Mono'da kirill yo'q, Unbounded/Russo One'da қ ғ ҳ yo'q — shuning uchun almashtirildi.
+O'zbek kirili (Қ Ғ Ҳ Ў) ikkalasida ham bor; (U7.5 da o'chirilgan) Archivo/Space Grotesk/Space Mono'da kirill yo'q edi, Unbounded/Russo One'da қ ғ ҳ yo'q — shuning uchun almashtirildi.

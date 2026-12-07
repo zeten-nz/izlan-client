@@ -1,29 +1,29 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { AchievementsAdmin } from "@/features/profile/AchievementsAdmin";
+import { PageHeader, StaffLoading, StaffPage } from "@/features/staff/ui";
 import { requireRole } from "@/server/session";
 
-export const metadata: Metadata = { title: "Admin: yutuqlar", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("staff.admin.achievements");
+  return { title: t("metaTitle"), robots: { index: false } };
+}
 
 async function Achievements() {
   await requireRole("ADMIN");
+  const t = await getTranslations("staff.admin.achievements");
   return (
-    <div className="mx-auto max-w-[1000px] px-4 py-8 sm:px-8 sm:py-10">
-      <span className="label inline-block -rotate-2 border-[3px] border-ink bg-acid px-3 py-1.5 shadow-[3px_3px_0_0_var(--color-ink)]">Admin</span>
-      <h1 className="display-cond mt-4 text-[clamp(34px,6vw,60px)]">Yutuqlar</h1>
-      <p className="mt-3 max-w-2xl text-lg leading-snug text-ink/80">
-        Badge&apos;lar faqat haqiqiy o&apos;quv natijalari uchun beriladi. XP, IZL yoki bezak bermaydi.
-      </p>
-      <div className="mt-8">
-        <AchievementsAdmin />
-      </div>
-    </div>
+    <StaffPage>
+      <PageHeader title={t("title")} description={t("description")} />
+      <AchievementsAdmin />
+    </StaffPage>
   );
 }
 
 export default function Page() {
   return (
-    <Suspense fallback={<div className="label grid min-h-[60vh] place-items-center">Yuklanmoqda...</div>}>
+    <Suspense fallback={<StaffLoading />}>
       <Achievements />
     </Suspense>
   );

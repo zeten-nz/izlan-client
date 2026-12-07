@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -23,6 +24,9 @@ const PAGE = 30;
  * yaratadi; asl dars o'zgarmaydi. Natija toast'da: "Ochish" — nusxani muharrirda ochadi.
  */
 export function LessonLibrary({ lessons }: { lessons: LibraryLesson[] }) {
+  const t = useTranslations("staff.library");
+  const tl = useTranslations("staff.lessons");
+  const tc = useTranslations("staff.common");
   const router = useRouter();
   const [q, setQ] = useState("");
   const [dir, setDir] = useState("");
@@ -49,28 +53,28 @@ export function LessonLibrary({ lessons }: { lessons: LibraryLesson[] }) {
       return;
     }
     setCopied((m) => ({ ...m, [l.id]: r.data.id }));
-    toast.success(`"${l.title}" Darslarim'ga qo'shildi`, {
-      action: { label: "Ochish", onClick: () => router.push(`/teacher/lessons/${r.data.id}`) },
+    toast.success(t("added", { title: l.title }), {
+      action: { label: t("open"), onClick: () => router.push(`/teacher/lessons/${r.data.id}`) },
     });
   };
 
   return (
     <StaffPage>
       <PageHeader
-        back={{ href: "/teacher/lessons", label: "Darslarim" }}
-        title="Izlan kutubxonasi"
-        description="Tayyor darslar. Nusxa oling — u sizning darsingiz bo'ladi: o'zgartiring, eslatma yozing va sinfingizga biriktiring."
+        back={{ href: "/teacher/lessons", label: tl("title") }}
+        title={t("title")}
+        description={t("description")}
       />
 
       {lessons.length === 0 ? (
-        <EmptyState icon="library" title="Kutubxona hozircha bo'sh" text="Izlan darslari nashr qilinganda shu yerda paydo bo'ladi." />
+        <EmptyState icon="library" title={t("emptyTitle")} text={t("emptyText")} />
       ) : (
         <>
-          <section aria-label="Qidiruv va filtr" className="space-y-3">
+          <section aria-label={tl("filterAria")} className="space-y-3">
             <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
               <SearchInput
-                label="Kutubxonadan qidirish"
-                placeholder="Dars yoki mavzu…"
+                label={t("searchLabel")}
+                placeholder={t("searchPh")}
                 value={q}
                 onChange={(e) => {
                   setQ(e.target.value);
@@ -81,7 +85,7 @@ export function LessonLibrary({ lessons }: { lessons: LibraryLesson[] }) {
                 <SelectField
                   compact
                   hideLabel
-                  label="Yo'nalish"
+                  label={t("direction")}
                   value={dir}
                   onChange={(e) => {
                     setDir(e.target.value);
@@ -89,10 +93,10 @@ export function LessonLibrary({ lessons }: { lessons: LibraryLesson[] }) {
                     setLimit(PAGE);
                   }}
                 >
-                  <option value="">Barcha yo&apos;nalishlar</option>
-                  {dirs.map(([id, t]) => (
+                  <option value="">{t("allDirections")}</option>
+                  {dirs.map(([id, title]) => (
                     <option key={id} value={id}>
-                      {t}
+                      {title}
                     </option>
                   ))}
                 </SelectField>
@@ -100,22 +104,22 @@ export function LessonLibrary({ lessons }: { lessons: LibraryLesson[] }) {
             </div>
             {levels.length > 1 ? (
               <ChipGroup
-                label="Daraja"
+                label={t("level")}
                 value={level}
                 onChange={(v) => {
                   setLevel(v);
                   setLimit(PAGE);
                 }}
-                options={[{ value: "", label: "Hammasi" }, ...levels.map((c) => ({ value: c, label: c }))]}
+                options={[{ value: "", label: tc("all") }, ...levels.map((c) => ({ value: c, label: c }))]}
               />
             ) : null}
             <p className="text-small text-fg-muted" aria-live="polite">
-              {filtered.length} ta dars
+              {t("count", { n: filtered.length })}
             </p>
           </section>
 
           {filtered.length === 0 ? (
-            <EmptyState icon="search" title="Hech narsa topilmadi" text="Qidiruv so'zini yoki darajani o'zgartiring." className="mt-4" />
+            <EmptyState icon="search" title={tl("notFound")} text={t("notFoundText")} className="mt-4" />
           ) : (
             <>
               <ul className="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -128,7 +132,7 @@ export function LessonLibrary({ lessons }: { lessons: LibraryLesson[] }) {
                       <div className="flex flex-wrap gap-1.5">
                         <Badge tone="brand">{l.topic.levelCode}</Badge>
                         <Badge>
-                          {l.pages} sahifa
+                          {t("pages", { n: l.pages })}
                         </Badge>
                       </div>
                       <h2 className="mt-2 break-words text-h2">{l.title}</h2>
@@ -139,11 +143,11 @@ export function LessonLibrary({ lessons }: { lessons: LibraryLesson[] }) {
                     {copied[l.id] ? (
                       <Button variant="secondary" size="sm" className="h-11" onClick={() => router.push(`/teacher/lessons/${copied[l.id]}`)}>
                         <Icon name="check" size={16} />
-                        Nusxa olindi — ochish
+                        {t("copiedOpen")}
                       </Button>
                     ) : (
                       <Button size="sm" className="h-11" iconLeft="copy" loading={busy === l.id} disabled={busy !== null} onClick={() => void copy(l)}>
-                        Nusxa olish
+                        {t("copy")}
                       </Button>
                     )}
                   </li>
@@ -152,7 +156,7 @@ export function LessonLibrary({ lessons }: { lessons: LibraryLesson[] }) {
               {filtered.length > limit ? (
                 <div className="mt-5 flex justify-center">
                   <Button variant="secondary" onClick={() => setLimit((n) => n + PAGE)}>
-                    Yana ko&apos;rsatish ({filtered.length - limit})
+                    {t("more", { n: filtered.length - limit })}
                   </Button>
                 </div>
               ) : null}
