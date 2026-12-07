@@ -45,6 +45,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // proxy.ts request.url'i marshrutlash bilan bir xil origin'da bo'lsin (prod `-H 127.0.0.1` + Nginx https):
+  // aks holda rewrite tashqi deb o'ziga https orqali proxy qilinadi → 500. Batafsil: src/proxy.ts.
+  skipProxyUrlNormalize: true,
   // Dev'dagi sudraladigan "N" indikatori mobil pastki navigatsiya ustida turadi va Firefox touch-emulyatsiyasida
   // Next DevTools'ning o'z kodida "releasePointerCapture: Invalid pointer id" xatosini chiqaradi (ilova kodi emas).
   // Indikator yashiriladi; Next rasmiy hujjatiga ko'ra compile/runtime xatolari baribir ko'rsatiladi. Faqat dev'ga ta'sir qiladi.

@@ -3,12 +3,15 @@ import { ROUTES } from "@/config/routes";
 import { getGrammar } from "@/lib/grammar/data";
 import { decideGrammarRoute } from "@/lib/grammar/routing";
 
-/**
- * Next'ning ichki global 404 route'i (build'da 404 bilan prerender). Mos kelmaydigan yo'l EMAS: Nginx ortida
- * request.url `https://localhost:<port>` bo'ladi, mos kelmaydigan rewrite'ni Next tashqi proxy deb https orqali
- * o'ziga yuboradi → TLS xatosi, 500 (2026-12-07 prod). Mos keladigan route ichkarida render qilinadi.
- */
+/** Next'ning ichki global 404 route'i (build'da 404 bilan prerender). */
 const GRAMMAR_MISSING = "/_not-found";
+
+/*
+ * Rewrite origin'i: Next rewrite manzilini (redirect'dan farqli) o'zi nisbiy qilmaydi — marshrutlash uni server
+ * initUrl origin'iga (`-H` dagi host, prod'da 127.0.0.1) solishtiradi. Normallashtirilgan request.url esa
+ * `localhost` bo'lardi → rewrite tashqi deb o'ziga proxy qilinadi, Nginx ortida (X-Forwarded-Proto: https) TLS
+ * xatosi → 500 (2026-12-07 prod). next.config `skipProxyUrlNormalize: true` request.url'ni initUrl qiladi.
+ */
 const COOKIE = process.env.SESSION_COOKIE_NAME ?? "izlan_session";
 
 /**
